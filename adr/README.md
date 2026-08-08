@@ -15,6 +15,7 @@ supersedes an old one instead of silently rewriting it.
 | [0007](0007-m3-food-demography-and-kcal-boundary.md) | M3 food, cohort demography, and KCAL boundary | Accepted |
 | [0008](0008-m4-settlements-labor-and-markets.md) | M4 explicit settlements, conserved labor, and routed markets | Accepted |
 | [0009](0009-m5-knowledge-and-local-institutions.md) | M5 knowledge state and local administrative institutions | Accepted |
+| [0010](0010-m6-contextual-capabilities-and-centralization-boundary.md) | M6 contextual capabilities and centralization boundary | Accepted |
 
 ## Template
 

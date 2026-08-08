@@ -12,6 +12,7 @@ import static fk_parameters
 import static fk_math
 import static fk_simulation
 import static fk_knowledge
+import static fk_capabilities
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -38,10 +39,14 @@ expect(fk_world.World.loaded() == 0, "invalid hash leaves world unloaded")
 expect(fk_world.World.load("tests/fixtures/world-packs/invalid-foreign-key") == 0, "reject invalid foreign key")
 expect(fk_world.World.error_code() == 6007, "invalid data error")
 expect(fk_world.World.loaded() == 0, "invalid data leaves world unloaded")
+expect(fk_world.World.load("tests/fixtures/world-packs/invalid-capability") == 0,
+    "reject invalid capability context weights")
+expect(fk_world.World.error_code() == 6007, "invalid capability data error")
+expect(fk_world.World.loaded() == 0, "invalid capability leaves world unloaded")
 expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load synthetic pack")
 expect(fk_world.World.loaded() == 1, "world marked loaded")
 expect(fk_world.World.world_pack_id() == "fk.synthetic.minimal", "pack identity")
-expect(fk_world.World.world_schema_version() == "3.0.0", "schema identity")
+expect(fk_world.World.world_schema_version() == "4.0.0", "schema identity")
 expect(fk_world.World.width() == 3, "grid width")
 expect(fk_world.World.height() == 2, "grid height")
 expect(fk_world.World.cell_count() == 6, "cell count")
@@ -80,6 +85,7 @@ expect(fk_session.Session.start() == 1, "start renamed causal session")
 expect(fk_session.Session.advance(10) == 1, "advance renamed causal session")
 int renamed_simulation_checksum = fk_simulation.Simulation.causal_checksum()
 int renamed_knowledge_checksum = fk_knowledge.Knowledge.causal_checksum()
+int renamed_capability_checksum = fk_capabilities.Capabilities.causal_checksum()
 expect(fk_session.Session.close() == 1, "close renamed causal session")
 expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "restore canonical fixture")
 expect(fk_protocol.Protocol.create_session(77) > 0, "create canonical causal session")
@@ -87,6 +93,8 @@ expect(fk_session.Session.start() == 1, "start canonical causal session")
 expect(fk_session.Session.advance(10) == 1, "advance canonical causal session")
 expect(fk_simulation.Simulation.causal_checksum() == renamed_simulation_checksum, "arbitrary ids do not change M5 history")
 expect(fk_knowledge.Knowledge.causal_checksum() == renamed_knowledge_checksum, "arbitrary ids do not change M5 knowledge history")
+expect(fk_capabilities.Capabilities.causal_checksum() == renamed_capability_checksum,
+    "arbitrary ids do not change contextual capability history")
 expect(fk_session.Session.close() == 1, "close canonical causal session")
 expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "reload canonical fixture")
 fk_protocol.Protocol.create_session(7)

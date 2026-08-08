@@ -1,4 +1,4 @@
-// Fluxa Kismet M5 C ABI dispatcher.
+// Fluxa Kismet M6 contextual-capability C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -18,6 +18,7 @@ import static fk_parameters
 import static fk_math
 import static fk_simulation
 import static fk_knowledge
+import static fk_capabilities
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -594,6 +595,49 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_knowledge.Knowledge.institution_state_active(i))
             cabi.write_int(fk_knowledge.Knowledge.institution_state_capacity(i))
             cabi.write_int(fk_knowledge.Knowledge.institution_state_administrators(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 32: CAPABILITY_EFFECT_BUFFER v1 rows
+    // [knowledge_id, capability_family, base_effect_ppm,
+    //  institution_weight_ppm, specialist_weight_ppm].
+    if operation == 32 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.capability_effect_field(-1, 0))
+        int i = 0
+        while i < fk_world.World.capability_effect_field(-1, 0) {
+            cabi.write_int(fk_world.World.capability_effect_field(i, 0))
+            cabi.write_int(fk_world.World.capability_effect_field(i, 1))
+            cabi.write_int(fk_world.World.capability_effect_field(i, 2))
+            cabi.write_int(fk_world.World.capability_effect_field(i, 3))
+            cabi.write_int(fk_world.World.capability_effect_field(i, 4))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 33: CAPABILITY_STATE_BUFFER v1 rows
+    // [settlement, capability_family, effective_ppm, contributing_sources].
+    if operation == 33 {
+        int ok = fk_capabilities.Capabilities.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 9001 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_capabilities.Capabilities.capability_state_count())
+        int i = 0
+        while i < fk_capabilities.Capabilities.capability_state_count() {
+            cabi.write_int(fk_capabilities.Capabilities.capability_state_field(i, 0) + 1)
+            cabi.write_int(fk_capabilities.Capabilities.capability_state_field(i, 1))
+            cabi.write_int(fk_capabilities.Capabilities.capability_state_field(i, 2))
+            cabi.write_int(fk_capabilities.Capabilities.capability_state_field(i, 4))
             i = i + 1
         }
         return 0

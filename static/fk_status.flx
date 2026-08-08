@@ -29,6 +29,8 @@ Block Status {
         if code == 7002 { return "simulation_not_initialized" }
         if code == 7003 { return "simulation_invariant_failed" }
         if code == 8001 { return "knowledge_not_initialized" }
+        if code == 9001 { return "capabilities_not_initialized" }
+        if code == 9002 { return "capability_state_capacity_exceeded" }
         return "unknown_error"
     }
 }

@@ -1,0 +1,19 @@
+{
+  "cells": [
+    {"cell_id":1,"grid_x":0,"grid_y":0,"area_hectares":1,"land_fraction_ppm":1000000,"mean_elevation_m":0,"slope_permille":0,"coast_flag":0,"river_class":0,"annual_precip_mm":0,"mean_temp_millic":0,"temp_seasonality_millic":0,"soil_fertility_milli":0,"cultivable_fraction_ppm":0,"pasture_fraction_ppm":0,"bioproductive_kcal_year":0}
+  ],
+  "mobility_edges": [],
+  "resources": [],
+  "resource_occurrences": [],
+  "populations": [],
+  "knowledge_definitions": [
+    {"knowledge_id":1,"domain_code":1,"required_knowledge_id":0,"discovery_hazard_ppm":0,"diffusion_external_ppm":0,"diffusion_imitation_ppm":0,"adoption_threshold_ppm":500000,"loss_hazard_ppm":0,"min_specialists":1}
+  ],
+  "institution_definitions": [],
+  "capability_effects": [
+    {"knowledge_id":1,"capability_code":1,"base_effect_ppm":500000,"institution_weight_ppm":700000,"specialist_weight_ppm":400000}
+  ],
+  "initial_knowledge": [],
+  "settlements": [],
+  "polities": []
+}

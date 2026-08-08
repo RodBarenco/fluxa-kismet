@@ -32,6 +32,12 @@ Block Session {
             last_error = fk_knowledge.Knowledge.error_code()
             return 0
         }
+        if fk_capabilities.Capabilities.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_capabilities.Capabilities.error_code()
+            return 0
+        }
         last_error = 0
         return session_id
     }
@@ -81,12 +87,19 @@ Block Session {
         int remaining = steps
         while remaining > 0 {
             int next_tick = tick + 1
+            if fk_simulation.Simulation.ready() == 0 { last_error = 7002 return 0 }
+            if fk_knowledge.Knowledge.ready() == 0 { last_error = 8001 return 0 }
+            if fk_capabilities.Capabilities.ready() == 0 { last_error = 9001 return 0 }
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
                 return 0
             }
             if fk_knowledge.Knowledge.step(seed, next_tick) == 0 {
                 last_error = fk_knowledge.Knowledge.error_code()
+                return 0
+            }
+            if fk_capabilities.Capabilities.step(next_tick) == 0 {
+                last_error = fk_capabilities.Capabilities.error_code()
                 return 0
             }
             tick = next_tick

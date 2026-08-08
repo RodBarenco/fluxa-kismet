@@ -1,0 +1,146 @@
+// M6.0 contextual capabilities produced by locally practiced knowledge.
+// Which knowledge contributes and with which weights lives in the World Pack.
+Block Capabilities {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    // Flat state rows: settlement, family, value, next value, sources, next sources.
+    int arr state[768] = 0
+
+    fn initialize() int {
+        initialized = 0
+        last_error = 0
+        rows = 0
+        last_tick = 0
+        int i = 0
+        while i < 768 { state[i] = 0  i = i + 1 }
+        if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
+        initialized = 1
+        return 1
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 9001 return 0 }
+
+        int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            int effect = 0
+            while effect < fk_world.World.capability_effect_field(-1, 0) {
+                int family = fk_world.World.capability_effect_field(effect, 1)
+                int found = 0
+                int row = 0
+                while row < rows {
+                    int offset = row * 6
+                    if state[offset] == settlement && state[offset + 1] == family { found = 1 }
+                    row = row + 1
+                }
+                if found == 0 {
+                    if rows >= 128 { last_error = 9002 return 0 }
+                    int offset = rows * 6
+                    state[offset] = settlement
+                    state[offset + 1] = family
+                    rows = rows + 1
+                }
+                effect = effect + 1
+            }
+            settlement = settlement + 1
+        }
+
+        int row = 0
+        while row < rows {
+            int offset = row * 6
+            settlement = state[offset]
+            int family = state[offset + 1]
+            int institutional = 0
+            int institution_definition = 0
+            while institution_definition < fk_world.World.institution_definition_count() {
+                int institution_row = settlement * fk_world.World.institution_definition_count()
+                    + institution_definition
+                if institution_row < fk_knowledge.Knowledge.institution_state_count()
+                    && fk_knowledge.Knowledge.institution_state_active(institution_row) == 1
+                    && fk_knowledge.Knowledge.institution_state_capacity(institution_row) > institutional {
+                    institutional = fk_knowledge.Knowledge.institution_state_capacity(institution_row)
+                }
+                institution_definition = institution_definition + 1
+            }
+
+            int combined = 0
+            int sources = 0
+            effect = 0
+            while effect < fk_world.World.capability_effect_field(-1, 0) {
+                if fk_world.World.capability_effect_field(effect, 1) == family {
+                    int knowledge_id = fk_world.World.capability_effect_field(effect, 0)
+                    int adoption = 0
+                    int definition = fk_world.World.knowledge_index(knowledge_id)
+                    int knowledge_row = settlement * fk_world.World.knowledge_definition_count() + definition
+                    if definition >= 0 && knowledge_row < fk_knowledge.Knowledge.knowledge_state_count() {
+                        adoption = fk_knowledge.Knowledge.knowledge_state_adoption(knowledge_row)
+                    }
+                    if adoption > 0 {
+                        int minimum = fk_world.World.knowledge_minimum_specialists(definition)
+                        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+                        int practice = fk_math.MathContract.ratio_ppm(
+                            fk_simulation.Simulation.labor_knowledge(cell), minimum)
+                        if practice > 1000000 { practice = 1000000 }
+                        int institution_weight = fk_world.World.capability_effect_field(effect, 3)
+                        int specialist_weight = fk_world.World.capability_effect_field(effect, 4)
+                        int context = 1000000 - institution_weight - specialist_weight
+                        context = context + fk_math.MathContract.multiply_ppm(institution_weight, institutional)
+                        context = context + fk_math.MathContract.multiply_ppm(specialist_weight, practice)
+                        int contribution = fk_math.MathContract.multiply_ppm(
+                            fk_world.World.capability_effect_field(effect, 2), adoption)
+                        contribution = fk_math.MathContract.multiply_ppm(contribution, context)
+                        combined = combined + fk_math.MathContract.multiply_ppm(1000000 - combined, contribution)
+                        sources = sources + 1
+                    }
+                }
+                effect = effect + 1
+            }
+            if combined > 1000000 { combined = 1000000 }
+            state[offset + 3] = combined
+            state[offset + 5] = sources
+            row = row + 1
+        }
+
+        row = 0
+        while row < rows {
+            int offset = row * 6
+            state[offset + 2] = state[offset + 3]
+            state[offset + 4] = state[offset + 5]
+            row = row + 1
+        }
+        last_tick = tick
+        last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn capability_state_count() int { return rows }
+    fn capability_state_field(int row, int field) int { return state[row * 6 + field] }
+    fn capability_value(int settlement_slot, int family) int {
+        int row = 0
+        while row < rows {
+            int offset = row * 6
+            if state[offset] == settlement_slot && state[offset + 1] == family { return state[offset + 2] }
+            row = row + 1
+        }
+        return 0
+    }
+    fn computed_tick() int { return last_tick }
+
+    fn causal_checksum() int {
+        int checksum = 43
+        int row = 0
+        while row < rows {
+            int offset = row * 6
+            checksum = (checksum * 75 + state[offset] + 74) % 65521
+            checksum = (checksum * 75 + state[offset + 1] + 74) % 65521
+            checksum = (checksum * 75 + state[offset + 2] % 65521 + 74) % 65521
+            checksum = (checksum * 75 + state[offset + 4] + 74) % 65521
+            row = row + 1
+        }
+        return checksum
+    }
+}

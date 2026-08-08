@@ -86,10 +86,11 @@ Block World {
     int arr institution_min_adoption_ppm[8] = 0
     int arr institution_min_administrators[8] = 0
 
-    int arr initial_knowledge_cell_id[16] = 0
-    int arr initial_knowledge_id[16] = 0
-    int arr initial_knowledge_adoption_ppm[16] = 0
-    int arr initial_knowledge_institutionalized[16] = 0
+    // Flat rows: knowledge id, family, base, institution weight, specialist weight.
+    int arr capability_effect_data[161] = 0
+
+    // Flat rows: cell id, knowledge id, adoption, institutionalized flag.
+    int arr initial_knowledge_data[64] = 0
 
     fn reset() nil {
         is_loaded = 0
@@ -111,6 +112,7 @@ Block World {
         mobility_edges = 0
         knowledge_definitions = 0
         institution_definitions = 0
+        capability_effect_data[0] = 0
         initial_knowledge_states = 0
         settlements = 0
         polities = 0
@@ -206,6 +208,7 @@ Block World {
         int expected_mobility_edges = 0
         int expected_knowledge_definitions = 0
         int expected_institution_definitions = 0
+        int expected_capability_effects = 0
         int expected_initial_knowledge = 0
         int expected_settlements = 0
         int expected_polities = 0
@@ -231,13 +234,14 @@ Block World {
                 expected_mobility_edges = json2.get_int(manifest, "budget.mobility_edge_count")
                 expected_knowledge_definitions = json2.get_int(manifest, "budget.knowledge_definition_count")
                 expected_institution_definitions = json2.get_int(manifest, "budget.institution_definition_count")
+                expected_capability_effects = json2.get_int(manifest, "budget.capability_effect_count")
                 expected_initial_knowledge = json2.get_int(manifest, "budget.initial_knowledge_state_count")
                 expected_settlements = json2.get_int(manifest, "budget.initial_settlement_count")
                 expected_polities = json2.get_int(manifest, "budget.initial_polity_count")
 
-                if json2.get(manifest, "minimum_fk_engine_version") != "0.5.0" { manifest_ok = 0 }
-                if json2.get(manifest, "minimum_fk_protocol_version") != "0.6.0" { manifest_ok = 0 }
-                if schema_version != "3.0.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_engine_version") != "0.6.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_protocol_version") != "0.7.0" { manifest_ok = 0 }
+                if schema_version != "4.0.0" { manifest_ok = 0 }
                 if json2.get(manifest, "data_hash_algorithm") != "blake2b-256" { manifest_ok = 0 }
                 if json2.get(manifest, "world_pack_name") == "" { manifest_ok = 0 }
                 if json2.get(manifest, "calendar_model") == "" { manifest_ok = 0 }
@@ -254,6 +258,7 @@ Block World {
                 if json2.type(manifest, "budget.mobility_edge_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.knowledge_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.institution_definition_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.capability_effect_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_knowledge_state_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_settlement_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_polity_count") != "int" { manifest_ok = 0 }
@@ -276,6 +281,7 @@ Block World {
         if expected_mobility_edges < 0 || expected_mobility_edges > max_mobility_edges { return fail(6003) }
         if expected_knowledge_definitions < 0 || expected_knowledge_definitions > max_knowledge_definitions { return fail(6003) }
         if expected_institution_definitions < 0 || expected_institution_definitions > max_institution_definitions { return fail(6003) }
+        if expected_capability_effects < 0 || expected_capability_effects > 32 { return fail(6003) }
         if expected_initial_knowledge < 0 || expected_initial_knowledge > max_initial_knowledge { return fail(6003) }
         if expected_settlements != 0 || expected_polities != 0 { return fail(6003) }
         if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
@@ -300,6 +306,7 @@ Block World {
                 mobility_edges = json2.length(data, "mobility_edges")
                 knowledge_definitions = json2.length(data, "knowledge_definitions")
                 institution_definitions = json2.length(data, "institution_definitions")
+                capability_effect_data[0] = json2.length(data, "capability_effects")
                 initial_knowledge_states = json2.length(data, "initial_knowledge")
                 settlements = json2.length(data, "settlements")
                 polities = json2.length(data, "polities")
@@ -310,6 +317,7 @@ Block World {
                 if mobility_edges != expected_mobility_edges { data_ok = 0 }
                 if knowledge_definitions != expected_knowledge_definitions { data_ok = 0 }
                 if institution_definitions != expected_institution_definitions { data_ok = 0 }
+                if capability_effect_data[0] != expected_capability_effects { data_ok = 0 }
                 if initial_knowledge_states != expected_initial_knowledge { data_ok = 0 }
                 if settlements != expected_settlements { data_ok = 0 }
                 if polities != expected_polities { data_ok = 0 }
@@ -581,6 +589,63 @@ Block World {
             }
 
             i = 0
+            while i < capability_effect_data[0] && data_ok == 1 {
+                str base = strings.concat("capability_effects[", strings.from_int(i), "]")
+                str p_knowledge = strings.concat(base, ".knowledge_id")
+                str p_code = strings.concat(base, ".capability_code")
+                str p_effect = strings.concat(base, ".base_effect_ppm")
+                str p_institution = strings.concat(base, ".institution_weight_ppm")
+                str p_specialist = strings.concat(base, ".specialist_weight_ppm")
+                if json2.type(data, p_knowledge) != "int" { data_ok = 0 }
+                if json2.type(data, p_code) != "int" { data_ok = 0 }
+                if json2.type(data, p_effect) != "int" { data_ok = 0 }
+                if json2.type(data, p_institution) != "int" { data_ok = 0 }
+                if json2.type(data, p_specialist) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    int offset = 1 + i * 5
+                    capability_effect_data[offset] = json2.get_int(data, p_knowledge)
+                    capability_effect_data[offset + 1] = json2.get_int(data, p_code)
+                    capability_effect_data[offset + 2] = json2.get_int(data, p_effect)
+                    capability_effect_data[offset + 3] = json2.get_int(data, p_institution)
+                    capability_effect_data[offset + 4] = json2.get_int(data, p_specialist)
+                    if has_knowledge(capability_effect_data[offset]) == 0 { data_ok = 0 }
+                    if capability_effect_data[offset + 1] < 1 { data_ok = 0 }
+                    if capability_effect_data[offset + 2] < 0 || capability_effect_data[offset + 2] > 1000000 { data_ok = 0 }
+                    if capability_effect_data[offset + 3] < 0
+                        || capability_effect_data[offset + 3] > 1000000 { data_ok = 0 }
+                    if capability_effect_data[offset + 4] < 0
+                        || capability_effect_data[offset + 4] > 1000000 { data_ok = 0 }
+                    if capability_effect_data[offset + 3]
+                        + capability_effect_data[offset + 4] > 1000000 { data_ok = 0 }
+                    int j = 0
+                    while j < i {
+                        int previous = 1 + j * 5
+                        if capability_effect_data[previous] == capability_effect_data[offset]
+                            && capability_effect_data[previous + 1] == capability_effect_data[offset + 1] { data_ok = 0 }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+            int capability_families = 0
+            i = 0
+            while i < capability_effect_data[0] && data_ok == 1 {
+                int offset = 1 + i * 5
+                int first_family = 1
+                int j = 0
+                while j < i {
+                    int previous = 1 + j * 5
+                    if capability_effect_data[previous + 1] == capability_effect_data[offset + 1] {
+                        first_family = 0
+                    }
+                    j = j + 1
+                }
+                if first_family == 1 { capability_families = capability_families + 1 }
+                i = i + 1
+            }
+            if capability_families > 8 { data_ok = 0 }
+
+            i = 0
             while i < initial_knowledge_states && data_ok == 1 {
                 str base = strings.concat("initial_knowledge[", strings.from_int(i), "]")
                 str p_cell = strings.concat(base, ".cell_id")
@@ -592,18 +657,20 @@ Block World {
                 if json2.type(data, p_adoption) != "int" { data_ok = 0 }
                 if json2.type(data, p_institutionalized) != "int" { data_ok = 0 }
                 if data_ok == 1 {
-                    initial_knowledge_cell_id[i] = json2.get_int(data, p_cell)
-                    initial_knowledge_id[i] = json2.get_int(data, p_knowledge)
-                    initial_knowledge_adoption_ppm[i] = json2.get_int(data, p_adoption)
-                    initial_knowledge_institutionalized[i] = json2.get_int(data, p_institutionalized)
-                    if has_cell(initial_knowledge_cell_id[i]) == 0 { data_ok = 0 }
-                    if has_knowledge(initial_knowledge_id[i]) == 0 { data_ok = 0 }
-                    if initial_knowledge_adoption_ppm[i] < 0 || initial_knowledge_adoption_ppm[i] > 1000000 { data_ok = 0 }
-                    if initial_knowledge_institutionalized[i] < 0 || initial_knowledge_institutionalized[i] > 1 { data_ok = 0 }
+                    int offset = i * 4
+                    initial_knowledge_data[offset] = json2.get_int(data, p_cell)
+                    initial_knowledge_data[offset + 1] = json2.get_int(data, p_knowledge)
+                    initial_knowledge_data[offset + 2] = json2.get_int(data, p_adoption)
+                    initial_knowledge_data[offset + 3] = json2.get_int(data, p_institutionalized)
+                    if has_cell(initial_knowledge_data[offset]) == 0 { data_ok = 0 }
+                    if has_knowledge(initial_knowledge_data[offset + 1]) == 0 { data_ok = 0 }
+                    if initial_knowledge_data[offset + 2] < 0 || initial_knowledge_data[offset + 2] > 1000000 { data_ok = 0 }
+                    if initial_knowledge_data[offset + 3] < 0 || initial_knowledge_data[offset + 3] > 1 { data_ok = 0 }
                     int j = 0
                     while j < i {
-                        if initial_knowledge_cell_id[j] == initial_knowledge_cell_id[i]
-                            && initial_knowledge_id[j] == initial_knowledge_id[i] { data_ok = 0 }
+                        int previous = j * 4
+                        if initial_knowledge_data[previous] == initial_knowledge_data[offset]
+                            && initial_knowledge_data[previous + 1] == initial_knowledge_data[offset + 1] { data_ok = 0 }
                         j = j + 1
                     }
                 }
@@ -682,17 +749,23 @@ Block World {
     fn knowledge_diffusion_imitation(int i) int { return knowledge_diffusion_imitation_ppm[i] }
     fn knowledge_adoption_threshold(int i) int { return knowledge_adoption_threshold_ppm[i] }
     fn knowledge_loss_hazard(int i) int { return knowledge_loss_hazard_ppm[i] }
-    fn knowledge_minimum_specialists(int i) int { return knowledge_min_specialists[i] }
+    fn knowledge_minimum_specialists(int definition_slot) int {
+        return knowledge_min_specialists[definition_slot]
+    }
     fn knowledge_index(int id) int { return knowledge_slot(id) }
     fn institution_identifier(int i) int { return institution_id[i] }
     fn institution_family_code(int i) int { return institution_family[i] }
     fn institution_required_knowledge(int i) int { return institution_required_knowledge_id[i] }
     fn institution_minimum_adoption(int i) int { return institution_min_adoption_ppm[i] }
     fn institution_minimum_administrators(int i) int { return institution_min_administrators[i] }
-    fn initial_knowledge_cell(int i) int { return initial_knowledge_cell_id[i] }
-    fn initial_knowledge_identifier(int i) int { return initial_knowledge_id[i] }
-    fn initial_knowledge_adoption(int i) int { return initial_knowledge_adoption_ppm[i] }
-    fn initial_knowledge_institutionalized_flag(int i) int { return initial_knowledge_institutionalized[i] }
+    fn capability_effect_field(int row, int field) int {
+        if row < 0 { return capability_effect_data[0] }
+        return capability_effect_data[1 + row * 5 + field]
+    }
+    fn initial_knowledge_cell(int i) int { return initial_knowledge_data[i * 4] }
+    fn initial_knowledge_identifier(int i) int { return initial_knowledge_data[i * 4 + 1] }
+    fn initial_knowledge_adoption(int i) int { return initial_knowledge_data[i * 4 + 2] }
+    fn initial_knowledge_institutionalized_flag(int i) int { return initial_knowledge_data[i * 4 + 3] }
     fn cell_index(int id) int { return cell_slot(id) }
 
     // Logical topology/state checksum deliberately excludes package labels and IDs.
@@ -771,11 +844,22 @@ Block World {
             i = i + 1
         }
         i = 0
+        while i < capability_effect_data[0] {
+            int offset = 1 + i * 5
+            state = hash_value(state, knowledge_slot(capability_effect_data[offset]))
+            state = hash_value(state, capability_effect_data[offset + 1])
+            state = hash_value(state, capability_effect_data[offset + 2])
+            state = hash_value(state, capability_effect_data[offset + 3])
+            state = hash_value(state, capability_effect_data[offset + 4])
+            i = i + 1
+        }
+        i = 0
         while i < initial_knowledge_states {
-            state = hash_value(state, cell_slot(initial_knowledge_cell_id[i]))
-            state = hash_value(state, knowledge_slot(initial_knowledge_id[i]))
-            state = hash_value(state, initial_knowledge_adoption_ppm[i])
-            state = hash_value(state, initial_knowledge_institutionalized[i])
+            int offset = i * 4
+            state = hash_value(state, cell_slot(initial_knowledge_data[offset]))
+            state = hash_value(state, knowledge_slot(initial_knowledge_data[offset + 1]))
+            state = hash_value(state, initial_knowledge_data[offset + 2])
+            state = hash_value(state, initial_knowledge_data[offset + 3])
             i = i + 1
         }
         return state

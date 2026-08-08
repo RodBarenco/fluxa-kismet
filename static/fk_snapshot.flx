@@ -35,6 +35,7 @@ Block Snapshot {
         out = json.set(out, "mobility_edge_count", json.from_int(fk_world.World.mobility_edge_count()))
         out = json.set(out, "knowledge_definition_count", json.from_int(fk_world.World.knowledge_definition_count()))
         out = json.set(out, "institution_definition_count", json.from_int(fk_world.World.institution_definition_count()))
+        out = json.set(out, "capability_effect_count", json.from_int(fk_world.World.capability_effect_field(-1, 0)))
         out = json.set(out, "settlement_count", json.from_int(fk_simulation.Simulation.active_settlement_count()))
         out = json.set(out, "active_trade_route_count", json.from_int(fk_simulation.Simulation.active_trade_route_count()))
         out = json.set(out, "knowledge_state_count", json.from_int(fk_knowledge.Knowledge.knowledge_state_count()))
@@ -43,6 +44,8 @@ Block Snapshot {
         out = json.set(out, "independent_discovery_count", json.from_int(fk_knowledge.Knowledge.total_independent_discoveries()))
         out = json.set(out, "knowledge_loss_event_count", json.from_int(fk_knowledge.Knowledge.total_knowledge_loss_events()))
         out = json.set(out, "knowledge_checksum", json.from_int(fk_knowledge.Knowledge.causal_checksum()))
+        out = json.set(out, "capability_state_count", json.from_int(fk_capabilities.Capabilities.capability_state_count()))
+        out = json.set(out, "capability_checksum", json.from_int(fk_capabilities.Capabilities.causal_checksum()))
         out = json.set(out, "polity_count", json.from_int(fk_world.World.polity_count()))
         return out
     }

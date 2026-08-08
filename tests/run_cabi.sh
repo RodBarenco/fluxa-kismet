@@ -5,7 +5,7 @@ project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 cabi_root="$project_dir"
 header_dir="$cabi_root/src/cabi"
 library="$cabi_root/libfluxa_cabi.so"
-test_binary="/tmp/fluxa-kismet-cabi-m5"
+test_binary="/tmp/fluxa-kismet-cabi-m6"
 
 test -f "$header_dir/fluxa_cabi.h"
 test -f "$library"

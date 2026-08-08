@@ -1,0 +1,95 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_world.World.capability_effect_field(-1, 0) == 6, "capability effects are World Pack data")
+expect(fk_world.World.capability_effect_field(0, 0) == 401, "effect references knowledge")
+expect(fk_world.World.capability_effect_field(0, 1) == 1, "quantification capability family")
+expect(fk_world.World.capability_effect_field(0, 3)
+    + fk_world.World.capability_effect_field(0, 4) <= 1000000,
+    "context weights are bounded")
+
+expect(fk_protocol.Protocol.create_session(515151) > 0, "create M6 capability session")
+expect(fk_session.Session.start() == 1, "start M6 capability session")
+expect(fk_session.Session.advance(2) == 1, "form settlements and calculate capabilities")
+expect(fk_capabilities.Capabilities.computed_tick() == fk_session.Session.now(),
+    "capabilities commit in current tick")
+expect(fk_capabilities.Capabilities.capability_state_count() == 10,
+    "sparse settlement by available capability family rows")
+
+int source_quantification = fk_capabilities.Capabilities.capability_value(0, 1)
+int recipient_quantification = fk_capabilities.Capabilities.capability_value(1, 1)
+expect(source_quantification > 0, "locally practiced knowledge produces capability")
+expect(recipient_quantification == 0, "catalog definition does not grant global capability")
+expect(fk_capabilities.Capabilities.capability_value(0, 2) == 0,
+    "unavailable derived knowledge produces no durable record capability")
+
+int adoption = fk_knowledge.Knowledge.knowledge_state_adoption(0)
+int institutional = fk_knowledge.Knowledge.institution_state_capacity(0)
+int context = 600000 + fk_math.MathContract.multiply_ppm(200000, institutional) + 200000
+int expected_quantification = fk_math.MathContract.multiply_ppm(800000, adoption)
+expected_quantification = fk_math.MathContract.multiply_ppm(expected_quantification, context)
+expect(source_quantification == expected_quantification,
+    "capability follows adoption times contextual practice formula")
+
+expect(fk_session.Session.advance(1) == 1, "diffusion changes local capability")
+expect(fk_capabilities.Capabilities.capability_value(1, 1) > 0,
+    "diffused knowledge creates a different local capability level")
+expect(fk_capabilities.Capabilities.capability_value(1, 1) < source_quantification,
+    "capability reflects unequal local adoption histories")
+
+expect(fk_session.Session.advance(6) == 1, "independent derived discovery scenario")
+expect(fk_knowledge.Knowledge.knowledge_state_independent_discovery(3) == 1,
+    "derived knowledge can originate independently")
+expect(fk_knowledge.Knowledge.knowledge_state_adopted(3) == 0,
+    "new discovery remains below categorical adoption threshold")
+expect(fk_capabilities.Capabilities.capability_value(1, 2) > 0,
+    "capability grows continuously before categorical adoption")
+
+expect(fk_session.Session.advance(12) == 1, "multi-source coordination scenario")
+int coordination_row = 0
+while coordination_row < fk_capabilities.Capabilities.capability_state_count()
+    && !(fk_capabilities.Capabilities.capability_state_field(coordination_row, 0) == 1
+        && fk_capabilities.Capabilities.capability_state_field(coordination_row, 1) == 3) {
+    coordination_row = coordination_row + 1
+}
+expect(coordination_row < fk_capabilities.Capabilities.capability_state_count(),
+    "coordination capability row exists")
+expect(fk_capabilities.Capabilities.capability_state_field(coordination_row, 4) == 2,
+    "different knowledge combines into one capability without a tech trigger")
+
+int row = 0
+while row < fk_capabilities.Capabilities.capability_state_count() {
+    expect(fk_capabilities.Capabilities.capability_state_field(row, 2) >= 0
+        && fk_capabilities.Capabilities.capability_state_field(row, 2) <= 1000000,
+        "capability state remains bounded")
+    row = row + 1
+}
+
+print(fk_capabilities.Capabilities.causal_checksum())
+print("PASS m6_contextual_capabilities")

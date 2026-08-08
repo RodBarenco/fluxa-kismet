@@ -40,6 +40,14 @@
   "institution_definitions": [
     {"institution_id":501,"family_code":1,"required_knowledge_id":401,"min_adoption_ppm":600000,"min_administrators":5}
   ],
+  "capability_effects": [
+    {"knowledge_id":401,"capability_code":1,"base_effect_ppm":800000,"institution_weight_ppm":200000,"specialist_weight_ppm":200000},
+    {"knowledge_id":401,"capability_code":3,"base_effect_ppm":350000,"institution_weight_ppm":200000,"specialist_weight_ppm":300000},
+    {"knowledge_id":402,"capability_code":2,"base_effect_ppm":850000,"institution_weight_ppm":300000,"specialist_weight_ppm":300000},
+    {"knowledge_id":402,"capability_code":3,"base_effect_ppm":500000,"institution_weight_ppm":300000,"specialist_weight_ppm":200000},
+    {"knowledge_id":402,"capability_code":4,"base_effect_ppm":700000,"institution_weight_ppm":300000,"specialist_weight_ppm":300000},
+    {"knowledge_id":402,"capability_code":5,"base_effect_ppm":600000,"institution_weight_ppm":400000,"specialist_weight_ppm":200000}
+  ],
   "initial_knowledge": [
     {"cell_id":102,"knowledge_id":401,"adoption_ppm":800000,"institutionalized_flag":1}
   ],

@@ -11,6 +11,7 @@ import static fk_parameters
 import static fk_math
 import static fk_simulation
 import static fk_knowledge
+import static fk_capabilities
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -42,5 +43,6 @@ expect(fk_world.World.causal_checksum() == world_before, "M1 static world remain
 print(fk_protocol.Protocol.snapshot())
 print(fk_simulation.Simulation.causal_checksum())
 print(fk_knowledge.Knowledge.causal_checksum())
+print(fk_capabilities.Capabilities.causal_checksum())
 print(a)
 print("PASS determinism")

@@ -102,6 +102,7 @@ Block Protocol {
         if protocol_error != 0 { return protocol_error }
         if fk_world.World.error_code() != 0 { return fk_world.World.error_code() }
         if fk_simulation.Simulation.error_code() != 0 { return fk_simulation.Simulation.error_code() }
+        if fk_capabilities.Capabilities.error_code() != 0 { return fk_capabilities.Capabilities.error_code() }
         return fk_session.Session.error_code()
     }
 

@@ -10,8 +10,33 @@ implementation milestones.
 
 ### Planned
 
+- Add emergent settlement/group agglutination, distributed influence,
+  centralization, legitimacy, and tension without predefined government types.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.6.0 - 2026-08-08
+
+### Added
+
+- World Pack schema 4 capability-effect rows mapping locally adopted knowledge
+  to generic practical affordances without named-technology triggers.
+- Contextual capability calculation combining adoption, specialist sufficiency,
+  and local institutional support through bounded complementary contributions.
+- Sparse preallocated settlement capability state covering quantification,
+  durable records, coordination, information accuracy, and administrative reach.
+- Capability definition/state C ABI buffers, snapshot metrics, arbitrary-ID
+  equivalence, partial-adoption tests, and multi-source capability tests.
+- ADR 0010 defining the mathematical boundary for contextual capabilities and
+  the next implementation of agglutination, leadership, legitimacy, and tension.
+
+### Changed
+
+- Advanced the engine to `0.6.0`, protocol to `0.7.0`, World Pack to `6.0.0`,
+  dataset schema to `4.0.0`, and formula/profile identities to M6 capabilities.
+- Session advance now prevalidates every initialized phase before causal work.
+- Compacted World Pack and capability storage to remain inside the official
+  Fluxa runtime's bounded resolver and persistent-state limits.
 
 ## 0.5.0 - 2026-08-08
 

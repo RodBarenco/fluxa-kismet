@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m5: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m6: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 6, "server protocol minor");
+    CHECK(response_int(&response, 3) == 7, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "47fd4bc970436be19b47eb3ab116eb0e22f08b03e908387b7ff8ba5e0fe32fea"),
+    CHECK(view_contains(&snapshot, "8324e3e3e72546e8fa2b374ba59d00e32d80d6b5ad981e5de3f5e30d5f7dfd23"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "556d7ee80d3fd8d820f9847b80109b41e6e2866c0fce2c3ccaf92c23d1eca703"),
+    CHECK(view_contains(&snapshot, "975ab487a2321519e90781bf5a0dd5788ecfe7aba1ee4b0760f075db3f11b2ef"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -396,6 +396,25 @@ int main(void) {
     CHECK(response_int(&response, 7) == 1, "source institution active");
     CHECK(response_int(&response, 8) > 0, "source administrative capacity");
 
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 32) == FLUXA_CABI_OK, "capability effect buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "capability effect buffer response");
+    CHECK(response_int(&response, 2) == 1, "capability effect layout");
+    CHECK(response_int(&response, 3) == 6, "capability effect count");
+    CHECK(response_int(&response, 4) == 401, "first capability source knowledge");
+    CHECK(response_int(&response, 5) == 1, "first capability family");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 33) == FLUXA_CABI_OK, "capability state buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "capability state buffer response");
+    CHECK(response_int(&response, 2) == 1, "capability state layout");
+    CHECK(response_int(&response, 4) == 10, "capability state row count");
+    CHECK(response_int(&response, 5) == 1, "first capability settlement");
+    CHECK(response_int(&response, 6) == 1, "first capability family state");
+    CHECK(response_int(&response, 7) > 0, "first capability effective value");
+
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
     int32_t second_draw = 0;
@@ -435,9 +454,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m5 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m6 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m5 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m6 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:
