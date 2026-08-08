@@ -24,6 +24,8 @@ Block Simulation {
     int arr last_labor_available[16] = 0
     int arr last_labor_agriculture[16] = 0
     int arr last_labor_market[16] = 0
+    int arr last_labor_knowledge[16] = 0
+    int arr last_labor_administration[16] = 0
     int arr last_labor_other[16] = 0
     int arr last_food_imported_kcal_thousands[16] = 0
     int arr last_food_exported_kcal_thousands[16] = 0
@@ -77,6 +79,8 @@ Block Simulation {
         last_labor_available[i] = 0
         last_labor_agriculture[i] = 0
         last_labor_market[i] = 0
+        last_labor_knowledge[i] = 0
+        last_labor_administration[i] = 0
         last_labor_other[i] = 0
         last_food_imported_kcal_thousands[i] = 0
         last_food_exported_kcal_thousands[i] = 0
@@ -226,17 +230,26 @@ Block Simulation {
             fk_parameters.Parameters.labor_participation_ppm())
         int agriculture_share = fk_parameters.Parameters.agriculture_labor_share_without_market_ppm()
         int market_labor = 0
+        int knowledge_labor = 0
+        int administration_labor = 0
         if has_market(i) == 1 {
             agriculture_share = fk_parameters.Parameters.agriculture_labor_share_with_market_ppm()
             market_labor = fk_math.MathContract.multiply_ppm(available,
                 fk_parameters.Parameters.market_labor_share_ppm())
+            knowledge_labor = fk_math.MathContract.multiply_ppm(available,
+                fk_parameters.Parameters.knowledge_labor_share_ppm())
+            administration_labor = fk_math.MathContract.multiply_ppm(available,
+                fk_parameters.Parameters.administration_labor_share_ppm())
         }
         int agriculture_labor = fk_math.MathContract.multiply_ppm(available, agriculture_share)
         int other_labor = available - agriculture_labor - market_labor
+            - knowledge_labor - administration_labor
         if other_labor < 0 { other_labor = 0 }
         last_labor_available[i] = available
         last_labor_agriculture[i] = agriculture_labor
         last_labor_market[i] = market_labor
+        last_labor_knowledge[i] = knowledge_labor
+        last_labor_administration[i] = administration_labor
         last_labor_other[i] = other_labor
     }
 
@@ -666,6 +679,8 @@ Block Simulation {
     fn labor_available(int i) int { return last_labor_available[i] }
     fn labor_agriculture(int i) int { return last_labor_agriculture[i] }
     fn labor_market(int i) int { return last_labor_market[i] }
+    fn labor_knowledge(int i) int { return last_labor_knowledge[i] }
+    fn labor_administration(int i) int { return last_labor_administration[i] }
     fn labor_other(int i) int { return last_labor_other[i] }
     fn food_imported(int i) int { return last_food_imported_kcal_thousands[i] }
     fn food_exported(int i) int { return last_food_exported_kcal_thousands[i] }
@@ -684,6 +699,7 @@ Block Simulation {
     fn settlement_anchor_cell(int slot) int {
         return fk_world.World.cell_identifier(settlement_anchor_cell_slot[slot])
     }
+    fn settlement_anchor_slot(int slot) int { return settlement_anchor_cell_slot[slot] }
     fn settlement_population(int slot) int { return settlement_population_people[slot] }
     fn settlement_area(int slot) int { return settlement_area_milli_km2[slot] }
     fn settlement_food_price(int slot) int {
@@ -721,6 +737,8 @@ Block Simulation {
             state = hash_value(state, last_labor_available[i])
             state = hash_value(state, last_labor_agriculture[i])
             state = hash_value(state, last_labor_market[i])
+            state = hash_value(state, last_labor_knowledge[i])
+            state = hash_value(state, last_labor_administration[i])
             state = hash_value(state, last_food_imported_kcal_thousands[i])
             state = hash_value(state, last_food_exported_kcal_thousands[i])
             state = hash_value(state, market_price_milli[i])

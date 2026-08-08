@@ -10,6 +10,7 @@ import static fk_rng
 import static fk_parameters
 import static fk_math
 import static fk_simulation
+import static fk_knowledge
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -70,7 +71,10 @@ while i < fk_world.World.cell_count() {
     exported = exported + fk_simulation.Simulation.food_exported(i)
     transport_loss = transport_loss + fk_simulation.Simulation.transport_loss(i)
     int allocated = fk_simulation.Simulation.labor_agriculture(i)
-        + fk_simulation.Simulation.labor_market(i) + fk_simulation.Simulation.labor_other(i)
+        + fk_simulation.Simulation.labor_market(i)
+        + fk_simulation.Simulation.labor_knowledge(i)
+        + fk_simulation.Simulation.labor_administration(i)
+        + fk_simulation.Simulation.labor_other(i)
     expect(allocated == fk_simulation.Simulation.labor_available(i), "labor allocation identity")
     expect(fk_simulation.Simulation.labor_available(i) <= fk_simulation.Simulation.adult_population(i), "labor bounded by adults")
     expect(fk_simulation.Simulation.import_dependency_ppm(i) >= 0

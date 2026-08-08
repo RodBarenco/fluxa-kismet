@@ -10,6 +10,7 @@ import static fk_rng
 import static fk_parameters
 import static fk_math
 import static fk_simulation
+import static fk_knowledge
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -40,5 +41,6 @@ expect(fk_session.Session.now() == 5650, "long-run target tick")
 expect(fk_world.World.causal_checksum() == world_before, "M1 static world remains invariant")
 print(fk_protocol.Protocol.snapshot())
 print(fk_simulation.Simulation.causal_checksum())
+print(fk_knowledge.Knowledge.causal_checksum())
 print(a)
 print("PASS determinism")

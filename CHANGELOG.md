@@ -13,6 +13,29 @@ implementation milestones.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
+## 0.5.0 - 2026-08-08
+
+### Added
+
+- Dataset-agnostic knowledge and institution definition catalogs in World Pack
+  schema 3, separate from acquired world state.
+- Sparse settlement knowledge state distinguishing independent discovery,
+  diffusion, adoption, institutionalization, and loss.
+- Hard knowledge prerequisites, deterministic hazard draws, Bass-style local
+  adoption, trade-contact diffusion, specialist protection, and bounded loss.
+- Conserved knowledge-specialist and administrative labor allocations.
+- Persistent local administrative institutions with required knowledge,
+  administrator thresholds, emergence persistence, and observable capacity.
+- Knowledge/institution definition and state C ABI buffers, snapshot metrics,
+  renamed-ID equivalence, 1,500-year loss tests, and 5,650-year replay.
+
+### Changed
+
+- Advanced the engine to `0.5.0`, protocol to `0.6.0`, World Pack to `5.0.0`,
+  dataset schema to `3.0.0`, and formula/profile identities to M5.
+- Labor buffer v2 now exposes knowledge and administrative specialists.
+- Raised transient resolver and AST reserves for the expanded M5 program.
+
 ## 0.4.0 - 2026-08-08
 
 ### Added

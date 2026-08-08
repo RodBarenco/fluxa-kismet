@@ -6,13 +6,13 @@ entry = "main.flx"
 type = "headless"
 
 [runtime]
-scope_cap = 384
+scope_cap = 512
 module_cap = 32
 gc_cap = 1024
 prst_cap = 64
 prst_graph_cap = 256
-ast_pool_cap = 8192
-ast_str_pool_cap = 131072
+ast_pool_cap = 12288
+ast_str_pool_cap = 262144
 
 [libs]
 std.math = "1.0"

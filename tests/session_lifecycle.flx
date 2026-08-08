@@ -10,6 +10,7 @@ import static fk_rng
 import static fk_parameters
 import static fk_math
 import static fk_simulation
+import static fk_knowledge
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -25,10 +26,10 @@ fn expect(int condition, str label) nil {
     }
 }
 
-expect(fk_protocol.Protocol.handshake(0, 4) == 1, "compatible handshake")
+expect(fk_protocol.Protocol.handshake(0, 5) == 1, "compatible handshake")
 expect(fk_protocol.Protocol.handshake(1, 0) == 0, "reject incompatible major")
 expect(fk_protocol.Protocol.error_code() == 3001, "handshake error code")
-expect(fk_protocol.Protocol.handshake(0, 6) == 0, "reject newer minor")
+expect(fk_protocol.Protocol.handshake(0, 7) == 0, "reject newer minor")
 expect(fk_protocol.Protocol.handshake(0, 1) == 1, "older compatible minor accepted")
 int sid = fk_protocol.Protocol.create_session(-17)
 expect(sid == 1, "create assigns stable first handle")

@@ -14,6 +14,7 @@ supersedes an old one instead of silently rewriting it.
 | [0006](0006-m2-prepared-geography-and-mobility.md) | M2 prepared geography and sparse mobility | Accepted |
 | [0007](0007-m3-food-demography-and-kcal-boundary.md) | M3 food, cohort demography, and KCAL boundary | Accepted |
 | [0008](0008-m4-settlements-labor-and-markets.md) | M4 explicit settlements, conserved labor, and routed markets | Accepted |
+| [0009](0009-m5-knowledge-and-local-institutions.md) | M5 knowledge state and local administrative institutions | Accepted |
 
 ## Template
 

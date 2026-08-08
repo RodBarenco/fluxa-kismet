@@ -26,6 +26,12 @@ Block Session {
             last_error = fk_simulation.Simulation.error_code()
             return 0
         }
+        if fk_knowledge.Knowledge.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_knowledge.Knowledge.error_code()
+            return 0
+        }
         last_error = 0
         return session_id
     }
@@ -77,6 +83,10 @@ Block Session {
             int next_tick = tick + 1
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
+                return 0
+            }
+            if fk_knowledge.Knowledge.step(seed, next_tick) == 0 {
+                last_error = fk_knowledge.Knowledge.error_code()
                 return 0
             }
             tick = next_tick

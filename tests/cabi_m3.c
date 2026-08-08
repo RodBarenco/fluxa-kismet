@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m4: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m5: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 5, "server protocol minor");
+    CHECK(response_int(&response, 3) == 6, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "8201d9d054a408057f1a7dfe18bbe9e04476729dd314d83ff742b678999f187a"),
+    CHECK(view_contains(&snapshot, "47fd4bc970436be19b47eb3ab116eb0e22f08b03e908387b7ff8ba5e0fe32fea"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "4cca83f2834012cc571e3bfab1dc116db41612852683af225059df2c8f043672"),
+    CHECK(view_contains(&snapshot, "556d7ee80d3fd8d820f9847b80109b41e6e2866c0fce2c3ccaf92c23d1eca703"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -199,7 +199,7 @@ int main(void) {
     CHECK(!response_ok(&response), "future delta base rejected");
     CHECK(response_int(&response, 1) == 5001, "future delta error code");
 
-    /* Specialized POD-like typed buffers reconstruct the M4 world and state. */
+    /* Specialized POD-like typed buffers reconstruct the M5 world and state. */
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 14) == FLUXA_CABI_OK, "world descriptor op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
@@ -265,8 +265,8 @@ int main(void) {
     CHECK(response_ok(&response), "world delta response");
     CHECK(response_int(&response, 2) == 2, "world delta layout version");
     CHECK(response_int(&response, 3) == 1, "world delta base revision");
-    CHECK(response_int(&response, 5) == 6, "M4 delta contains changed cell rows");
-    CHECK(response_int(&response, 6) == 101, "first M4 delta cell");
+    CHECK(response_int(&response, 5) == 6, "M5 delta contains changed cell rows");
+    CHECK(response_int(&response, 6) == 101, "first M5 delta cell");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 20) == FLUXA_CABI_OK, "mobility buffer op");
@@ -335,12 +335,15 @@ int main(void) {
     CHECK(add_int(&request, 26) == FLUXA_CABI_OK, "labor buffer op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "labor buffer response");
-    CHECK(response_int(&response, 2) == 1, "labor layout version");
+    CHECK(response_int(&response, 2) == 2, "labor layout version");
     CHECK(response_int(&response, 4) == 6, "labor row count");
-    CHECK(response_int(&response, 10) == 102, "productive labor cell");
-    CHECK(response_int(&response, 11) == response_int(&response, 12)
-          + response_int(&response, 13) + response_int(&response, 14), "labor allocation conservation");
-    CHECK(response_int(&response, 13) > 0, "market labor allocated");
+    CHECK(response_int(&response, 12) == 102, "productive labor cell");
+    CHECK(response_int(&response, 13) == response_int(&response, 14)
+          + response_int(&response, 15) + response_int(&response, 16)
+          + response_int(&response, 17) + response_int(&response, 18), "labor allocation conservation");
+    CHECK(response_int(&response, 15) > 0, "market labor allocated");
+    CHECK(response_int(&response, 16) > 0, "knowledge labor allocated");
+    CHECK(response_int(&response, 17) > 0, "administrative labor allocated");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 27) == FLUXA_CABI_OK, "food trade buffer op");
@@ -351,6 +354,47 @@ int main(void) {
     CHECK(response_int(&response, 12) > 0, "productive market exports");
     CHECK(response_int(&response, 21) > 0, "highland market imports");
     CHECK(response_int(&response, 24) > 0, "highland import dependency");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 28) == FLUXA_CABI_OK, "knowledge definition buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "knowledge definition buffer response");
+    CHECK(response_int(&response, 2) == 1, "knowledge definition layout");
+    CHECK(response_int(&response, 3) == 2, "knowledge definition count");
+    CHECK(response_int(&response, 4) == 401, "first knowledge definition");
+    CHECK(response_int(&response, 6) == 0, "root knowledge prerequisite");
+    CHECK(response_int(&response, 15) == 401, "derived knowledge prerequisite");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 29) == FLUXA_CABI_OK, "institution definition buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "institution definition buffer response");
+    CHECK(response_int(&response, 2) == 1, "institution definition layout");
+    CHECK(response_int(&response, 3) == 1, "institution definition count");
+    CHECK(response_int(&response, 4) == 501, "institution definition id");
+    CHECK(response_int(&response, 6) == 401, "institution required knowledge");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 30) == FLUXA_CABI_OK, "knowledge state buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "knowledge state buffer response");
+    CHECK(response_int(&response, 2) == 1, "knowledge state layout");
+    CHECK(response_int(&response, 4) == 4, "knowledge state count");
+    CHECK(response_int(&response, 5) == 1, "source knowledge settlement");
+    CHECK(response_int(&response, 6) == 401, "source knowledge definition");
+    CHECK(response_int(&response, 9) == 1, "source knowledge adopted");
+    CHECK(response_int(&response, 27) == 2, "recipient knowledge settlement");
+    CHECK(response_int(&response, 30) == 1, "recipient knowledge diffused");
+    CHECK(response_int(&response, 31) == 1, "recipient knowledge adopted");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 31) == FLUXA_CABI_OK, "institution state buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "institution state buffer response");
+    CHECK(response_int(&response, 2) == 1, "institution state layout");
+    CHECK(response_int(&response, 4) == 2, "institution state count");
+    CHECK(response_int(&response, 7) == 1, "source institution active");
+    CHECK(response_int(&response, 8) > 0, "source administrative capacity");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
@@ -391,9 +435,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m4 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m5 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m4 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m5 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

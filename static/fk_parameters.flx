@@ -10,6 +10,8 @@ Block Parameters {
     fn kcal_production_ppm() int { return 1000000 }
     fn kcal_trade_ppm() int { return 1000000 }
     fn kcal_transport_ppm() int { return 1000000 }
+    fn kcal_knowledge_ppm() int { return 1000000 }
+    fn kcal_state_ppm() int { return 1000000 }
 
     fn positive_effective(float base, int kcal_ppm, float weight) float {
         float kcal = math.to_float(kcal_ppm) / 1000000.0
@@ -77,6 +79,14 @@ Block Parameters {
     fn agriculture_labor_share_without_market_ppm() int { return 850000 }
     fn agriculture_labor_share_with_market_ppm() int { return 700000 }
     fn market_labor_share_ppm() int { return 100000 }
+    fn knowledge_labor_share_base_ppm() int { return 100000 }
+    fn knowledge_labor_share_ppm() int {
+        return bounded_effective_ppm(knowledge_labor_share_base_ppm(), kcal_knowledge_ppm(), 1.0)
+    }
+    fn administration_labor_share_base_ppm() int { return 50000 }
+    fn administration_labor_share_ppm() int {
+        return bounded_effective_ppm(administration_labor_share_base_ppm(), kcal_state_ppm(), 1.0)
+    }
     fn full_output_per_worker_kcal_thousands_base() int { return 15000 }
     fn full_output_per_worker_kcal_thousands() int {
         float effective = positive_effective(math.to_float(full_output_per_worker_kcal_thousands_base()),
@@ -110,5 +120,18 @@ Block Parameters {
         float effective = positive_effective(math.to_float(settlement_density_people_per_km2_base()),
             kcal_urban_ppm(), 1.0)
         return math.to_int(math.round(effective))
+    }
+
+    fn discovery_specialist_weight_ppm() int { return 5000 }
+    fn discovery_initial_adoption_ppm() int { return 100000 }
+    fn knowledge_loss_fraction_ppm() int { return 200000 }
+    fn knowledge_discovery_probability_ppm(int base_ppm) int {
+        return bounded_effective_ppm(base_ppm, kcal_knowledge_ppm(), 1.0)
+    }
+    fn knowledge_diffusion_probability_ppm(int base_ppm) int {
+        return bounded_effective_ppm(base_ppm, kcal_knowledge_ppm(), 1.0)
+    }
+    fn knowledge_loss_probability_ppm(int base_ppm) int {
+        return bounded_effective_ppm(base_ppm, kcal_knowledge_ppm(), 1.0)
     }
 }

@@ -1,0 +1,395 @@
+// M5 sparse settlement knowledge and local institutional capacity.
+// Definition catalogs live in the World Pack; this Block stores only causal state.
+Block Knowledge {
+    int initialized = 0
+    int last_error = 0
+    int knowledge_rows = 0
+    int institution_rows = 0
+    int discovery_events = 0
+    int diffusion_events = 0
+    int knowledge_loss_events = 0
+
+    int arr row_settlement[128] = 0
+    int arr row_definition[128] = 0
+    int arr discovered[128] = 0
+    int arr diffused[128] = 0
+    int arr adoption_ppm[128] = 0
+    int arr institutionalized[128] = 0
+    int arr next_discovered[128] = 0
+    int arr next_diffused[128] = 0
+    int arr next_adoption_ppm[128] = 0
+    int arr next_institutionalized[128] = 0
+    int arr last_independent_discovery[128] = 0
+    int arr last_diffusion_gain_ppm[128] = 0
+    int arr last_knowledge_loss_ppm[128] = 0
+
+    int arr institution_row_settlement[128] = 0
+    int arr institution_row_definition[128] = 0
+    int arr institution_active[128] = 0
+    int arr institution_capacity_ppm[128] = 0
+    int arr institution_persistence_years[128] = 0
+    int arr next_institution_active[128] = 0
+    int arr next_institution_capacity_ppm[128] = 0
+    int arr next_institution_persistence_years[128] = 0
+
+    fn reset() nil {
+        initialized = 0
+        last_error = 0
+        knowledge_rows = 0
+        institution_rows = 0
+        discovery_events = 0
+        diffusion_events = 0
+        knowledge_loss_events = 0
+        int i = 0
+        while i < 128 {
+            row_settlement[i] = 0
+            row_definition[i] = 0
+            discovered[i] = 0
+            diffused[i] = 0
+            adoption_ppm[i] = 0
+            institutionalized[i] = 0
+            next_discovered[i] = 0
+            next_diffused[i] = 0
+            next_adoption_ppm[i] = 0
+            next_institutionalized[i] = 0
+            last_independent_discovery[i] = 0
+            last_diffusion_gain_ppm[i] = 0
+            last_knowledge_loss_ppm[i] = 0
+            institution_row_settlement[i] = 0
+            institution_row_definition[i] = 0
+            institution_active[i] = 0
+            institution_capacity_ppm[i] = 0
+            institution_persistence_years[i] = 0
+            next_institution_active[i] = 0
+            next_institution_capacity_ppm[i] = 0
+            next_institution_persistence_years[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
+        initialized = 1
+        last_error = 0
+        return 1
+    }
+
+    fn knowledge_row_for(int settlement_slot, int definition_slot) int {
+        int row = 0
+        while row < knowledge_rows {
+            if row_settlement[row] == settlement_slot && row_definition[row] == definition_slot { return row }
+            row = row + 1
+        }
+        return -1
+    }
+
+    fn initial_state_for(int settlement_slot, int definition_slot) int {
+        int anchor_id = fk_simulation.Simulation.settlement_anchor_cell(settlement_slot)
+        int knowledge_id = fk_world.World.knowledge_identifier(definition_slot)
+        int i = 0
+        while i < fk_world.World.initial_knowledge_count() {
+            if fk_world.World.initial_knowledge_cell(i) == anchor_id
+                && fk_world.World.initial_knowledge_identifier(i) == knowledge_id { return i }
+            i = i + 1
+        }
+        return -1
+    }
+
+    fn ensure_rows() nil {
+        int settlement_slot = 0
+        while settlement_slot < fk_simulation.Simulation.active_settlement_count() {
+            int definition_slot = 0
+            while definition_slot < fk_world.World.knowledge_definition_count() {
+                if knowledge_row_for(settlement_slot, definition_slot) < 0 && knowledge_rows < 128 {
+                    int row = knowledge_rows
+                    knowledge_rows = knowledge_rows + 1
+                    row_settlement[row] = settlement_slot
+                    row_definition[row] = definition_slot
+                    int initial = initial_state_for(settlement_slot, definition_slot)
+                    if initial >= 0 {
+                        discovered[row] = 1
+                        adoption_ppm[row] = fk_world.World.initial_knowledge_adoption(initial)
+                        institutionalized[row] = fk_world.World.initial_knowledge_institutionalized_flag(initial)
+                    }
+                }
+                definition_slot = definition_slot + 1
+            }
+            definition_slot = 0
+            while definition_slot < fk_world.World.institution_definition_count() {
+                int expected_row = settlement_slot * fk_world.World.institution_definition_count() + definition_slot
+                if expected_row >= institution_rows && institution_rows < 128 {
+                    int row = institution_rows
+                    institution_rows = institution_rows + 1
+                    institution_row_settlement[row] = settlement_slot
+                    institution_row_definition[row] = definition_slot
+                    int required_slot = fk_world.World.knowledge_index(
+                        fk_world.World.institution_required_knowledge(definition_slot))
+                    int knowledge_row = knowledge_row_for(settlement_slot, required_slot)
+                    if knowledge_row >= 0 && institutionalized[knowledge_row] == 1 {
+                        institution_active[row] = 1
+                        institution_capacity_ppm[row] = adoption_ppm[knowledge_row]
+                        institution_persistence_years[row] = 2
+                    }
+                }
+                definition_slot = definition_slot + 1
+            }
+            settlement_slot = settlement_slot + 1
+        }
+    }
+
+    fn prerequisite_available(int row) int {
+        int definition_slot = row_definition[row]
+        int required_id = fk_world.World.knowledge_required_identifier(definition_slot)
+        if required_id == 0 { return 1 }
+        int required_slot = fk_world.World.knowledge_index(required_id)
+        int required_row = knowledge_row_for(row_settlement[row], required_slot)
+        if required_row < 0 { return 0 }
+        if adoption_ppm[required_row] >= fk_world.World.knowledge_adoption_threshold(required_slot) { return 1 }
+        return 0
+    }
+
+    fn has_trade_exposure(int row) int {
+        int destination_settlement = row_settlement[row]
+        int destination_cell = fk_simulation.Simulation.settlement_anchor_slot(destination_settlement)
+        if fk_simulation.Simulation.food_imported(destination_cell) <= 0 { return 0 }
+        int source = 0
+        while source < knowledge_rows {
+            if row_definition[source] == row_definition[row]
+                && row_settlement[source] != destination_settlement {
+                int source_cell = fk_simulation.Simulation.settlement_anchor_slot(row_settlement[source])
+                if fk_simulation.Simulation.food_exported(source_cell) > 0
+                    && adoption_ppm[source] >= fk_world.World.knowledge_adoption_threshold(row_definition[source]) {
+                    return 1
+                }
+            }
+            source = source + 1
+        }
+        return 0
+    }
+
+    fn deterministic_hit(int probability_ppm, int seed, int system_id, int entity_id, int tick, int counter) int {
+        if probability_ppm <= 0 { return 0 }
+        if probability_ppm >= 1000000 { return 1 }
+        int threshold = fk_math.MathContract.multiply_ppm(65521, probability_ppm)
+        int draw = fk_rng.Rng.draw(seed, system_id, entity_id, tick, counter)
+        if draw < threshold { return 1 }
+        return 0
+    }
+
+    fn calculate_knowledge_row(int row, int seed, int tick) nil {
+        next_discovered[row] = discovered[row]
+        next_diffused[row] = diffused[row]
+        next_adoption_ppm[row] = adoption_ppm[row]
+        next_institutionalized[row] = 0
+        last_independent_discovery[row] = 0
+        last_diffusion_gain_ppm[row] = 0
+        last_knowledge_loss_ppm[row] = 0
+
+        int settlement_slot = row_settlement[row]
+        int definition_slot = row_definition[row]
+        int anchor_cell = fk_simulation.Simulation.settlement_anchor_slot(settlement_slot)
+        int specialists = fk_simulation.Simulation.labor_knowledge(anchor_cell)
+        int entity = fk_world.World.cell_grid_y(anchor_cell) * fk_world.World.width()
+            + fk_world.World.cell_grid_x(anchor_cell) + 1
+        entity = entity * 16 + definition_slot
+
+        if discovered[row] == 0 && prerequisite_available(row) == 1 {
+            int probability = fk_parameters.Parameters.knowledge_discovery_probability_ppm(
+                fk_world.World.knowledge_discovery_hazard(definition_slot))
+            probability = probability + specialists * fk_parameters.Parameters.discovery_specialist_weight_ppm()
+            if probability > 1000000 { probability = 1000000 }
+            if deterministic_hit(probability, seed, 51, entity, tick, 1) == 1 {
+                next_discovered[row] = 1
+                last_independent_discovery[row] = 1
+            }
+        }
+
+        int exposure = has_trade_exposure(row)
+        if exposure == 1 { next_diffused[row] = 1 }
+        int innovation = 0
+        if exposure == 1 {
+            innovation = fk_parameters.Parameters.knowledge_diffusion_probability_ppm(
+                fk_world.World.knowledge_diffusion_external(definition_slot))
+        }
+        if next_discovered[row] == 1 && adoption_ppm[row] == 0 {
+            innovation = innovation + fk_parameters.Parameters.discovery_initial_adoption_ppm()
+        }
+        int imitation = 0
+        if next_discovered[row] == 1 || next_diffused[row] == 1 {
+            imitation = fk_math.MathContract.multiply_ppm(
+                fk_world.World.knowledge_diffusion_imitation(definition_slot), adoption_ppm[row])
+        }
+        int adoption_rate = innovation + imitation
+        if adoption_rate > 1000000 { adoption_rate = 1000000 }
+        int gain = fk_math.MathContract.multiply_ppm(1000000 - adoption_ppm[row], adoption_rate)
+        next_adoption_ppm[row] = adoption_ppm[row] + gain
+        if exposure == 1 { last_diffusion_gain_ppm[row] = gain }
+
+        int minimum_specialists = fk_world.World.knowledge_minimum_specialists(definition_slot)
+        if adoption_ppm[row] > 0 && specialists < minimum_specialists {
+            int shortage = fk_math.MathContract.ratio_ppm(minimum_specialists - specialists, minimum_specialists)
+            int loss_probability = fk_parameters.Parameters.knowledge_loss_probability_ppm(
+                fk_world.World.knowledge_loss_hazard(definition_slot))
+            loss_probability = fk_math.MathContract.multiply_ppm(loss_probability, shortage)
+            if institutionalized[row] == 0 { loss_probability = loss_probability * 2 }
+            if loss_probability > 1000000 { loss_probability = 1000000 }
+            if deterministic_hit(loss_probability, seed, 52, entity, tick, 2) == 1 {
+                int loss = fk_math.MathContract.multiply_ppm(next_adoption_ppm[row],
+                    fk_parameters.Parameters.knowledge_loss_fraction_ppm())
+                if loss < 1 { loss = 1 }
+                next_adoption_ppm[row] = next_adoption_ppm[row] - loss
+                if next_adoption_ppm[row] < 0 { next_adoption_ppm[row] = 0 }
+                last_knowledge_loss_ppm[row] = loss
+                if next_adoption_ppm[row] == 0 {
+                    next_discovered[row] = 0
+                    next_diffused[row] = 0
+                }
+            }
+        }
+    }
+
+    fn calculate_institution_row(int row) nil {
+        int settlement_slot = institution_row_settlement[row]
+        int definition_slot = institution_row_definition[row]
+        int required_slot = fk_world.World.knowledge_index(
+            fk_world.World.institution_required_knowledge(definition_slot))
+        int knowledge_row = knowledge_row_for(settlement_slot, required_slot)
+        int anchor_cell = fk_simulation.Simulation.settlement_anchor_slot(settlement_slot)
+        int administrators = fk_simulation.Simulation.labor_administration(anchor_cell)
+        int required_administrators = fk_world.World.institution_minimum_administrators(definition_slot)
+        int qualifies = 0
+        if knowledge_row >= 0
+            && next_adoption_ppm[knowledge_row] >= fk_world.World.institution_minimum_adoption(definition_slot)
+            && administrators >= required_administrators { qualifies = 1 }
+        next_institution_active[row] = 0
+        next_institution_capacity_ppm[row] = 0
+        next_institution_persistence_years[row] = 0
+        if qualifies == 1 {
+            int persistence = institution_persistence_years[row] + 1
+            next_institution_persistence_years[row] = persistence
+            int admin_ratio = fk_math.MathContract.ratio_ppm(administrators, required_administrators)
+            if admin_ratio > 1000000 { admin_ratio = 1000000 }
+            int capacity = next_adoption_ppm[knowledge_row]
+            if admin_ratio < capacity { capacity = admin_ratio }
+            next_institution_capacity_ppm[row] = capacity
+            if persistence >= 2 {
+                next_institution_active[row] = 1
+                next_institutionalized[knowledge_row] = 1
+            }
+        }
+    }
+
+    fn step(int seed, int tick) int {
+        if initialized == 0 { last_error = 8001 return 0 }
+        ensure_rows()
+        int row = 0
+        while row < knowledge_rows {
+            calculate_knowledge_row(row, seed, tick)
+            row = row + 1
+        }
+        row = 0
+        while row < institution_rows {
+            calculate_institution_row(row)
+            row = row + 1
+        }
+        row = 0
+        while row < knowledge_rows {
+            if last_independent_discovery[row] == 1 { discovery_events = discovery_events + 1 }
+            if last_diffusion_gain_ppm[row] > 0 { diffusion_events = diffusion_events + 1 }
+            if last_knowledge_loss_ppm[row] > 0 { knowledge_loss_events = knowledge_loss_events + 1 }
+            discovered[row] = next_discovered[row]
+            diffused[row] = next_diffused[row]
+            adoption_ppm[row] = next_adoption_ppm[row]
+            institutionalized[row] = next_institutionalized[row]
+            row = row + 1
+        }
+        row = 0
+        while row < institution_rows {
+            institution_active[row] = next_institution_active[row]
+            institution_capacity_ppm[row] = next_institution_capacity_ppm[row]
+            institution_persistence_years[row] = next_institution_persistence_years[row]
+            row = row + 1
+        }
+        last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn knowledge_state_count() int { return knowledge_rows }
+    fn knowledge_state_settlement(int row) int { return row_settlement[row] + 1 }
+    fn knowledge_state_definition(int row) int { return fk_world.World.knowledge_identifier(row_definition[row]) }
+    fn knowledge_state_discovered(int row) int { return discovered[row] }
+    fn knowledge_state_diffused(int row) int { return diffused[row] }
+    fn knowledge_state_adoption(int row) int { return adoption_ppm[row] }
+    fn knowledge_state_adopted(int row) int {
+        if adoption_ppm[row] >= fk_world.World.knowledge_adoption_threshold(row_definition[row]) { return 1 }
+        return 0
+    }
+    fn knowledge_state_institutionalized(int row) int { return institutionalized[row] }
+    fn knowledge_state_specialists(int row) int {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(row_settlement[row])
+        return fk_simulation.Simulation.labor_knowledge(cell)
+    }
+    fn knowledge_state_independent_discovery(int row) int { return last_independent_discovery[row] }
+    fn knowledge_state_diffusion_gain(int row) int { return last_diffusion_gain_ppm[row] }
+    fn knowledge_state_loss(int row) int { return last_knowledge_loss_ppm[row] }
+    fn institution_state_count() int { return institution_rows }
+    fn institution_state_settlement(int row) int { return institution_row_settlement[row] + 1 }
+    fn institution_state_definition(int row) int {
+        return fk_world.World.institution_identifier(institution_row_definition[row])
+    }
+    fn institution_state_active(int row) int { return institution_active[row] }
+    fn institution_state_capacity(int row) int { return institution_capacity_ppm[row] }
+    fn institution_state_administrators(int row) int {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(institution_row_settlement[row])
+        return fk_simulation.Simulation.labor_administration(cell)
+    }
+    fn adopted_knowledge_count() int {
+        int count = 0
+        int row = 0
+        while row < knowledge_rows {
+            if adoption_ppm[row] >= fk_world.World.knowledge_adoption_threshold(row_definition[row]) { count = count + 1 }
+            row = row + 1
+        }
+        return count
+    }
+    fn active_institution_count() int {
+        int count = 0
+        int row = 0
+        while row < institution_rows {
+            if institution_active[row] == 1 { count = count + 1 }
+            row = row + 1
+        }
+        return count
+    }
+    fn total_independent_discoveries() int { return discovery_events }
+    fn total_diffusion_events() int { return diffusion_events }
+    fn total_knowledge_loss_events() int { return knowledge_loss_events }
+    fn causal_checksum() int {
+        int state = 37
+        state = (state * 75 + discovery_events % 65521 + 74) % 65521
+        state = (state * 75 + diffusion_events % 65521 + 74) % 65521
+        state = (state * 75 + knowledge_loss_events % 65521 + 74) % 65521
+        int row = 0
+        while row < knowledge_rows {
+            state = (state * 75 + row_settlement[row] + 74) % 65521
+            state = (state * 75 + row_definition[row] + 74) % 65521
+            state = (state * 75 + discovered[row] + 74) % 65521
+            state = (state * 75 + diffused[row] + 74) % 65521
+            state = (state * 75 + adoption_ppm[row] % 65521 + 74) % 65521
+            state = (state * 75 + institutionalized[row] + 74) % 65521
+            row = row + 1
+        }
+        row = 0
+        while row < institution_rows {
+            state = (state * 75 + institution_row_settlement[row] + 74) % 65521
+            state = (state * 75 + institution_row_definition[row] + 74) % 65521
+            state = (state * 75 + institution_active[row] + 74) % 65521
+            state = (state * 75 + institution_capacity_ppm[row] % 65521 + 74) % 65521
+            row = row + 1
+        }
+        return state
+    }
+}

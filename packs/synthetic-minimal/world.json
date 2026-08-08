@@ -33,6 +33,16 @@
     {"population_id":301,"cell_id":102,"people":1000},
     {"population_id":302,"cell_id":104,"people":600}
   ],
+  "knowledge_definitions": [
+    {"knowledge_id":401,"domain_code":1,"required_knowledge_id":0,"discovery_hazard_ppm":50000,"diffusion_external_ppm":80000,"diffusion_imitation_ppm":300000,"adoption_threshold_ppm":600000,"loss_hazard_ppm":10000,"min_specialists":4},
+    {"knowledge_id":402,"domain_code":2,"required_knowledge_id":401,"discovery_hazard_ppm":100000,"diffusion_external_ppm":50000,"diffusion_imitation_ppm":250000,"adoption_threshold_ppm":650000,"loss_hazard_ppm":15000,"min_specialists":8}
+  ],
+  "institution_definitions": [
+    {"institution_id":501,"family_code":1,"required_knowledge_id":401,"min_adoption_ppm":600000,"min_administrators":5}
+  ],
+  "initial_knowledge": [
+    {"cell_id":102,"knowledge_id":401,"adoption_ppm":800000,"institutionalized_flag":1}
+  ],
   "settlements": [],
   "polities": []
 }

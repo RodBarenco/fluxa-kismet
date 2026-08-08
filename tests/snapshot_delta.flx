@@ -10,6 +10,7 @@ import static fk_rng
 import static fk_parameters
 import static fk_math
 import static fk_simulation
+import static fk_knowledge
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -36,9 +37,9 @@ expect(json.valid(snapshot), "snapshot valid JSON")
 expect(json.valid(delta), "delta valid JSON")
 expect(json.get_str(snapshot, "kind") == "full_snapshot", "snapshot kind")
 expect(json.get_str(snapshot, "world_pack_id") == "fk.synthetic.minimal", "world pack identity")
-expect(json.get_str(snapshot, "world_pack_version") == "4.0.0", "world pack version")
+expect(json.get_str(snapshot, "world_pack_version") == "5.0.0", "world pack version")
 expect(json.get_str(snapshot, "world_pack_hash") == fk_world.World.world_hash(), "world pack hash")
-expect(json.get_str(snapshot, "simulation_profile_version") == "m4-settlements-markets/1.0.0", "profile identity")
+expect(json.get_str(snapshot, "simulation_profile_version") == "m5-knowledge-institutions/1.0.0", "profile identity")
 expect(json.get_int(snapshot, "cell_count") == 6, "snapshot cell count")
 expect(json.get_int(snapshot, "population_group_count") == 2, "snapshot population groups")
 expect(json.get_int(snapshot, "mobility_edge_count") == 10, "snapshot mobility edges")

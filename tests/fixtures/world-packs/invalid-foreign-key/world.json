@@ -8,6 +8,9 @@
     {"cell_id": 1, "resource_id": 999, "amount_units": 1}
   ],
   "populations": [],
+  "knowledge_definitions": [],
+  "institution_definitions": [],
+  "initial_knowledge": [],
   "settlements": [],
   "polities": []
 }

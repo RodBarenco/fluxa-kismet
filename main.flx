@@ -1,4 +1,4 @@
-// Fluxa Kismet M4 — deterministic settlements and markets demonstration.
+// Fluxa Kismet M5 — deterministic knowledge and institutions demonstration.
 import std math
 import std json
 import std json2
@@ -11,6 +11,7 @@ import static fk_rng
 import static fk_parameters
 import static fk_math
 import static fk_simulation
+import static fk_knowledge
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -19,7 +20,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 5)
+int compatible = fk_protocol.Protocol.handshake(0, 6)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

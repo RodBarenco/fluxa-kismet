@@ -5,7 +5,7 @@ project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 runtime="$project_dir/fluxa"
 cd "$project_dir"
 
-for test_file in world_pack session_lifecycle queue_order snapshot_delta m3_demography_food m4_settlements_markets; do
+for test_file in world_pack session_lifecycle queue_order snapshot_delta m3_demography_food m4_settlements_markets m5_knowledge_institutions; do
     output="$($runtime run "$project_dir/tests/$test_file.flx" -proj "$project_dir")"
     printf '%s\n' "$output"
     printf '%s\n' "$output" | rg -q "PASS $test_file"
