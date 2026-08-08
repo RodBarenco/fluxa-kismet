@@ -2,14 +2,7 @@
 set -euo pipefail
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
-cabi_root="${FLUXA_CABI_ROOT:-}"
-if test -z "$cabi_root"; then
-    if test -f "$project_dir/libfluxa_cabi.so"; then
-        cabi_root="$project_dir"
-    else
-        cabi_root="$project_dir/../fluxa"
-    fi
-fi
+cabi_root="$project_dir"
 header_dir="$cabi_root/src/cabi"
 library="$cabi_root/libfluxa_cabi.so"
 test_binary="/tmp/fluxa-kismet-cabi-m0"

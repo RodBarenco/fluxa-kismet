@@ -17,13 +17,10 @@ Run the M0A validation suite:
 tests/run_all.sh
 ```
 
-The C ABI test uses the canonical Fluxa host artifacts. It searches this project
-and then the sibling `../fluxa` build directory. Set `FLUXA_CABI_ROOT` when the
-directory containing `libfluxa_cabi.so` and `src/cabi/fluxa_cabi.h` is elsewhere:
-
-```sh
-FLUXA_CABI_ROOT=/path/to/fluxa tests/run_cabi.sh
-```
+The C ABI test uses the canonical Fluxa host artifacts pinned inside this
+project: `libfluxa_cabi.so` and `src/cabi/fluxa_cabi.h`. The runner never searches
+parent or sibling directories, so the test cannot silently link against another
+local Fluxa build.
 
 The engine has no graphics dependency. JSON is currently a control/debug
 adapter; it is not the future high-throughput data plane.
