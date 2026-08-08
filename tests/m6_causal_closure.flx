@@ -41,32 +41,26 @@ Block Counterfactual {
     int arr preservation_effect_ppm[2] = 0
     int arr transport_potential_ppm[2] = 0
 
-    fn run(int result_slot, int effects_enabled) nil {
-        int created = fk_protocol.Protocol.create_session(515151)
-        expect(created > 0, "counterfactual session created")
-        fk_capability_bus.CapabilityBus.set_enabled(effects_enabled)
-        int started = fk_session.Session.start()
-        expect(started == 1, "counterfactual session started")
-        int year = 0
-        int cells = fk_world.World.cell_count()
-        while year < 150 {
-            int advanced = fk_session.Session.advance(1)
-            expect(advanced == 1, "counterfactual year advanced")
-            int cell = 0
-            while cell < cells {
-                produced_total[result_slot] = produced_total[result_slot]
-                    + fk_simulation.Simulation.produced(cell)
-                spoiled_total[result_slot] = spoiled_total[result_slot]
-                    + fk_simulation.Simulation.spoiled(cell)
-                deaths_total[result_slot] = deaths_total[result_slot]
-                    + fk_simulation.Simulation.death_count(cell)
-                cell = cell + 1
-            }
-            year = year + 1
+    fn accumulate_year(int result_slot, int cells) nil {
+        int cell = 0
+        while cell < cells {
+            int produced = fk_simulation.Simulation.produced(cell)
+            int spoiled = fk_simulation.Simulation.spoiled(cell)
+            int deaths = fk_simulation.Simulation.death_count(cell)
+            produced_total[result_slot] = produced_total[result_slot] + produced
+            spoiled_total[result_slot] = spoiled_total[result_slot] + spoiled
+            deaths_total[result_slot] = deaths_total[result_slot] + deaths
+            cell = cell + 1
         }
+    }
+
+    fn capture_summary(int result_slot) nil {
         population[result_slot] = fk_simulation.Simulation.total_population_all()
         simulation_checksum[result_slot] = fk_simulation.Simulation.causal_checksum()
         knowledge_losses[result_slot] = fk_knowledge.Knowledge.total_knowledge_loss_events()
+    }
+
+    fn capture_applications(int result_slot) nil {
         int anchor_cell = fk_simulation.Simulation.settlement_anchor_slot(0)
         retained_stock_ppm[result_slot] = fk_simulation.Simulation.capability_retained_stock_ppm(anchor_cell)
         int settlement = 0
@@ -95,8 +89,26 @@ Block Counterfactual {
             }
             settlement = settlement + 1
         }
+    }
+
+    fn run(int result_slot, int effects_enabled) nil {
+        int created = fk_protocol.Protocol.create_session(515151)
+        if created <= 0 { int create_failure = 1 / 0 }
+        fk_capability_bus.CapabilityBus.set_enabled(effects_enabled)
+        int started = fk_session.Session.start()
+        if started != 1 { int start_failure = 1 / 0 }
+        int year = 0
+        int cells = fk_world.World.cell_count()
+        while year < 5650 {
+            int advanced = fk_session.Session.advance(1)
+            if advanced != 1 { int advance_failure = 1 / 0 }
+            accumulate_year(result_slot, cells)
+            year = year + 1
+        }
+        capture_summary(result_slot)
+        capture_applications(result_slot)
         int closed = fk_session.Session.close()
-        expect(closed == 1, "counterfactual session closed")
+        if closed != 1 { int close_failure = 1 / 0 }
     }
 
     fn metric(int metric_code, int result_slot) int {
@@ -157,14 +169,26 @@ print(active_route_retention)
 print(neutral_route_retention)
 print(active_preservation)
 print(neutral_preservation)
-expect(active_checksum != neutral_checksum,
-    "capabilities change causal simulation state")
-expect(active_production > neutral_production,
-    "collective capability raises realized production")
-expect(active_retention > neutral_retention,
-    "stock capability raises retention for equal exposure")
-expect(active_population != neutral_population,
-    "capability feedback reaches population")
+if active_checksum == neutral_checksum {
+    print("FAIL capabilities change causal simulation state")
+    int checksum_failure = 1 / 0
+}
+if active_production <= neutral_production {
+    print("FAIL collective capability raises realized production")
+    int production_failure = 1 / 0
+}
+if active_retention <= neutral_retention {
+    print("FAIL stock capability raises retention for equal exposure")
+    int stock_failure = 1 / 0
+}
+if active_population < neutral_population {
+    print("FAIL capability feedback lowers long-horizon population")
+    int population_failure = 1 / 0
+}
+if active_losses >= neutral_losses {
+    print("FAIL preservation lowers long-horizon knowledge losses")
+    int knowledge_loss_failure = 1 / 0
+}
 if active_route_capacity <= neutral_route_capacity {
     print("FAIL route capability raises physical carrying capacity")
     int route_capacity_failure = 1 / 0

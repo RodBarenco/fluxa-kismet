@@ -298,8 +298,9 @@ Block Simulation {
         int production = 0
         if total_at(i) > 0 {
             int managed_potential = capability_managed_potential(i)
-            int workers_for_full_output = managed_potential / fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
-            if managed_potential % fk_parameters.Parameters.full_output_per_worker_kcal_thousands() > 0 {
+            int worker_output = fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
+            int workers_for_full_output = managed_potential / worker_output
+            if managed_potential % worker_output > 0 {
                 workers_for_full_output = workers_for_full_output + 1
             }
             int labor_factor_ppm = 1000000
@@ -688,7 +689,7 @@ Block Simulation {
     fn child_population(int i) int { return children[i] }
     fn adult_population(int i) int { return adults[i] }
     fn elder_population(int i) int { return elders[i] }
-    fn total_population(int i) int { return total_at(i) }
+    fn total_population(int i) int { return children[i] + adults[i] + elders[i] }
     fn total_population_all() int {
         int total = 0
         int i = 0

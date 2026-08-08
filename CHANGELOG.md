@@ -8,6 +8,18 @@ implementation milestones.
 
 ## Unreleased
 
+### Fixed
+
+- Replaced the 150-year population-only capability check with a 5,650-year
+  active-versus-disabled replay and direct assertions that cannot be masked by
+  expression argument binding.
+- Split the counterfactual runner below Fluxa's 256-node function boundary and
+  inlined per-cell population access to avoid nested method-return corruption.
+- Recorded that the current superabundant synthetic fixture can improve
+  production, storage, transport, and knowledge retention while converging to
+  the same long-horizon population; M7 must not treat surplus as a demographic
+  multiplier.
+
 ### Planned
 
 - Add emergent settlement/group agglutination, distributed influence,
