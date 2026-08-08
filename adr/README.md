@@ -1,0 +1,17 @@
+# Architecture Decision Records
+
+This directory records decisions that shape Fluxa Kismet and would be costly or
+ambiguous to rediscover later. ADRs are immutable after acceptance: a new ADR
+supersedes an old one instead of silently rewriting it.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-headless-deterministic-core.md) | Headless deterministic simulation core | Accepted |
+| [0002](0002-versioned-session-protocol.md) | Versioned session protocol and state transfer | Accepted |
+| [0003](0003-coordinate-based-randomness.md) | Coordinate-based deterministic randomness | Accepted |
+| [0004](0004-pinned-official-fluxa-c-abi.md) | Pinned official Fluxa C ABI | Accepted |
+
+## Template
+
+New records use the next four-digit number and contain: status, date, context,
+decision, and consequences.

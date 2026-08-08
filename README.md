@@ -5,6 +5,9 @@ engine written in Fluxa-lang. The current implementation is the M0A protocol
 skeleton: versioned sessions, ordered command/event queues, snapshots, deltas,
 and hierarchical deterministic random draws.
 
+Project history is recorded in [CHANGELOG.md](CHANGELOG.md). Architectural
+decisions and their consequences are indexed in [adr/README.md](adr/README.md).
+
 Run the headless protocol demonstration:
 
 ```sh
