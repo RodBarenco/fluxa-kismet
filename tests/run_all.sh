@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_dir="$(cd "$(dirname "$0")/.." && pwd)"
+runtime="$project_dir/fluxa"
+
+for test_file in session_lifecycle queue_order snapshot_delta; do
+    output="$($runtime run "$project_dir/tests/$test_file.flx" -proj "$project_dir")"
+    printf '%s\n' "$output"
+    printf '%s\n' "$output" | rg -q "PASS $test_file"
+done
+
+first="$($runtime run "$project_dir/tests/determinism.flx" -proj "$project_dir")"
+second="$($runtime run "$project_dir/tests/determinism.flx" -proj "$project_dir")"
+test "$first" = "$second"
+printf '%s\n' "$first"
+printf '%s\n' "PASS cross_process_replay"
+

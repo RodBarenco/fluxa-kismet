@@ -1,0 +1,18 @@
+[project]
+name = "fluxa-kismet"
+id = "org.fluxa.kismet"
+version = "0.0.1"
+entry = "main.flx"
+type = "headless"
+
+[runtime]
+scope_cap = 256
+module_cap = 32
+gc_cap = 1024
+prst_cap = 64
+prst_graph_cap = 256
+
+[libs]
+std.json = "1.0"
+std.strings = "1.0"
+

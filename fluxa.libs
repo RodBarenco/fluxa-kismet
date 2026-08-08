@@ -1,0 +1,33 @@
+[libs.build]
+std.math      = false
+std.csv       = false
+std.json      = true
+std.json2     = false
+std.strings   = true
+std.cache     = false
+std.time      = false
+std.flxthread = false
+std.crypto    = false
+std.pid       = false
+std.sqlite    = false
+std.serial    = false
+std.i2c       = false
+std.httpc     = false
+std.https     = false
+std.mqtt      = false
+std.mcpc      = false
+std.mcps      = false
+std.websocket = false
+std.http      = false
+std.mcp       = false
+std.graph     = false
+std.image     = false
+std.infer     = false
+std.zlib      = false
+std.fs        = false
+std.libv      = false
+std.libdsp    = false
+std.wserver   = false
+std.pg        = false
+std.sound     = false
+

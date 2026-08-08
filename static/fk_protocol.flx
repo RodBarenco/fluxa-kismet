@@ -1,0 +1,88 @@
+// Logical protocol facade. Transport and final C ABI are intentionally separate.
+Block Protocol {
+    int protocol_error = 0
+
+    fn handshake(int client_major, int client_minor) int {
+        if client_major != fk_versions.Versions.protocol_major() {
+            protocol_error = 3001
+            return 0
+        }
+        if client_minor > fk_versions.Versions.protocol_minor() {
+            protocol_error = 3001
+            return 0
+        }
+        if client_minor < 0 {
+            protocol_error = 3001
+            return 0
+        }
+        protocol_error = 0
+        return 1
+    }
+
+    fn reset() nil {
+        fk_commands.Commands.reset()
+        fk_events.Events.reset()
+        protocol_error = 0
+    }
+
+    fn create_session(int seed) int {
+        int id = fk_session.Session.create(seed)
+        if id > 0 { reset() }
+        return id
+    }
+
+    fn enqueue_command(int tick, int actor, int kind, int target, int client_id) int {
+        if fk_session.Session.accepts_commands() == 0 {
+            protocol_error = 2001
+            return 0
+        }
+        int sequence = fk_commands.Commands.enqueue(tick, actor, kind, target, client_id)
+        if sequence == -1 { protocol_error = 2002 return 0 }
+        if sequence < 0 { protocol_error = 2003 return 0 }
+        fk_session.Session.touch()
+        protocol_error = 0
+        return sequence
+    }
+
+    fn emit_event(int tick, int kind, int subject, int cell, int amount, int flags) int {
+        if fk_session.Session.accepts_commands() == 0 {
+            protocol_error = 2004
+            return 0
+        }
+        int event_id = fk_events.Events.emit(tick, kind, subject, cell, amount, flags)
+        if event_id == -1 { protocol_error = 2005 return 0 }
+        if event_id < 0 { protocol_error = 2006 return 0 }
+        if event_id > 0 { fk_session.Session.touch() }
+        protocol_error = 0
+        return event_id
+    }
+
+    fn snapshot() str {
+        return fk_snapshot.Snapshot.full(
+            fk_session.Session.id(),
+            fk_session.Session.status(),
+            fk_session.Session.global_seed(),
+            fk_session.Session.now(),
+            fk_session.Session.rev(),
+            fk_commands.Commands.size(),
+            fk_events.Events.size()
+        )
+    }
+
+    fn delta_since(int base_revision) str {
+        return fk_delta.Delta.since(
+            base_revision,
+            fk_session.Session.rev(),
+            fk_session.Session.now(),
+            fk_commands.Commands.size(),
+            fk_events.Events.size()
+        )
+    }
+
+    fn error_code() int {
+        if protocol_error != 0 { return protocol_error }
+        return fk_session.Session.error_code()
+    }
+
+    fn error_name() str { return fk_status.Status.error_name(error_code()) }
+}

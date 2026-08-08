@@ -1,0 +1,43 @@
+import std json
+import std strings
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_protocol.Protocol.handshake(0, 1) == 1, "compatible handshake")
+expect(fk_protocol.Protocol.handshake(1, 0) == 0, "reject incompatible major")
+expect(fk_protocol.Protocol.error_code() == 3001, "handshake error code")
+expect(fk_protocol.Protocol.handshake(0, 2) == 0, "reject newer minor")
+expect(fk_protocol.Protocol.handshake(0, 1) == 1, "successful handshake clears error")
+int sid = fk_protocol.Protocol.create_session(-17)
+expect(sid == 1, "create assigns stable first handle")
+expect(fk_session.Session.status() == 1, "created state")
+expect(fk_session.Session.global_seed() == -17, "signed seed preserved")
+expect(fk_session.Session.pause() == 0, "cannot pause before start")
+expect(fk_session.Session.status() == 1, "failed transition is atomic")
+expect(fk_session.Session.start() == 1, "start")
+expect(fk_session.Session.pause() == 1, "pause")
+expect(fk_session.Session.start() == 1, "resume")
+expect(fk_session.Session.advance(7) == 1, "advance")
+expect(fk_session.Session.now() == 7, "simulation tick")
+expect(fk_session.Session.advance(-1) == 0, "reject negative advance")
+expect(fk_session.Session.now() == 7, "failed advance is atomic")
+expect(fk_session.Session.close() == 1, "close")
+expect(fk_protocol.Protocol.enqueue_command(7, 1, 1, 0, 1) == 0, "closed session rejects commands")
+expect(fk_protocol.Protocol.error_code() == 2001, "protocol error is contextual")
+expect(fk_protocol.Protocol.emit_event(7, 1, 1, 1, 1, 0) == 0, "closed session rejects events")
+expect(fk_protocol.Protocol.error_code() == 2004, "event rejection is contextual")
+print("PASS session_lifecycle")

@@ -1,0 +1,41 @@
+import std json
+import std strings
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+fk_protocol.Protocol.create_session(5)
+expect(fk_protocol.Protocol.enqueue_command(3, 8, 4, 21, 91) == 1, "first command sequence")
+expect(fk_protocol.Protocol.enqueue_command(3, 8, 7, 22, 92) == 2, "second command sequence")
+expect(fk_commands.Commands.size() == 2, "command count")
+expect(fk_commands.Commands.seq(0) == 1, "first remains first")
+expect(fk_commands.Commands.client_id(0) == 91, "first payload preserved")
+expect(fk_commands.Commands.seq(1) == 2, "second remains second")
+expect(fk_commands.Commands.client_id(1) == 92, "second payload preserved")
+expect(fk_protocol.Protocol.emit_event(3, 4, 8, 12, 100, 0) == 1, "first event id")
+expect(fk_protocol.Protocol.emit_event(3, 5, 9, 13, 200, 1) == 2, "second event id")
+expect(fk_events.Events.id(0) == 1, "event order one")
+expect(fk_events.Events.id(1) == 2, "event order two")
+int fill = 2
+while fill < 32 {
+    expect(fk_protocol.Protocol.enqueue_command(fill, 1, 1, fill, fill + 100) > 0, "fill command queue")
+    fill = fill + 1
+}
+int revision_before_overflow = fk_session.Session.rev()
+expect(fk_protocol.Protocol.enqueue_command(32, 1, 1, 32, 200) == 0, "reject command overflow")
+expect(fk_commands.Commands.size() == 32, "overflow preserves queue")
+expect(fk_session.Session.rev() == revision_before_overflow, "overflow preserves revision")
+print("PASS queue_order")

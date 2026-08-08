@@ -1,0 +1,19 @@
+Block Status {
+    fn error_name(int code) str {
+        if code == 0 { return "ok" }
+        if code == 1001 { return "session_already_active" }
+        if code == 1002 { return "invalid_start_transition" }
+        if code == 1003 { return "invalid_pause_transition" }
+        if code == 1004 { return "invalid_close_transition" }
+        if code == 1005 { return "session_not_running" }
+        if code == 1006 { return "negative_step_count" }
+        if code == 2001 { return "session_not_accepting_commands" }
+        if code == 2002 { return "command_queue_full" }
+        if code == 2003 { return "invalid_command" }
+        if code == 2004 { return "session_not_accepting_events" }
+        if code == 2005 { return "event_queue_full" }
+        if code == 2006 { return "invalid_event" }
+        if code == 3001 { return "incompatible_protocol_version" }
+        return "unknown_error"
+    }
+}

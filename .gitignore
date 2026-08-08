@@ -1,0 +1,11 @@
+# Reference material is intentionally outside the FK source repository.
+/docs/
+/gameExemple/
+/gameExample/
+/Game Example/
+
+# Fluxa static-analysis output and local runtime artifacts.
+*.dis
+*.db
+/results/
+

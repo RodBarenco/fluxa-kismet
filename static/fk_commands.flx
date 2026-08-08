@@ -1,0 +1,42 @@
+// Fixed-capacity ordered intent queue. Acceptance never mutates world state.
+Block Commands {
+    int capacity = 32
+    int count = 0
+    int next_sequence = 1
+    int arr sequence[32] = 0
+    int arr at_tick[32] = 0
+    int arr actor_id[32] = 0
+    int arr command_type[32] = 0
+    int arr target_id[32] = 0
+    int arr client_command_id[32] = 0
+
+    fn reset() nil {
+        count = 0
+        next_sequence = 1
+    }
+
+    fn enqueue(int tick, int actor, int kind, int target, int client_id) int {
+        if count >= capacity { return -1 }
+        if tick < 0 { return -2 }
+        if client_id < 1 { return -3 }
+        int slot = count
+        sequence[slot] = next_sequence
+        at_tick[slot] = tick
+        actor_id[slot] = actor
+        command_type[slot] = kind
+        target_id[slot] = target
+        client_command_id[slot] = client_id
+        count = count + 1
+        next_sequence = next_sequence + 1
+        return sequence[slot]
+    }
+
+    fn size() int { return count }
+    fn seq(int index) int { return sequence[index] }
+    fn tick(int index) int { return at_tick[index] }
+    fn actor(int index) int { return actor_id[index] }
+    fn kind(int index) int { return command_type[index] }
+    fn target(int index) int { return target_id[index] }
+    fn client_id(int index) int { return client_command_id[index] }
+}
+

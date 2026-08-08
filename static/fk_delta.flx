@@ -1,0 +1,15 @@
+Block Delta {
+    fn since(int base_revision, int revision, int tick, int commands, int events) str {
+        if base_revision < 0 || base_revision > revision { return "" }
+        str out = json.object()
+        out = json.set(out, "kind", json.from_str("delta"))
+        out = json.set(out, "protocol_version", json.from_str(fk_versions.Versions.protocol()))
+        out = json.set(out, "base_revision", json.from_int(base_revision))
+        out = json.set(out, "revision", json.from_int(revision))
+        out = json.set(out, "tick", json.from_int(tick))
+        out = json.set(out, "command_count", json.from_int(commands))
+        out = json.set(out, "event_count", json.from_int(events))
+        return out
+    }
+}
+

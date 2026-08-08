@@ -1,0 +1,40 @@
+// Compact deterministic event queue. Cold event detail belongs behind queries.
+Block Events {
+    int capacity = 32
+    int count = 0
+    int next_event_id = 1
+    int arr event_id[32] = 0
+    int arr at_tick[32] = 0
+    int arr event_type[32] = 0
+    int arr subject_id[32] = 0
+    int arr cell_id[32] = 0
+    int arr magnitude[32] = 0
+    int arr flags[32] = 0
+
+    fn reset() nil {
+        count = 0
+        next_event_id = 1
+    }
+
+    fn emit(int tick, int kind, int subject, int cell, int amount, int event_flags) int {
+        if count >= capacity { return -1 }
+        if tick < 0 { return -2 }
+        int slot = count
+        event_id[slot] = next_event_id
+        at_tick[slot] = tick
+        event_type[slot] = kind
+        subject_id[slot] = subject
+        cell_id[slot] = cell
+        magnitude[slot] = amount
+        flags[slot] = event_flags
+        count = count + 1
+        next_event_id = next_event_id + 1
+        return event_id[slot]
+    }
+
+    fn size() int { return count }
+    fn id(int index) int { return event_id[index] }
+    fn tick(int index) int { return at_tick[index] }
+    fn kind(int index) int { return event_type[index] }
+}
+

@@ -1,0 +1,32 @@
+import std json
+import std strings
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+int a = fk_rng.Rng.draw(918273, 3, 45, 900, 2)
+int b = fk_rng.Rng.draw(918273, 3, 45, 900, 2)
+int c = fk_rng.Rng.draw(918273, 3, 45, 900, 3)
+expect(a == b, "same hierarchy produces same draw")
+expect(a != c, "event counter partitions draws")
+fk_protocol.Protocol.create_session(918273)
+fk_session.Session.start()
+fk_protocol.Protocol.enqueue_command(0, 4, 8, 12, 1)
+fk_session.Session.advance(30)
+print(fk_protocol.Protocol.snapshot())
+print(a)
+print("PASS determinism")
+

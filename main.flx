@@ -1,0 +1,23 @@
+// Fluxa Kismet M0A — headless protocol demonstration.
+import std json
+import std strings
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int compatible = fk_protocol.Protocol.handshake(0, 1)
+int session_id = fk_protocol.Protocol.create_session(20260808)
+fk_session.Session.start()
+int command_sequence = fk_protocol.Protocol.enqueue_command(0, 1, 1, 0, 1)
+int deterministic_draw = fk_rng.Rng.draw(20260808, 1, 1, 0, 0)
+print(fk_protocol.Protocol.snapshot())
+print(fk_protocol.Protocol.delta_since(1))
+print(compatible)
+print(command_sequence)
+print(deterministic_draw)

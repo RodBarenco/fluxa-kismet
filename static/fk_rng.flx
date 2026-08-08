@@ -1,0 +1,23 @@
+// Hierarchical deterministic draw. No clock, process, hash-table, or render state.
+Block Rng {
+    fn normalize(int value) int {
+        int n = value % 65521
+        if n < 0 { n = n + 65521 }
+        return n
+    }
+
+    fn mix(int state, int value) int {
+        int v = normalize(value)
+        return (state * 75 + v + 74) % 65521
+    }
+
+    fn draw(int seed, int system_id, int entity_id, int tick, int event_counter) int {
+        int state = normalize(seed)
+        state = mix(state, system_id)
+        state = mix(state, entity_id)
+        state = mix(state, tick)
+        state = mix(state, event_counter)
+        return state
+    }
+}
+
