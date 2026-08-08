@@ -1,4 +1,4 @@
-// Fluxa Kismet M1 — deterministic synthetic-world protocol demonstration.
+// Fluxa Kismet M2 — deterministic synthetic-geography protocol demonstration.
 import std json
 import std json2
 import std strings
@@ -15,7 +15,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 2)
+int compatible = fk_protocol.Protocol.handshake(0, 3)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

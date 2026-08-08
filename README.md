@@ -1,9 +1,9 @@
 # Fluxa Kismet
 
 Fluxa Kismet (FK) is a deterministic, dataset-agnostic historical simulation
-engine written in Fluxa-lang. The current implementation is M1: the versioned
-M0 protocol plus a validated synthetic World Pack, specialized typed buffers,
-snapshots, deltas, and hierarchical deterministic random draws.
+engine written in Fluxa-lang. The current implementation is M2: the versioned
+protocol plus a validated synthetic geographic World Pack, specialized typed
+buffers, sparse mobility, snapshots, deltas, and deterministic random draws.
 
 Project history is recorded in [CHANGELOG.md](CHANGELOG.md). Architectural
 decisions and their consequences are indexed in [adr/README.md](adr/README.md).
@@ -14,20 +14,19 @@ Run the headless protocol demonstration:
 ./fluxa run main.flx -proj .
 ```
 
-Run the M1 validation suite:
+Run the M2 validation suite:
 
 ```sh
 tests/run_all.sh
 ```
 
-Measure the persistent C ABI M1 buffers:
+Measure the persistent C ABI geographic buffers:
 
 ```sh
 tests/run_bench.sh
 ```
 
-The first recorded measurement is in
-[benchmarks/M1_BASELINE.md](benchmarks/M1_BASELINE.md).
+Recorded measurements are kept in [benchmarks/](benchmarks/).
 
 The C ABI test uses the canonical Fluxa host artifacts pinned inside this
 project: `libfluxa_cabi.so` and `src/cabi/fluxa_cabi.h`. The runner never searches

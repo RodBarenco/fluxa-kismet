@@ -105,6 +105,10 @@ int main(void) {
     if (!run_case(runtime, &request, "CELL_BUFFER_FULL")) goto done;
 
     fluxa_cabi_message_reset(&request);
+    request_int(&request, 20);
+    if (!run_case(runtime, &request, "MOBILITY_BUFFER")) goto done;
+
+    fluxa_cabi_message_reset(&request);
     request_int(&request, 19);
     request_int(&request, 1);
     if (!run_case(runtime, &request, "WORLD_DELTA_EMPTY")) goto done;

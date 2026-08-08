@@ -10,8 +10,28 @@ implementation milestones.
 
 ### Planned
 
-- Implement the M2 geographic core on top of the validated M1 world boundary.
+- Implement M3 aggregated demography, food production, consumption, and stocks.
 - Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.2.0 - 2026-08-08
+
+### Added
+
+- CellSchema v2 fields for prepared terrain, water, climate, soil, land-use
+  potential, and baseline bioproductivity with explicit fixed-point units.
+- Sparse directed mobility-edge buffer with distance, travel time, generalized
+  cost, and transport flags.
+- C ABI mobility operation and expanded geographic cell buffer.
+- M2 invariants for fractions, coordinates, terrain, climate, capacity, edge
+  references, self-edges, duplicate edges, and non-negative costs.
+- M2 replay, long-run, memory, and protocol-throughput baseline.
+
+### Changed
+
+- Advanced the engine to `0.2.0`, protocol to `0.3.0`, World Pack to `2.0.0`,
+  and dataset schema to `2.0.0`.
+- Increased the configured Fluxa AST arena to 8,192 nodes to keep the larger
+  dispatcher inside pooled parsing allocations.
 
 ## 0.1.0 - 2026-08-08
 

@@ -21,10 +21,10 @@ fn expect(int condition, str label) nil {
     }
 }
 
-expect(fk_protocol.Protocol.handshake(0, 2) == 1, "compatible handshake")
+expect(fk_protocol.Protocol.handshake(0, 3) == 1, "compatible handshake")
 expect(fk_protocol.Protocol.handshake(1, 0) == 0, "reject incompatible major")
 expect(fk_protocol.Protocol.error_code() == 3001, "handshake error code")
-expect(fk_protocol.Protocol.handshake(0, 3) == 0, "reject newer minor")
+expect(fk_protocol.Protocol.handshake(0, 4) == 0, "reject newer minor")
 expect(fk_protocol.Protocol.handshake(0, 1) == 1, "older compatible minor accepted")
 int sid = fk_protocol.Protocol.create_session(-17)
 expect(sid == 1, "create assigns stable first handle")

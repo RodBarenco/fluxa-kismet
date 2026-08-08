@@ -5,6 +5,7 @@ Block World {
     int max_resources = 8
     int max_occurrences = 32
     int max_populations = 8
+    int max_mobility_edges = 48
 
     int is_loaded = 0
     int last_error = 0
@@ -14,7 +15,8 @@ Block World {
     str formula_profile = "none"
     str grid_version = "none"
     str units_profile = "none"
-    str content_hash = "none"
+    str data_content_hash = "none"
+    str package_hash = "none"
     int grid_width = 0
     int grid_height = 0
 
@@ -22,13 +24,33 @@ Block World {
     int resources = 0
     int occurrences = 0
     int populations = 0
+    int mobility_edges = 0
     int settlements = 0
     int polities = 0
 
     int arr cell_id[16] = 0
     int arr cell_x[16] = 0
     int arr cell_y[16] = 0
-    int arr cell_area_km2[16] = 0
+    int arr cell_area_hectares[16] = 0
+    int arr cell_land_fraction_ppm[16] = 0
+    int arr cell_elevation_m[16] = 0
+    int arr cell_slope_permille[16] = 0
+    int arr cell_coast_flag[16] = 0
+    int arr cell_river_class[16] = 0
+    int arr cell_precip_mm[16] = 0
+    int arr cell_temp_millic[16] = 0
+    int arr cell_temp_seasonality_millic[16] = 0
+    int arr cell_soil_fertility_milli[16] = 0
+    int arr cell_cultivable_fraction_ppm[16] = 0
+    int arr cell_pasture_fraction_ppm[16] = 0
+    int arr cell_bioproductive_kcal_year[16] = 0
+
+    int arr edge_from_cell_id[48] = 0
+    int arr edge_to_cell_id[48] = 0
+    int arr edge_distance_m[48] = 0
+    int arr edge_travel_minutes[48] = 0
+    int arr edge_cost_milli[48] = 0
+    int arr edge_flags[48] = 0
 
     int arr resource_id[8] = 0
     int arr resource_class[8] = 0
@@ -51,13 +73,15 @@ Block World {
         formula_profile = "none"
         grid_version = "none"
         units_profile = "none"
-        content_hash = "none"
+        data_content_hash = "none"
+        package_hash = "none"
         grid_width = 0
         grid_height = 0
         cells = 0
         resources = 0
         occurrences = 0
         populations = 0
+        mobility_edges = 0
         settlements = 0
         polities = 0
     }
@@ -122,12 +146,16 @@ Block World {
         if strings.contains(root, "\\") { return fail(6004) }
         if strings.contains(root, ":") { return fail(6004) }
         str manifest_path = fs.join(root, "manifest.json")
+        str manifest_raw = ""
+        danger { manifest_raw = fs.read(manifest_path) }
+        if err != nil { return fail(6001) }
         int manifest_ok = 1
         str data_file = ""
         int expected_cells = 0
         int expected_resources = 0
         int expected_occurrences = 0
         int expected_populations = 0
+        int expected_mobility_edges = 0
         int expected_settlements = 0
         int expected_polities = 0
 
@@ -141,7 +169,7 @@ Block World {
                 formula_profile = json2.get(manifest, "formula_profile")
                 grid_version = json2.get(manifest, "grid_model_version")
                 units_profile = json2.get(manifest, "units_profile")
-                content_hash = json2.get(manifest, "data_hash")
+                data_content_hash = json2.get(manifest, "data_hash")
                 data_file = json2.get(manifest, "data_file")
                 grid_width = json2.get_int(manifest, "grid_width")
                 grid_height = json2.get_int(manifest, "grid_height")
@@ -149,12 +177,13 @@ Block World {
                 expected_resources = json2.get_int(manifest, "budget.resource_definition_count")
                 expected_occurrences = json2.get_int(manifest, "budget.resource_occurrence_count")
                 expected_populations = json2.get_int(manifest, "budget.initial_population_group_count")
+                expected_mobility_edges = json2.get_int(manifest, "budget.mobility_edge_count")
                 expected_settlements = json2.get_int(manifest, "budget.initial_settlement_count")
                 expected_polities = json2.get_int(manifest, "budget.initial_polity_count")
 
-                if json2.get(manifest, "minimum_fk_engine_version") != "0.1.0" { manifest_ok = 0 }
-                if json2.get(manifest, "minimum_fk_protocol_version") != "0.2.0" { manifest_ok = 0 }
-                if schema_version != "1.0.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_engine_version") != "0.2.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_protocol_version") != "0.3.0" { manifest_ok = 0 }
+                if schema_version != "2.0.0" { manifest_ok = 0 }
                 if json2.get(manifest, "data_hash_algorithm") != "blake2b-256" { manifest_ok = 0 }
                 if json2.get(manifest, "world_pack_name") == "" { manifest_ok = 0 }
                 if json2.get(manifest, "calendar_model") == "" { manifest_ok = 0 }
@@ -168,6 +197,7 @@ Block World {
                 if json2.type(manifest, "budget.resource_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.resource_occurrence_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_population_group_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.mobility_edge_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_settlement_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_polity_count") != "int" { manifest_ok = 0 }
                 if json2.length(manifest, "required_modules") != 0 { manifest_ok = 0 }
@@ -186,6 +216,7 @@ Block World {
         if expected_resources < 0 || expected_resources > max_resources { return fail(6003) }
         if expected_occurrences < 0 || expected_occurrences > max_occurrences { return fail(6003) }
         if expected_populations < 0 || expected_populations > max_populations { return fail(6003) }
+        if expected_mobility_edges < 0 || expected_mobility_edges > max_mobility_edges { return fail(6003) }
         if expected_settlements != 0 || expected_polities != 0 { return fail(6003) }
         if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
 
@@ -195,7 +226,7 @@ Block World {
         if err != nil { return fail(6004) }
         dyn digest = crypto.hash(raw)
         str actual_hash = crypto.to_hex(digest)
-        if actual_hash != content_hash { return fail(6005) }
+        if actual_hash != data_content_hash { return fail(6005) }
 
         int data_ok = 1
         danger {
@@ -206,12 +237,14 @@ Block World {
                 resources = json2.length(data, "resources")
                 occurrences = json2.length(data, "resource_occurrences")
                 populations = json2.length(data, "populations")
+                mobility_edges = json2.length(data, "mobility_edges")
                 settlements = json2.length(data, "settlements")
                 polities = json2.length(data, "polities")
                 if cells != expected_cells { data_ok = 0 }
                 if resources != expected_resources { data_ok = 0 }
                 if occurrences != expected_occurrences { data_ok = 0 }
                 if populations != expected_populations { data_ok = 0 }
+                if mobility_edges != expected_mobility_edges { data_ok = 0 }
                 if settlements != expected_settlements { data_ok = 0 }
                 if polities != expected_polities { data_ok = 0 }
             }
@@ -222,24 +255,106 @@ Block World {
                 str p_id = strings.concat(base, ".cell_id")
                 str p_x = strings.concat(base, ".grid_x")
                 str p_y = strings.concat(base, ".grid_y")
-                str p_area = strings.concat(base, ".area_km2")
+                str p_area = strings.concat(base, ".area_hectares")
+                str p_land = strings.concat(base, ".land_fraction_ppm")
+                str p_elevation = strings.concat(base, ".mean_elevation_m")
+                str p_slope = strings.concat(base, ".slope_permille")
+                str p_coast = strings.concat(base, ".coast_flag")
+                str p_river = strings.concat(base, ".river_class")
+                str p_precip = strings.concat(base, ".annual_precip_mm")
+                str p_temp = strings.concat(base, ".mean_temp_millic")
+                str p_season = strings.concat(base, ".temp_seasonality_millic")
+                str p_soil = strings.concat(base, ".soil_fertility_milli")
+                str p_cultivable = strings.concat(base, ".cultivable_fraction_ppm")
+                str p_pasture = strings.concat(base, ".pasture_fraction_ppm")
+                str p_bioproductive = strings.concat(base, ".bioproductive_kcal_year")
                 if json2.type(data, p_id) != "int" { data_ok = 0 }
                 if json2.type(data, p_x) != "int" { data_ok = 0 }
                 if json2.type(data, p_y) != "int" { data_ok = 0 }
                 if json2.type(data, p_area) != "int" { data_ok = 0 }
+                if json2.type(data, p_land) != "int" { data_ok = 0 }
+                if json2.type(data, p_elevation) != "int" { data_ok = 0 }
+                if json2.type(data, p_slope) != "int" { data_ok = 0 }
+                if json2.type(data, p_coast) != "int" { data_ok = 0 }
+                if json2.type(data, p_river) != "int" { data_ok = 0 }
+                if json2.type(data, p_precip) != "int" { data_ok = 0 }
+                if json2.type(data, p_temp) != "int" { data_ok = 0 }
+                if json2.type(data, p_season) != "int" { data_ok = 0 }
+                if json2.type(data, p_soil) != "int" { data_ok = 0 }
+                if json2.type(data, p_cultivable) != "int" { data_ok = 0 }
+                if json2.type(data, p_pasture) != "int" { data_ok = 0 }
+                if json2.type(data, p_bioproductive) != "int" { data_ok = 0 }
                 if data_ok == 1 {
                     cell_id[i] = json2.get_int(data, p_id)
                     cell_x[i] = json2.get_int(data, p_x)
                     cell_y[i] = json2.get_int(data, p_y)
-                    cell_area_km2[i] = json2.get_int(data, p_area)
+                    cell_area_hectares[i] = json2.get_int(data, p_area)
+                    cell_land_fraction_ppm[i] = json2.get_int(data, p_land)
+                    cell_elevation_m[i] = json2.get_int(data, p_elevation)
+                    cell_slope_permille[i] = json2.get_int(data, p_slope)
+                    cell_coast_flag[i] = json2.get_int(data, p_coast)
+                    cell_river_class[i] = json2.get_int(data, p_river)
+                    cell_precip_mm[i] = json2.get_int(data, p_precip)
+                    cell_temp_millic[i] = json2.get_int(data, p_temp)
+                    cell_temp_seasonality_millic[i] = json2.get_int(data, p_season)
+                    cell_soil_fertility_milli[i] = json2.get_int(data, p_soil)
+                    cell_cultivable_fraction_ppm[i] = json2.get_int(data, p_cultivable)
+                    cell_pasture_fraction_ppm[i] = json2.get_int(data, p_pasture)
+                    cell_bioproductive_kcal_year[i] = json2.get_int(data, p_bioproductive)
                     if cell_id[i] < 1 { data_ok = 0 }
                     if cell_x[i] < 0 || cell_x[i] >= grid_width { data_ok = 0 }
                     if cell_y[i] < 0 || cell_y[i] >= grid_height { data_ok = 0 }
-                    if cell_area_km2[i] < 1 { data_ok = 0 }
+                    if cell_area_hectares[i] < 1 { data_ok = 0 }
+                    if cell_land_fraction_ppm[i] < 0 || cell_land_fraction_ppm[i] > 1000000 { data_ok = 0 }
+                    if cell_slope_permille[i] < 0 { data_ok = 0 }
+                    if cell_coast_flag[i] < 0 || cell_coast_flag[i] > 1 { data_ok = 0 }
+                    if cell_river_class[i] < 0 { data_ok = 0 }
+                    if cell_precip_mm[i] < 0 { data_ok = 0 }
+                    if cell_temp_seasonality_millic[i] < 0 { data_ok = 0 }
+                    if cell_soil_fertility_milli[i] < 0 || cell_soil_fertility_milli[i] > 1000 { data_ok = 0 }
+                    if cell_cultivable_fraction_ppm[i] < 0 || cell_cultivable_fraction_ppm[i] > cell_land_fraction_ppm[i] { data_ok = 0 }
+                    if cell_pasture_fraction_ppm[i] < 0 || cell_pasture_fraction_ppm[i] > cell_land_fraction_ppm[i] { data_ok = 0 }
+                    if cell_cultivable_fraction_ppm[i] + cell_pasture_fraction_ppm[i] > cell_land_fraction_ppm[i] { data_ok = 0 }
+                    if cell_bioproductive_kcal_year[i] < 0 { data_ok = 0 }
                     int j = 0
                     while j < i {
                         if cell_id[j] == cell_id[i] { data_ok = 0 }
                         if cell_x[j] == cell_x[i] && cell_y[j] == cell_y[i] { data_ok = 0 }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+
+            i = 0
+            while i < mobility_edges && data_ok == 1 {
+                str base = strings.concat("mobility_edges[", strings.from_int(i), "]")
+                str p_from = strings.concat(base, ".from_cell_id")
+                str p_to = strings.concat(base, ".to_cell_id")
+                str p_distance = strings.concat(base, ".distance_m")
+                str p_time = strings.concat(base, ".travel_time_minutes")
+                str p_cost = strings.concat(base, ".generalized_cost_milli")
+                str p_flags = strings.concat(base, ".flags")
+                if json2.type(data, p_from) != "int" { data_ok = 0 }
+                if json2.type(data, p_to) != "int" { data_ok = 0 }
+                if json2.type(data, p_distance) != "int" { data_ok = 0 }
+                if json2.type(data, p_time) != "int" { data_ok = 0 }
+                if json2.type(data, p_cost) != "int" { data_ok = 0 }
+                if json2.type(data, p_flags) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    edge_from_cell_id[i] = json2.get_int(data, p_from)
+                    edge_to_cell_id[i] = json2.get_int(data, p_to)
+                    edge_distance_m[i] = json2.get_int(data, p_distance)
+                    edge_travel_minutes[i] = json2.get_int(data, p_time)
+                    edge_cost_milli[i] = json2.get_int(data, p_cost)
+                    edge_flags[i] = json2.get_int(data, p_flags)
+                    if has_cell(edge_from_cell_id[i]) == 0 || has_cell(edge_to_cell_id[i]) == 0 { data_ok = 0 }
+                    if edge_from_cell_id[i] == edge_to_cell_id[i] { data_ok = 0 }
+                    if edge_distance_m[i] < 1 || edge_travel_minutes[i] < 1 { data_ok = 0 }
+                    if edge_cost_milli[i] < 0 || edge_flags[i] < 0 { data_ok = 0 }
+                    int j = 0
+                    while j < i {
+                        if edge_from_cell_id[j] == edge_from_cell_id[i] && edge_to_cell_id[j] == edge_to_cell_id[i] { data_ok = 0 }
                         j = j + 1
                     }
                 }
@@ -317,6 +432,9 @@ Block World {
         }
         if err != nil { return fail(6006) }
         if data_ok == 0 { return fail(6007) }
+        str package_bytes = strings.concat(manifest_raw, raw)
+        dyn package_digest = crypto.hash(package_bytes)
+        package_hash = crypto.to_hex(package_digest)
         is_loaded = 1
         last_error = 0
         return 1
@@ -330,19 +448,39 @@ Block World {
     fn world_formula_profile() str { return formula_profile }
     fn world_grid_version() str { return grid_version }
     fn world_units_profile() str { return units_profile }
-    fn world_hash() str { return content_hash }
+    fn world_hash() str { return package_hash }
+    fn world_data_hash() str { return data_content_hash }
     fn width() int { return grid_width }
     fn height() int { return grid_height }
     fn cell_count() int { return cells }
     fn resource_count() int { return resources }
     fn occurrence_count() int { return occurrences }
     fn population_count() int { return populations }
+    fn mobility_edge_count() int { return mobility_edges }
     fn settlement_count() int { return settlements }
     fn polity_count() int { return polities }
     fn cell_identifier(int i) int { return cell_id[i] }
     fn cell_grid_x(int i) int { return cell_x[i] }
     fn cell_grid_y(int i) int { return cell_y[i] }
-    fn cell_area(int i) int { return cell_area_km2[i] }
+    fn cell_area(int i) int { return cell_area_hectares[i] }
+    fn cell_land_fraction(int i) int { return cell_land_fraction_ppm[i] }
+    fn cell_elevation(int i) int { return cell_elevation_m[i] }
+    fn cell_slope(int i) int { return cell_slope_permille[i] }
+    fn cell_coast(int i) int { return cell_coast_flag[i] }
+    fn cell_river(int i) int { return cell_river_class[i] }
+    fn cell_precipitation(int i) int { return cell_precip_mm[i] }
+    fn cell_temperature(int i) int { return cell_temp_millic[i] }
+    fn cell_temperature_seasonality(int i) int { return cell_temp_seasonality_millic[i] }
+    fn cell_soil_fertility(int i) int { return cell_soil_fertility_milli[i] }
+    fn cell_cultivable_fraction(int i) int { return cell_cultivable_fraction_ppm[i] }
+    fn cell_pasture_fraction(int i) int { return cell_pasture_fraction_ppm[i] }
+    fn cell_bioproductive_capacity(int i) int { return cell_bioproductive_kcal_year[i] }
+    fn mobility_from(int i) int { return edge_from_cell_id[i] }
+    fn mobility_to(int i) int { return edge_to_cell_id[i] }
+    fn mobility_distance(int i) int { return edge_distance_m[i] }
+    fn mobility_travel_time(int i) int { return edge_travel_minutes[i] }
+    fn mobility_cost(int i) int { return edge_cost_milli[i] }
+    fn mobility_flags(int i) int { return edge_flags[i] }
     fn resource_identifier(int i) int { return resource_id[i] }
     fn resource_kind(int i) int { return resource_class[i] }
     fn resource_unit_code(int i) int { return resource_unit[i] }
@@ -362,7 +500,29 @@ Block World {
         while i < cells {
             state = hash_value(state, cell_x[i])
             state = hash_value(state, cell_y[i])
-            state = hash_value(state, cell_area_km2[i])
+            state = hash_value(state, cell_area_hectares[i])
+            state = hash_value(state, cell_land_fraction_ppm[i])
+            state = hash_value(state, cell_elevation_m[i])
+            state = hash_value(state, cell_slope_permille[i])
+            state = hash_value(state, cell_coast_flag[i])
+            state = hash_value(state, cell_river_class[i])
+            state = hash_value(state, cell_precip_mm[i])
+            state = hash_value(state, cell_temp_millic[i])
+            state = hash_value(state, cell_temp_seasonality_millic[i])
+            state = hash_value(state, cell_soil_fertility_milli[i])
+            state = hash_value(state, cell_cultivable_fraction_ppm[i])
+            state = hash_value(state, cell_pasture_fraction_ppm[i])
+            state = hash_value(state, cell_bioproductive_kcal_year[i])
+            i = i + 1
+        }
+        i = 0
+        while i < mobility_edges {
+            state = hash_value(state, cell_slot(edge_from_cell_id[i]))
+            state = hash_value(state, cell_slot(edge_to_cell_id[i]))
+            state = hash_value(state, edge_distance_m[i])
+            state = hash_value(state, edge_travel_minutes[i])
+            state = hash_value(state, edge_cost_milli[i])
+            state = hash_value(state, edge_flags[i])
             i = i + 1
         }
         i = 0

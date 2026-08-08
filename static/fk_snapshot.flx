@@ -8,6 +8,7 @@ Block Snapshot {
         out = json.set(out, "world_pack_id", json.from_str(fk_world.World.world_pack_id()))
         out = json.set(out, "world_pack_version", json.from_str(fk_world.World.world_pack_version()))
         out = json.set(out, "world_pack_hash", json.from_str(fk_world.World.world_hash()))
+        out = json.set(out, "world_data_hash", json.from_str(fk_world.World.world_data_hash()))
         out = json.set(out, "dataset_version", json.from_str(fk_world.World.world_schema_version()))
         out = json.set(out, "formula_version", json.from_str(fk_world.World.world_formula_profile()))
         out = json.set(out, "simulation_profile_version", json.from_str(fk_versions.Versions.simulation_profile()))
@@ -29,6 +30,7 @@ Block Snapshot {
         out = json.set(out, "resource_definition_count", json.from_int(fk_world.World.resource_count()))
         out = json.set(out, "resource_occurrence_count", json.from_int(fk_world.World.occurrence_count()))
         out = json.set(out, "population_group_count", json.from_int(fk_world.World.population_count()))
+        out = json.set(out, "mobility_edge_count", json.from_int(fk_world.World.mobility_edge_count()))
         out = json.set(out, "settlement_count", json.from_int(fk_world.World.settlement_count()))
         out = json.set(out, "polity_count", json.from_int(fk_world.World.polity_count()))
         return out

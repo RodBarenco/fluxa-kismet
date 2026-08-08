@@ -12,7 +12,7 @@ test -f "$library"
 
 cc -std=c11 -O2 -Wall -Wextra -Werror \
     -I"$header_dir" \
-    "$project_dir/tests/cabi_m1.c" \
+    "$project_dir/tests/cabi_m2.c" \
     -L"$cabi_root" -lfluxa_cabi \
     -Wl,-rpath,"$cabi_root" \
     -o "$test_binary"

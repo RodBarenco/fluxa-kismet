@@ -1,24 +1,36 @@
 {
   "cells": [
-    {"cell_id": 101, "grid_x": 0, "grid_y": 0, "area_km2": 100},
-    {"cell_id": 102, "grid_x": 1, "grid_y": 0, "area_km2": 100},
-    {"cell_id": 103, "grid_x": 2, "grid_y": 0, "area_km2": 100},
-    {"cell_id": 104, "grid_x": 0, "grid_y": 1, "area_km2": 100},
-    {"cell_id": 105, "grid_x": 1, "grid_y": 1, "area_km2": 100},
-    {"cell_id": 106, "grid_x": 2, "grid_y": 1, "area_km2": 100}
+    {"cell_id":101,"grid_x":0,"grid_y":0,"area_hectares":10000,"land_fraction_ppm":1000000,"mean_elevation_m":120,"slope_permille":15,"coast_flag":0,"river_class":1,"annual_precip_mm":900,"mean_temp_millic":21000,"temp_seasonality_millic":4000,"soil_fertility_milli":800,"cultivable_fraction_ppm":600000,"pasture_fraction_ppm":200000,"bioproductive_kcal_year":12000000},
+    {"cell_id":102,"grid_x":1,"grid_y":0,"area_hectares":10000,"land_fraction_ppm":1000000,"mean_elevation_m":80,"slope_permille":5,"coast_flag":0,"river_class":2,"annual_precip_mm":1100,"mean_temp_millic":22000,"temp_seasonality_millic":3500,"soil_fertility_milli":900,"cultivable_fraction_ppm":700000,"pasture_fraction_ppm":150000,"bioproductive_kcal_year":15000000},
+    {"cell_id":103,"grid_x":2,"grid_y":0,"area_hectares":10000,"land_fraction_ppm":700000,"mean_elevation_m":20,"slope_permille":3,"coast_flag":1,"river_class":1,"annual_precip_mm":1300,"mean_temp_millic":23000,"temp_seasonality_millic":3000,"soil_fertility_milli":750,"cultivable_fraction_ppm":400000,"pasture_fraction_ppm":100000,"bioproductive_kcal_year":9000000},
+    {"cell_id":104,"grid_x":0,"grid_y":1,"area_hectares":10000,"land_fraction_ppm":1000000,"mean_elevation_m":700,"slope_permille":180,"coast_flag":0,"river_class":0,"annual_precip_mm":500,"mean_temp_millic":14000,"temp_seasonality_millic":9000,"soil_fertility_milli":350,"cultivable_fraction_ppm":150000,"pasture_fraction_ppm":350000,"bioproductive_kcal_year":4000000},
+    {"cell_id":105,"grid_x":1,"grid_y":1,"area_hectares":10000,"land_fraction_ppm":1000000,"mean_elevation_m":300,"slope_permille":60,"coast_flag":0,"river_class":0,"annual_precip_mm":700,"mean_temp_millic":18000,"temp_seasonality_millic":6500,"soil_fertility_milli":600,"cultivable_fraction_ppm":400000,"pasture_fraction_ppm":300000,"bioproductive_kcal_year":8000000},
+    {"cell_id":106,"grid_x":2,"grid_y":1,"area_hectares":10000,"land_fraction_ppm":500000,"mean_elevation_m":10,"slope_permille":2,"coast_flag":1,"river_class":0,"annual_precip_mm":1000,"mean_temp_millic":24000,"temp_seasonality_millic":2500,"soil_fertility_milli":500,"cultivable_fraction_ppm":200000,"pasture_fraction_ppm":100000,"bioproductive_kcal_year":5000000}
+  ],
+  "mobility_edges": [
+    {"from_cell_id":101,"to_cell_id":102,"distance_m":10000,"travel_time_minutes":150,"generalized_cost_milli":1000,"flags":1},
+    {"from_cell_id":102,"to_cell_id":101,"distance_m":10000,"travel_time_minutes":150,"generalized_cost_milli":1000,"flags":1},
+    {"from_cell_id":102,"to_cell_id":103,"distance_m":10000,"travel_time_minutes":120,"generalized_cost_milli":800,"flags":3},
+    {"from_cell_id":103,"to_cell_id":102,"distance_m":10000,"travel_time_minutes":120,"generalized_cost_milli":800,"flags":3},
+    {"from_cell_id":101,"to_cell_id":104,"distance_m":10000,"travel_time_minutes":300,"generalized_cost_milli":2200,"flags":1},
+    {"from_cell_id":104,"to_cell_id":101,"distance_m":10000,"travel_time_minutes":300,"generalized_cost_milli":2200,"flags":1},
+    {"from_cell_id":102,"to_cell_id":105,"distance_m":10000,"travel_time_minutes":210,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":105,"to_cell_id":102,"distance_m":10000,"travel_time_minutes":210,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":103,"to_cell_id":106,"distance_m":10000,"travel_time_minutes":100,"generalized_cost_milli":700,"flags":2},
+    {"from_cell_id":106,"to_cell_id":103,"distance_m":10000,"travel_time_minutes":100,"generalized_cost_milli":700,"flags":2}
   ],
   "resources": [
-    {"resource_id": 201, "resource_class": 1, "unit_code": 1},
-    {"resource_id": 202, "resource_class": 2, "unit_code": 1}
+    {"resource_id":201,"resource_class":1,"unit_code":1},
+    {"resource_id":202,"resource_class":2,"unit_code":1}
   ],
   "resource_occurrences": [
-    {"cell_id": 101, "resource_id": 201, "amount_units": 80},
-    {"cell_id": 103, "resource_id": 202, "amount_units": 50},
-    {"cell_id": 105, "resource_id": 201, "amount_units": 20},
-    {"cell_id": 106, "resource_id": 202, "amount_units": 30}
+    {"cell_id":101,"resource_id":201,"amount_units":80},
+    {"cell_id":103,"resource_id":202,"amount_units":50},
+    {"cell_id":105,"resource_id":201,"amount_units":20},
+    {"cell_id":106,"resource_id":202,"amount_units":30}
   ],
   "populations": [
-    {"population_id": 301, "cell_id": 102, "people": 1000}
+    {"population_id":301,"cell_id":102,"people":1000}
   ],
   "settlements": [],
   "polities": []

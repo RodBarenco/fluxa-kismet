@@ -1,4 +1,4 @@
-// Fluxa Kismet M1 C ABI dispatcher.
+// Fluxa Kismet M2 C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -193,16 +193,17 @@ fn cabi_dispatch() int {
         cabi.write_int(fk_world.World.population_count())
         cabi.write_int(fk_world.World.settlement_count())
         cabi.write_int(fk_world.World.polity_count())
+        cabi.write_int(fk_world.World.mobility_edge_count())
         return 0
     }
 
-    // 15: CELL_BUFFER v1 rows [id, x, y, area_km2]
+    // 15: CELL_BUFFER v2 fixed-point geographic rows.
     if operation == 15 {
         int ok = fk_world.World.loaded()
         int error_code = 0
         if ok == 0 { error_code = 6009 }
         response_begin(ok, error_code)
-        cabi.write_int(1)
+        cabi.write_int(2)
         cabi.write_int(fk_world.World.cell_count())
         int i = 0
         while i < fk_world.World.cell_count() {
@@ -210,6 +211,18 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_world.World.cell_grid_x(i))
             cabi.write_int(fk_world.World.cell_grid_y(i))
             cabi.write_int(fk_world.World.cell_area(i))
+            cabi.write_int(fk_world.World.cell_land_fraction(i))
+            cabi.write_int(fk_world.World.cell_elevation(i))
+            cabi.write_int(fk_world.World.cell_slope(i))
+            cabi.write_int(fk_world.World.cell_coast(i))
+            cabi.write_int(fk_world.World.cell_river(i))
+            cabi.write_int(fk_world.World.cell_precipitation(i))
+            cabi.write_int(fk_world.World.cell_temperature(i))
+            cabi.write_int(fk_world.World.cell_temperature_seasonality(i))
+            cabi.write_int(fk_world.World.cell_soil_fertility(i))
+            cabi.write_int(fk_world.World.cell_cultivable_fraction(i))
+            cabi.write_int(fk_world.World.cell_pasture_fraction(i))
+            cabi.write_int(fk_world.World.cell_bioproductive_capacity(i))
             i = i + 1
         }
         return 0
@@ -287,6 +300,27 @@ fn cabi_dispatch() int {
         cabi.write_int(base_revision)
         cabi.write_int(fk_session.Session.rev())
         cabi.write_int(0)
+        return 0
+    }
+
+    // 20: MOBILITY_EDGE_BUFFER v1 sparse rows [from, to, distance_m, minutes, cost_milli, flags]
+    if operation == 20 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.mobility_edge_count())
+        int i = 0
+        while i < fk_world.World.mobility_edge_count() {
+            cabi.write_int(fk_world.World.mobility_from(i))
+            cabi.write_int(fk_world.World.mobility_to(i))
+            cabi.write_int(fk_world.World.mobility_distance(i))
+            cabi.write_int(fk_world.World.mobility_travel_time(i))
+            cabi.write_int(fk_world.World.mobility_cost(i))
+            cabi.write_int(fk_world.World.mobility_flags(i))
+            i = i + 1
+        }
         return 0
     }
 

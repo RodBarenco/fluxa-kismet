@@ -1,7 +1,8 @@
 {
   "cells": [
-    {"cell_id": 1, "grid_x": 0, "grid_y": 0, "area_km2": 1}
+    {"cell_id":1,"grid_x":0,"grid_y":0,"area_hectares":1,"land_fraction_ppm":1000000,"mean_elevation_m":0,"slope_permille":0,"coast_flag":0,"river_class":0,"annual_precip_mm":0,"mean_temp_millic":0,"temp_seasonality_millic":0,"soil_fertility_milli":0,"cultivable_fraction_ppm":0,"pasture_fraction_ppm":0,"bioproductive_kcal_year":0}
   ],
+  "mobility_edges": [],
   "resources": [],
   "resource_occurrences": [
     {"cell_id": 1, "resource_id": 999, "amount_units": 1}

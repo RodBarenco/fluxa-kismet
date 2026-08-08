@@ -11,6 +11,7 @@ supersedes an old one instead of silently rewriting it.
 | [0003](0003-coordinate-based-randomness.md) | Coordinate-based deterministic randomness | Accepted |
 | [0004](0004-pinned-official-fluxa-c-abi.md) | Pinned official Fluxa C ABI | Accepted |
 | [0005](0005-m1-synthetic-world-boundary.md) | M1 synthetic World Pack boundary | Accepted |
+| [0006](0006-m2-prepared-geography-and-mobility.md) | M2 prepared geography and sparse mobility | Accepted |
 
 ## Template
 
