@@ -16,6 +16,15 @@ Block Status {
         if code == 3001 { return "incompatible_protocol_version" }
         if code == 4001 { return "unknown_cabi_operation" }
         if code == 5001 { return "invalid_delta_base_revision" }
+        if code == 6001 { return "world_manifest_read_error" }
+        if code == 6002 { return "world_manifest_invalid" }
+        if code == 6003 { return "world_budget_invalid" }
+        if code == 6004 { return "world_data_path_invalid" }
+        if code == 6005 { return "world_data_hash_mismatch" }
+        if code == 6006 { return "world_data_read_error" }
+        if code == 6007 { return "world_data_invalid" }
+        if code == 6008 { return "world_load_during_active_session" }
+        if code == 6009 { return "world_not_loaded" }
         return "unknown_error"
     }
 }

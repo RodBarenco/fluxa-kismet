@@ -9,7 +9,7 @@ Block Delta {
         out = json.set(out, "tick", json.from_int(tick))
         out = json.set(out, "command_count", json.from_int(commands))
         out = json.set(out, "event_count", json.from_int(events))
+        out = json.set(out, "world_data_change_count", json.from_int(0))
         return out
     }
 }
-

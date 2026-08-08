@@ -1,14 +1,14 @@
-// Reproducibility identity for every M0A response and artifact.
+// Reproducibility identity for every response and artifact.
 Block Versions {
     fn protocol_major() int { return 0 }
-    fn protocol_minor() int { return 1 }
-    fn engine() str { return "0.0.1" }
-    fn protocol() str { return "0.1.0" }
-    fn world_pack() str { return "none" }
-    fn dataset() str { return "none" }
+    fn protocol_minor() int { return 2 }
+    fn engine() str { return "0.1.0" }
+    fn protocol() str { return "0.2.0" }
+    fn world_pack() str { return "1.0.0" }
+    fn dataset() str { return "1.0.0" }
     fn formula() str { return "none" }
-    fn simulation_profile() str { return "m0a-empty" }
-    fn scenario() str { return "m0a-empty" }
-    fn parameter_set() str { return "none" }
+    fn simulation_profile() str { return "m1-world-contract/1.0.0" }
+    fn scenario() str { return "synthetic-minimal/1.0.0" }
+    fn parameter_set() str { return "m1-static/1.0.0" }
     fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }
 }

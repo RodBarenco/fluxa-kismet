@@ -1,0 +1,12 @@
+{
+  "cells": [
+    {"cell_id": 1, "grid_x": 0, "grid_y": 0, "area_km2": 1}
+  ],
+  "resources": [],
+  "resource_occurrences": [
+    {"cell_id": 1, "resource_id": 999, "amount_units": 1}
+  ],
+  "populations": [],
+  "settlements": [],
+  "polities": []
+}

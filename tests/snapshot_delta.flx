@@ -1,5 +1,9 @@
 import std json
+import std json2
 import std strings
+import std crypto
+import std fs
+import static fk_world
 import static fk_versions
 import static fk_rng
 import static fk_commands
@@ -27,13 +31,19 @@ str delta = fk_protocol.Protocol.delta_since(base)
 expect(json.valid(snapshot), "snapshot valid JSON")
 expect(json.valid(delta), "delta valid JSON")
 expect(json.get_str(snapshot, "kind") == "full_snapshot", "snapshot kind")
-expect(json.get_str(snapshot, "world_pack_version") == "none", "explicit absent world pack")
-expect(json.get_str(snapshot, "simulation_profile_version") == "m0a-empty", "profile identity")
+expect(json.get_str(snapshot, "world_pack_id") == "fk.synthetic.minimal", "world pack identity")
+expect(json.get_str(snapshot, "world_pack_version") == "1.0.0", "world pack version")
+expect(json.get_str(snapshot, "world_pack_hash") == fk_world.World.world_hash(), "world pack hash")
+expect(json.get_str(snapshot, "simulation_profile_version") == "m1-world-contract/1.0.0", "profile identity")
+expect(json.get_int(snapshot, "cell_count") == 6, "snapshot cell count")
+expect(json.get_int(snapshot, "population_group_count") == 1, "snapshot population groups")
+expect(json.get_int(snapshot, "polity_count") == 0, "snapshot has no polities")
 expect(json.get_str(snapshot, "fluxa_version") == fk_versions.Versions.fluxa_runtime(), "runtime identity")
 expect(json.get_int(snapshot, "revision") == fk_session.Session.rev(), "snapshot revision")
 expect(json.get_int(snapshot, "command_count") == 1, "snapshot command count")
 expect(json.get_int(snapshot, "event_count") == 1, "snapshot event count")
 expect(json.get_int(delta, "base_revision") == base, "delta base")
 expect(json.get_int(delta, "revision") == fk_session.Session.rev(), "delta end")
+expect(json.get_int(delta, "world_data_change_count") == 0, "static M1 world has empty delta")
 expect(fk_protocol.Protocol.delta_since(fk_session.Session.rev() + 1) == "", "reject future delta base")
 print("PASS snapshot_delta")

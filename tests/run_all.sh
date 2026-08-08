@@ -3,8 +3,9 @@ set -euo pipefail
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 runtime="$project_dir/fluxa"
+cd "$project_dir"
 
-for test_file in session_lifecycle queue_order snapshot_delta; do
+for test_file in world_pack session_lifecycle queue_order snapshot_delta; do
     output="$($runtime run "$project_dir/tests/$test_file.flx" -proj "$project_dir")"
     printf '%s\n' "$output"
     printf '%s\n' "$output" | rg -q "PASS $test_file"

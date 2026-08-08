@@ -1,0 +1,65 @@
+import std json
+import std json2
+import std strings
+import std cabi
+import std crypto
+import std fs
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_world
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_world.World.load("../outside") == 0, "reject parent path traversal")
+expect(fk_world.World.error_code() == 6004, "path traversal error")
+expect(fk_world.World.load("tests/fixtures/world-packs/invalid-schema") == 0, "reject incompatible schema")
+expect(fk_world.World.error_code() == 6002, "incompatible schema error")
+expect(fk_world.World.loaded() == 0, "invalid schema leaves world unloaded")
+expect(fk_world.World.load("tests/fixtures/world-packs/invalid-hash") == 0, "reject invalid content hash")
+expect(fk_world.World.error_code() == 6005, "content hash error")
+expect(fk_world.World.loaded() == 0, "invalid hash leaves world unloaded")
+expect(fk_world.World.load("tests/fixtures/world-packs/invalid-foreign-key") == 0, "reject invalid foreign key")
+expect(fk_world.World.error_code() == 6007, "invalid data error")
+expect(fk_world.World.loaded() == 0, "invalid data leaves world unloaded")
+expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load synthetic pack")
+expect(fk_world.World.loaded() == 1, "world marked loaded")
+expect(fk_world.World.world_pack_id() == "fk.synthetic.minimal", "pack identity")
+expect(fk_world.World.world_schema_version() == "1.0.0", "schema identity")
+expect(fk_world.World.width() == 3, "grid width")
+expect(fk_world.World.height() == 2, "grid height")
+expect(fk_world.World.cell_count() == 6, "cell count")
+expect(fk_world.World.resource_count() == 2, "resource definitions")
+expect(fk_world.World.occurrence_count() == 4, "resource occurrences")
+expect(fk_world.World.population_count() == 1, "aggregated population")
+expect(fk_world.World.settlement_count() == 0, "no initial settlements")
+expect(fk_world.World.polity_count() == 0, "no initial polities")
+expect(fk_world.World.cell_identifier(0) == 101, "first cell id")
+expect(fk_world.World.cell_grid_x(5) == 2, "last cell x")
+expect(fk_world.World.cell_grid_y(5) == 1, "last cell y")
+expect(fk_world.World.occurrence_cell(0) == 101, "occurrence cell foreign key")
+expect(fk_world.World.occurrence_resource(0) == 201, "occurrence resource foreign key")
+expect(fk_world.World.population_cell(0) == 102, "population cell foreign key")
+expect(fk_world.World.population_size(0) == 1000, "population quantity")
+int baseline_checksum = fk_world.World.causal_checksum()
+expect(fk_world.World.load("tests/fixtures/world-packs/renamed") == 1, "load renamed pack")
+expect(fk_world.World.world_pack_id() == "fk.synthetic.renamed", "renamed identity differs")
+expect(fk_world.World.cell_identifier(0) == 501, "renamed ids differ")
+expect(fk_world.World.causal_checksum() == baseline_checksum, "names and ids do not change causal topology")
+expect(fk_world.World.load("packs/synthetic-minimal") == 1, "restore canonical fixture")
+fk_protocol.Protocol.create_session(7)
+expect(fk_protocol.Protocol.load_world("tests/fixtures/world-packs/renamed") == 0, "reject load during session")
+expect(fk_protocol.Protocol.error_code() == 6008, "active session load error")
+expect(fk_world.World.world_pack_id() == "fk.synthetic.minimal", "active load preserves world")
+print("PASS world_pack")

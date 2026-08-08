@@ -25,7 +25,25 @@ Block Protocol {
         protocol_error = 0
     }
 
+    fn load_world(str path) int {
+        int state = fk_session.Session.status()
+        if state != 0 && state != 4 {
+            protocol_error = 6008
+            return 0
+        }
+        int loaded = fk_world.World.load(path)
+        if loaded == 0 {
+            protocol_error = fk_world.World.error_code()
+            return 0
+        }
+        protocol_error = 0
+        return 1
+    }
+
     fn create_session(int seed) int {
+        if fk_world.World.loaded() == 0 {
+            if load_world("packs/synthetic-minimal") == 0 { return 0 }
+        }
         int id = fk_session.Session.create(seed)
         if id > 0 { reset() }
         return id
@@ -81,6 +99,7 @@ Block Protocol {
 
     fn error_code() int {
         if protocol_error != 0 { return protocol_error }
+        if fk_world.World.error_code() != 0 { return fk_world.World.error_code() }
         return fk_session.Session.error_code()
     }
 

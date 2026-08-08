@@ -1,4 +1,4 @@
-// Fluxa Kismet M0A C ABI dispatcher.
+// Fluxa Kismet M1 C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -6,7 +6,11 @@
 
 import std cabi
 import std json
+import std json2
 import std strings
+import std crypto
+import std fs
+import static fk_world
 import static fk_versions
 import static fk_rng
 import static fk_commands
@@ -160,6 +164,129 @@ fn cabi_dispatch() int {
         )
         response_begin(1, 0)
         cabi.write_int(draw)
+        return 0
+    }
+
+    // 13: load and validate a World Pack (control plane)
+    if operation == 13 {
+        int loaded = fk_protocol.Protocol.load_world(cabi.read_str(1))
+        response_begin(loaded, fk_protocol.Protocol.error_code())
+        cabi.write_str(fk_world.World.world_pack_id())
+        cabi.write_str(fk_world.World.world_pack_version())
+        cabi.write_str(fk_world.World.world_hash())
+        return 0
+    }
+
+    // 14: typed world descriptor
+    if operation == 14 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.width())
+        cabi.write_int(fk_world.World.height())
+        cabi.write_int(fk_world.World.cell_count())
+        cabi.write_int(fk_world.World.resource_count())
+        cabi.write_int(fk_world.World.occurrence_count())
+        cabi.write_int(fk_world.World.population_count())
+        cabi.write_int(fk_world.World.settlement_count())
+        cabi.write_int(fk_world.World.polity_count())
+        return 0
+    }
+
+    // 15: CELL_BUFFER v1 rows [id, x, y, area_km2]
+    if operation == 15 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_world.World.cell_grid_x(i))
+            cabi.write_int(fk_world.World.cell_grid_y(i))
+            cabi.write_int(fk_world.World.cell_area(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 16: RESOURCE_DEFINITION_BUFFER v1 rows [id, class, unit]
+    if operation == 16 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.resource_count())
+        int i = 0
+        while i < fk_world.World.resource_count() {
+            cabi.write_int(fk_world.World.resource_identifier(i))
+            cabi.write_int(fk_world.World.resource_kind(i))
+            cabi.write_int(fk_world.World.resource_unit_code(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 17: RESOURCE_OCCURRENCE_BUFFER v1 rows [cell, resource, amount]
+    if operation == 17 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.occurrence_count())
+        int i = 0
+        while i < fk_world.World.occurrence_count() {
+            cabi.write_int(fk_world.World.occurrence_cell(i))
+            cabi.write_int(fk_world.World.occurrence_resource(i))
+            cabi.write_int(fk_world.World.occurrence_quantity(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 18: POPULATION_BUFFER v1 rows [id, cell, people]
+    if operation == 18 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_world.World.population_count())
+        int i = 0
+        while i < fk_world.World.population_count() {
+            cabi.write_int(fk_world.World.population_identifier(i))
+            cabi.write_int(fk_world.World.population_cell(i))
+            cabi.write_int(fk_world.World.population_size(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 19: WORLD_DELTA_BUFFER v1; M1 has no causal world mutations.
+    if operation == 19 {
+        int base_revision = cabi.read_int(1)
+        int ok = 1
+        int error_code = 0
+        if fk_world.World.loaded() == 0 {
+            ok = 0
+            error_code = 6009
+        }
+        if base_revision < 0 || base_revision > fk_session.Session.rev() {
+            ok = 0
+            error_code = 5001
+        }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(base_revision)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(0)
         return 0
     }
 

@@ -1,7 +1,7 @@
 [project]
 name = "fluxa-kismet"
 id = "org.fluxa.kismet"
-version = "0.0.1"
+version = "0.1.0"
 entry = "main.flx"
 type = "headless"
 
@@ -14,5 +14,8 @@ prst_graph_cap = 256
 
 [libs]
 std.json = "1.0"
+std.json2 = "1.0"
 std.strings = "1.0"
 std.cabi = "1.0"
+std.crypto = "1.0"
+std.fs = "1.0"

@@ -1,0 +1,25 @@
+{
+  "cells": [
+    {"cell_id": 101, "grid_x": 0, "grid_y": 0, "area_km2": 100},
+    {"cell_id": 102, "grid_x": 1, "grid_y": 0, "area_km2": 100},
+    {"cell_id": 103, "grid_x": 2, "grid_y": 0, "area_km2": 100},
+    {"cell_id": 104, "grid_x": 0, "grid_y": 1, "area_km2": 100},
+    {"cell_id": 105, "grid_x": 1, "grid_y": 1, "area_km2": 100},
+    {"cell_id": 106, "grid_x": 2, "grid_y": 1, "area_km2": 100}
+  ],
+  "resources": [
+    {"resource_id": 201, "resource_class": 1, "unit_code": 1},
+    {"resource_id": 202, "resource_class": 2, "unit_code": 1}
+  ],
+  "resource_occurrences": [
+    {"cell_id": 101, "resource_id": 201, "amount_units": 80},
+    {"cell_id": 103, "resource_id": 202, "amount_units": 50},
+    {"cell_id": 105, "resource_id": 201, "amount_units": 20},
+    {"cell_id": 106, "resource_id": 202, "amount_units": 30}
+  ],
+  "populations": [
+    {"population_id": 301, "cell_id": 102, "people": 1000}
+  ],
+  "settlements": [],
+  "polities": []
+}

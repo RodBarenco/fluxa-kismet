@@ -1,0 +1,389 @@
+// M1 World Pack loader and fixed-capacity hot buffers.
+// Authoring JSON is parsed once; no dyn cursor survives the load boundary.
+Block World {
+    int max_cells = 16
+    int max_resources = 8
+    int max_occurrences = 32
+    int max_populations = 8
+
+    int is_loaded = 0
+    int last_error = 0
+    str pack_id = "none"
+    str pack_version = "none"
+    str schema_version = "none"
+    str formula_profile = "none"
+    str grid_version = "none"
+    str units_profile = "none"
+    str content_hash = "none"
+    int grid_width = 0
+    int grid_height = 0
+
+    int cells = 0
+    int resources = 0
+    int occurrences = 0
+    int populations = 0
+    int settlements = 0
+    int polities = 0
+
+    int arr cell_id[16] = 0
+    int arr cell_x[16] = 0
+    int arr cell_y[16] = 0
+    int arr cell_area_km2[16] = 0
+
+    int arr resource_id[8] = 0
+    int arr resource_class[8] = 0
+    int arr resource_unit[8] = 0
+
+    int arr occurrence_cell_id[32] = 0
+    int arr occurrence_resource_id[32] = 0
+    int arr occurrence_amount[32] = 0
+
+    int arr population_id[8] = 0
+    int arr population_cell_id[8] = 0
+    int arr population_people[8] = 0
+
+    fn reset() nil {
+        is_loaded = 0
+        last_error = 0
+        pack_id = "none"
+        pack_version = "none"
+        schema_version = "none"
+        formula_profile = "none"
+        grid_version = "none"
+        units_profile = "none"
+        content_hash = "none"
+        grid_width = 0
+        grid_height = 0
+        cells = 0
+        resources = 0
+        occurrences = 0
+        populations = 0
+        settlements = 0
+        polities = 0
+    }
+
+    fn fail(int code) int {
+        reset()
+        last_error = code
+        return 0
+    }
+
+    fn has_cell(int id) int {
+        int i = 0
+        while i < cells {
+            if cell_id[i] == id { return 1 }
+            i = i + 1
+        }
+        return 0
+    }
+
+    fn has_resource(int id) int {
+        int i = 0
+        while i < resources {
+            if resource_id[i] == id { return 1 }
+            i = i + 1
+        }
+        return 0
+    }
+
+    fn normalize_hash(int value) int {
+        int n = value % 65521
+        if n < 0 { n = n + 65521 }
+        return n
+    }
+
+    fn hash_value(int state, int value) int {
+        return (state * 75 + normalize_hash(value) + 74) % 65521
+    }
+
+    fn cell_slot(int id) int {
+        int i = 0
+        while i < cells {
+            if cell_id[i] == id { return i }
+            i = i + 1
+        }
+        return -1
+    }
+
+    fn resource_slot(int id) int {
+        int i = 0
+        while i < resources {
+            if resource_id[i] == id { return i }
+            i = i + 1
+        }
+        return -1
+    }
+
+    fn load(str root) int {
+        reset()
+        if root == "" { return fail(6004) }
+        if strings.starts_with(root, "/") { return fail(6004) }
+        if strings.contains(root, "..") { return fail(6004) }
+        if strings.contains(root, "\\") { return fail(6004) }
+        if strings.contains(root, ":") { return fail(6004) }
+        str manifest_path = fs.join(root, "manifest.json")
+        int manifest_ok = 1
+        str data_file = ""
+        int expected_cells = 0
+        int expected_resources = 0
+        int expected_occurrences = 0
+        int expected_populations = 0
+        int expected_settlements = 0
+        int expected_polities = 0
+
+        danger {
+            dyn manifest = json2.load(manifest_path)
+            if !json2.valid(manifest) { manifest_ok = 0 }
+            if manifest_ok == 1 {
+                pack_id = json2.get(manifest, "world_pack_id")
+                pack_version = json2.get(manifest, "world_pack_version")
+                schema_version = json2.get(manifest, "schema_version")
+                formula_profile = json2.get(manifest, "formula_profile")
+                grid_version = json2.get(manifest, "grid_model_version")
+                units_profile = json2.get(manifest, "units_profile")
+                content_hash = json2.get(manifest, "data_hash")
+                data_file = json2.get(manifest, "data_file")
+                grid_width = json2.get_int(manifest, "grid_width")
+                grid_height = json2.get_int(manifest, "grid_height")
+                expected_cells = json2.get_int(manifest, "budget.cell_count")
+                expected_resources = json2.get_int(manifest, "budget.resource_definition_count")
+                expected_occurrences = json2.get_int(manifest, "budget.resource_occurrence_count")
+                expected_populations = json2.get_int(manifest, "budget.initial_population_group_count")
+                expected_settlements = json2.get_int(manifest, "budget.initial_settlement_count")
+                expected_polities = json2.get_int(manifest, "budget.initial_polity_count")
+
+                if json2.get(manifest, "minimum_fk_engine_version") != "0.1.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_protocol_version") != "0.2.0" { manifest_ok = 0 }
+                if schema_version != "1.0.0" { manifest_ok = 0 }
+                if json2.get(manifest, "data_hash_algorithm") != "blake2b-256" { manifest_ok = 0 }
+                if json2.get(manifest, "world_pack_name") == "" { manifest_ok = 0 }
+                if json2.get(manifest, "calendar_model") == "" { manifest_ok = 0 }
+                if json2.get(manifest, "coordinate_model") == "" { manifest_ok = 0 }
+                if grid_version == "" || units_profile == "" { manifest_ok = 0 }
+                if json2.type(manifest, "required_modules") != "array" { manifest_ok = 0 }
+                if json2.type(manifest, "optional_modules") != "array" { manifest_ok = 0 }
+                if json2.type(manifest, "grid_width") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "grid_height") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.cell_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.resource_definition_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.resource_occurrence_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.initial_population_group_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.initial_settlement_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.initial_polity_count") != "int" { manifest_ok = 0 }
+                if json2.length(manifest, "required_modules") != 0 { manifest_ok = 0 }
+                if json2.length(manifest, "optional_modules") != 0 { manifest_ok = 0 }
+                if json2.get(manifest, "license") == "" { manifest_ok = 0 }
+                if json2.get(manifest, "attribution") == "" { manifest_ok = 0 }
+                if json2.get(manifest, "provenance") == "" { manifest_ok = 0 }
+            }
+            json2.discard(manifest)
+        }
+        if err != nil { return fail(6001) }
+        if manifest_ok == 0 { return fail(6002) }
+        if pack_id == "" || pack_version == "" || formula_profile == "" { return fail(6002) }
+        if grid_width < 1 || grid_height < 1 { return fail(6003) }
+        if expected_cells < 1 || expected_cells > max_cells { return fail(6003) }
+        if expected_resources < 0 || expected_resources > max_resources { return fail(6003) }
+        if expected_occurrences < 0 || expected_occurrences > max_occurrences { return fail(6003) }
+        if expected_populations < 0 || expected_populations > max_populations { return fail(6003) }
+        if expected_settlements != 0 || expected_polities != 0 { return fail(6003) }
+        if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
+
+        str data_path = fs.join(root, data_file)
+        str raw = ""
+        danger { raw = fs.read(data_path) }
+        if err != nil { return fail(6004) }
+        dyn digest = crypto.hash(raw)
+        str actual_hash = crypto.to_hex(digest)
+        if actual_hash != content_hash { return fail(6005) }
+
+        int data_ok = 1
+        danger {
+            dyn data = json2.parse(raw)
+            if !json2.valid(data) { data_ok = 0 }
+            if data_ok == 1 {
+                cells = json2.length(data, "cells")
+                resources = json2.length(data, "resources")
+                occurrences = json2.length(data, "resource_occurrences")
+                populations = json2.length(data, "populations")
+                settlements = json2.length(data, "settlements")
+                polities = json2.length(data, "polities")
+                if cells != expected_cells { data_ok = 0 }
+                if resources != expected_resources { data_ok = 0 }
+                if occurrences != expected_occurrences { data_ok = 0 }
+                if populations != expected_populations { data_ok = 0 }
+                if settlements != expected_settlements { data_ok = 0 }
+                if polities != expected_polities { data_ok = 0 }
+            }
+
+            int i = 0
+            while i < cells && data_ok == 1 {
+                str base = strings.concat("cells[", strings.from_int(i), "]")
+                str p_id = strings.concat(base, ".cell_id")
+                str p_x = strings.concat(base, ".grid_x")
+                str p_y = strings.concat(base, ".grid_y")
+                str p_area = strings.concat(base, ".area_km2")
+                if json2.type(data, p_id) != "int" { data_ok = 0 }
+                if json2.type(data, p_x) != "int" { data_ok = 0 }
+                if json2.type(data, p_y) != "int" { data_ok = 0 }
+                if json2.type(data, p_area) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    cell_id[i] = json2.get_int(data, p_id)
+                    cell_x[i] = json2.get_int(data, p_x)
+                    cell_y[i] = json2.get_int(data, p_y)
+                    cell_area_km2[i] = json2.get_int(data, p_area)
+                    if cell_id[i] < 1 { data_ok = 0 }
+                    if cell_x[i] < 0 || cell_x[i] >= grid_width { data_ok = 0 }
+                    if cell_y[i] < 0 || cell_y[i] >= grid_height { data_ok = 0 }
+                    if cell_area_km2[i] < 1 { data_ok = 0 }
+                    int j = 0
+                    while j < i {
+                        if cell_id[j] == cell_id[i] { data_ok = 0 }
+                        if cell_x[j] == cell_x[i] && cell_y[j] == cell_y[i] { data_ok = 0 }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+
+            i = 0
+            while i < resources && data_ok == 1 {
+                str base = strings.concat("resources[", strings.from_int(i), "]")
+                str p_id = strings.concat(base, ".resource_id")
+                str p_class = strings.concat(base, ".resource_class")
+                str p_unit = strings.concat(base, ".unit_code")
+                if json2.type(data, p_id) != "int" { data_ok = 0 }
+                if json2.type(data, p_class) != "int" { data_ok = 0 }
+                if json2.type(data, p_unit) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    resource_id[i] = json2.get_int(data, p_id)
+                    resource_class[i] = json2.get_int(data, p_class)
+                    resource_unit[i] = json2.get_int(data, p_unit)
+                    if resource_id[i] < 1 || resource_class[i] < 1 || resource_unit[i] < 1 { data_ok = 0 }
+                    int j = 0
+                    while j < i {
+                        if resource_id[j] == resource_id[i] { data_ok = 0 }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+
+            i = 0
+            while i < occurrences && data_ok == 1 {
+                str base = strings.concat("resource_occurrences[", strings.from_int(i), "]")
+                str p_cell = strings.concat(base, ".cell_id")
+                str p_resource = strings.concat(base, ".resource_id")
+                str p_amount = strings.concat(base, ".amount_units")
+                if json2.type(data, p_cell) != "int" { data_ok = 0 }
+                if json2.type(data, p_resource) != "int" { data_ok = 0 }
+                if json2.type(data, p_amount) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    occurrence_cell_id[i] = json2.get_int(data, p_cell)
+                    occurrence_resource_id[i] = json2.get_int(data, p_resource)
+                    occurrence_amount[i] = json2.get_int(data, p_amount)
+                    if has_cell(occurrence_cell_id[i]) == 0 { data_ok = 0 }
+                    if has_resource(occurrence_resource_id[i]) == 0 { data_ok = 0 }
+                    if occurrence_amount[i] < 0 { data_ok = 0 }
+                }
+                i = i + 1
+            }
+
+            i = 0
+            while i < populations && data_ok == 1 {
+                str base = strings.concat("populations[", strings.from_int(i), "]")
+                str p_id = strings.concat(base, ".population_id")
+                str p_cell = strings.concat(base, ".cell_id")
+                str p_people = strings.concat(base, ".people")
+                if json2.type(data, p_id) != "int" { data_ok = 0 }
+                if json2.type(data, p_cell) != "int" { data_ok = 0 }
+                if json2.type(data, p_people) != "int" { data_ok = 0 }
+                if data_ok == 1 {
+                    population_id[i] = json2.get_int(data, p_id)
+                    population_cell_id[i] = json2.get_int(data, p_cell)
+                    population_people[i] = json2.get_int(data, p_people)
+                    if population_id[i] < 1 { data_ok = 0 }
+                    if has_cell(population_cell_id[i]) == 0 { data_ok = 0 }
+                    if population_people[i] < 0 { data_ok = 0 }
+                    int j = 0
+                    while j < i {
+                        if population_id[j] == population_id[i] { data_ok = 0 }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+            json2.discard(data)
+        }
+        if err != nil { return fail(6006) }
+        if data_ok == 0 { return fail(6007) }
+        is_loaded = 1
+        last_error = 0
+        return 1
+    }
+
+    fn loaded() int { return is_loaded }
+    fn error_code() int { return last_error }
+    fn world_pack_id() str { return pack_id }
+    fn world_pack_version() str { return pack_version }
+    fn world_schema_version() str { return schema_version }
+    fn world_formula_profile() str { return formula_profile }
+    fn world_grid_version() str { return grid_version }
+    fn world_units_profile() str { return units_profile }
+    fn world_hash() str { return content_hash }
+    fn width() int { return grid_width }
+    fn height() int { return grid_height }
+    fn cell_count() int { return cells }
+    fn resource_count() int { return resources }
+    fn occurrence_count() int { return occurrences }
+    fn population_count() int { return populations }
+    fn settlement_count() int { return settlements }
+    fn polity_count() int { return polities }
+    fn cell_identifier(int i) int { return cell_id[i] }
+    fn cell_grid_x(int i) int { return cell_x[i] }
+    fn cell_grid_y(int i) int { return cell_y[i] }
+    fn cell_area(int i) int { return cell_area_km2[i] }
+    fn resource_identifier(int i) int { return resource_id[i] }
+    fn resource_kind(int i) int { return resource_class[i] }
+    fn resource_unit_code(int i) int { return resource_unit[i] }
+    fn occurrence_cell(int i) int { return occurrence_cell_id[i] }
+    fn occurrence_resource(int i) int { return occurrence_resource_id[i] }
+    fn occurrence_quantity(int i) int { return occurrence_amount[i] }
+    fn population_identifier(int i) int { return population_id[i] }
+    fn population_cell(int i) int { return population_cell_id[i] }
+    fn population_size(int i) int { return population_people[i] }
+
+    // Logical topology/state checksum deliberately excludes package labels and IDs.
+    fn causal_checksum() int {
+        int state = 17
+        state = hash_value(state, grid_width)
+        state = hash_value(state, grid_height)
+        int i = 0
+        while i < cells {
+            state = hash_value(state, cell_x[i])
+            state = hash_value(state, cell_y[i])
+            state = hash_value(state, cell_area_km2[i])
+            i = i + 1
+        }
+        i = 0
+        while i < resources {
+            state = hash_value(state, resource_class[i])
+            state = hash_value(state, resource_unit[i])
+            i = i + 1
+        }
+        i = 0
+        while i < occurrences {
+            state = hash_value(state, cell_slot(occurrence_cell_id[i]))
+            state = hash_value(state, resource_slot(occurrence_resource_id[i]))
+            state = hash_value(state, occurrence_amount[i])
+            i = i + 1
+        }
+        i = 0
+        while i < populations {
+            state = hash_value(state, cell_slot(population_cell_id[i]))
+            state = hash_value(state, population_people[i])
+            i = i + 1
+        }
+        return state
+    }
+}

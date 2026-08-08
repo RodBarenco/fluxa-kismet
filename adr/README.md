@@ -10,6 +10,7 @@ supersedes an old one instead of silently rewriting it.
 | [0002](0002-versioned-session-protocol.md) | Versioned session protocol and state transfer | Accepted |
 | [0003](0003-coordinate-based-randomness.md) | Coordinate-based deterministic randomness | Accepted |
 | [0004](0004-pinned-official-fluxa-c-abi.md) | Pinned official Fluxa C ABI | Accepted |
+| [0005](0005-m1-synthetic-world-boundary.md) | M1 synthetic World Pack boundary | Accepted |
 
 ## Template
 

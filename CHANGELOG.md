@@ -3,17 +3,38 @@
 All notable changes to Fluxa Kismet are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-The project does not yet publish stable releases; `0.1.0` identifies the M0A
-foundation milestone.
+The project does not yet publish stable releases; versions identify internal
+implementation milestones.
 
 ## Unreleased
 
 ### Planned
 
-- Implement the next simulation milestone on top of the stable M0A protocol.
+- Implement the M2 geographic core on top of the validated M1 world boundary.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
 ## 0.1.0 - 2026-08-08
+
+### Added
+
+- M1 synthetic World Pack with a logical 3 by 2 grid, two resources, one
+  aggregated population, and no initial settlements or polities.
+- Fluxa World Pack loader with manifest/schema checks, structural budgets,
+  BLAKE2b-256 content verification, identifier and foreign-key validation, and
+  fixed-capacity Structure-of-Arrays buffers.
+- Specialized C ABI operations for the world descriptor, cells, resource
+  definitions, resource occurrences, population groups, and world deltas.
+- Fixtures proving incompatible-schema rejection, hash rejection, and causal
+  equivalence after arbitrary identifier changes.
+- Persistent-runtime C ABI benchmark for M1 full and delta buffers.
+
+### Changed
+
+- Advanced the engine identity to `0.1.0` and protocol to `0.2.0`.
+- Snapshots now identify the loaded World Pack, schema, content hash, grid,
+  units profile, and typed-buffer counts.
+
+## 0.0.1 - 2026-08-08
 
 ### Added
 
