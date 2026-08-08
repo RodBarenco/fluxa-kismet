@@ -83,7 +83,7 @@ expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "restore
 expect(fk_protocol.Protocol.create_session(77) > 0, "create canonical causal session")
 expect(fk_session.Session.start() == 1, "start canonical causal session")
 expect(fk_session.Session.advance(10) == 1, "advance canonical causal session")
-expect(fk_simulation.Simulation.causal_checksum() == renamed_simulation_checksum, "arbitrary ids do not change M3 history")
+expect(fk_simulation.Simulation.causal_checksum() == renamed_simulation_checksum, "arbitrary ids do not change M4 history")
 expect(fk_session.Session.close() == 1, "close canonical causal session")
 expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "reload canonical fixture")
 fk_protocol.Protocol.create_session(7)

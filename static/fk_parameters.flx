@@ -1,4 +1,4 @@
-// M3 baseline scientific parameters. KCAL is represented in parts per million;
+// M4 baseline scientific parameters. KCAL is represented in parts per million;
 // 1_000_000 is the identity and does not alter any base parameter.
 Block Parameters {
     fn kcal_identity_ppm() int { return 1000000 }
@@ -6,6 +6,10 @@ Block Parameters {
     fn kcal_storage_ppm() int { return 1000000 }
     fn kcal_demography_ppm() int { return 1000000 }
     fn kcal_migration_ppm() int { return 1000000 }
+    fn kcal_urban_ppm() int { return 1000000 }
+    fn kcal_production_ppm() int { return 1000000 }
+    fn kcal_trade_ppm() int { return 1000000 }
+    fn kcal_transport_ppm() int { return 1000000 }
 
     fn positive_effective(float base, int kcal_ppm, float weight) float {
         float kcal = math.to_float(kcal_ppm) / 1000000.0
@@ -64,5 +68,47 @@ Block Parameters {
     fn migration_rate_base_ppm() int { return 150000 }
     fn migration_rate_ppm() int {
         return bounded_effective_ppm(migration_rate_base_ppm(), kcal_migration_ppm(), 1.0)
+    }
+
+    fn labor_participation_base_ppm() int { return 700000 }
+    fn labor_participation_ppm() int {
+        return bounded_effective_ppm(labor_participation_base_ppm(), kcal_production_ppm(), 1.0)
+    }
+    fn agriculture_labor_share_without_market_ppm() int { return 850000 }
+    fn agriculture_labor_share_with_market_ppm() int { return 700000 }
+    fn market_labor_share_ppm() int { return 100000 }
+    fn full_output_per_worker_kcal_thousands_base() int { return 15000 }
+    fn full_output_per_worker_kcal_thousands() int {
+        float effective = positive_effective(math.to_float(full_output_per_worker_kcal_thousands_base()),
+            kcal_production_ppm(), 1.0)
+        return math.to_int(math.round(effective))
+    }
+
+    fn route_capacity_kcal_thousands_base() int { return 100000 }
+    fn route_capacity_kcal_thousands() int {
+        float effective = positive_effective(math.to_float(route_capacity_kcal_thousands_base()),
+            kcal_transport_ppm(), 1.0)
+        return math.to_int(math.round(effective))
+    }
+    fn transport_loss_hazard_per_minute_base() float { return 0.000010 }
+    fn transport_loss_hazard_per_minute() float {
+        return positive_effective(transport_loss_hazard_per_minute_base(), kcal_transport_ppm(), 1.0)
+    }
+    fn price_adjustment_kappa_base() float { return 0.150000 }
+    fn price_adjustment_kappa() float {
+        return positive_effective(price_adjustment_kappa_base(), kcal_trade_ppm(), 1.0)
+    }
+    fn minimum_food_price_milli() int { return 250 }
+    fn maximum_food_price_milli() int { return 4000 }
+
+    fn settlement_minimum_population() int { return 10 }
+    fn settlement_persistence_years() int { return 2 }
+    fn settlement_initial_concentration_ppm() int { return 200000 }
+    fn settlement_concentration_rate_ppm() int { return 50000 }
+    fn settlement_density_people_per_km2_base() int { return 1000 }
+    fn settlement_density_people_per_km2() int {
+        float effective = positive_effective(math.to_float(settlement_density_people_per_km2_base()),
+            kcal_urban_ppm(), 1.0)
+        return math.to_int(math.round(effective))
     }
 }

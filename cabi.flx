@@ -1,4 +1,4 @@
-// Fluxa Kismet M3 C ABI dispatcher.
+// Fluxa Kismet M4 C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -403,6 +403,96 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_simulation.Simulation.death_count(i))
             cabi.write_int(fk_simulation.Simulation.immigration_count(i))
             cabi.write_int(fk_simulation.Simulation.emigration_count(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 24: SETTLEMENT_BUFFER v1 rows
+    // [id, generation, anchor_cell, population, area_milli_km2, food_price_milli].
+    if operation == 24 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_simulation.Simulation.active_settlement_count())
+        int i = 0
+        while i < fk_simulation.Simulation.active_settlement_count() {
+            cabi.write_int(fk_simulation.Simulation.settlement_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.settlement_handle_generation(i))
+            cabi.write_int(fk_simulation.Simulation.settlement_anchor_cell(i))
+            cabi.write_int(fk_simulation.Simulation.settlement_population(i))
+            cabi.write_int(fk_simulation.Simulation.settlement_area(i))
+            cabi.write_int(fk_simulation.Simulation.settlement_food_price(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 25: TRADE_ROUTE_BUFFER v1 active physical-edge rows
+    // [from_cell, to_cell, shipped, delivered, transport_loss].
+    if operation == 25 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_simulation.Simulation.active_trade_route_count())
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            if fk_simulation.Simulation.route_shipped(edge) > 0 {
+                cabi.write_int(fk_world.World.mobility_from(edge))
+                cabi.write_int(fk_world.World.mobility_to(edge))
+                cabi.write_int(fk_simulation.Simulation.route_shipped(edge))
+                cabi.write_int(fk_simulation.Simulation.route_delivered(edge))
+                cabi.write_int(fk_simulation.Simulation.route_loss(edge))
+            }
+            edge = edge + 1
+        }
+        return 0
+    }
+
+    // 26: LABOR_BUFFER v1 rows [cell, available, agriculture, market, other].
+    if operation == 26 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.labor_available(i))
+            cabi.write_int(fk_simulation.Simulation.labor_agriculture(i))
+            cabi.write_int(fk_simulation.Simulation.labor_market(i))
+            cabi.write_int(fk_simulation.Simulation.labor_other(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 27: FOOD_TRADE_BUFFER v1 rows
+    // [cell, imported, exported, transport_loss, import_dependency_ppm].
+    if operation == 27 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.food_imported(i))
+            cabi.write_int(fk_simulation.Simulation.food_exported(i))
+            cabi.write_int(fk_simulation.Simulation.transport_loss(i))
+            cabi.write_int(fk_simulation.Simulation.import_dependency_ppm(i))
             i = i + 1
         }
         return 0

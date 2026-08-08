@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m3: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m4: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 4, "server protocol minor");
+    CHECK(response_int(&response, 3) == 5, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,7 +173,7 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "14f738daa72f8eb0a14978d070105ff5e4b0cb3a6330e4d81331508704748815"),
+    CHECK(view_contains(&snapshot, "8201d9d054a408057f1a7dfe18bbe9e04476729dd314d83ff742b678999f187a"),
           "snapshot World Pack hash");
     CHECK(view_contains(&snapshot, "4cca83f2834012cc571e3bfab1dc116db41612852683af225059df2c8f043672"),
           "snapshot world data hash");
@@ -199,7 +199,7 @@ int main(void) {
     CHECK(!response_ok(&response), "future delta base rejected");
     CHECK(response_int(&response, 1) == 5001, "future delta error code");
 
-    /* Specialized POD-like typed buffers reconstruct the M3 world and state. */
+    /* Specialized POD-like typed buffers reconstruct the M4 world and state. */
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 14) == FLUXA_CABI_OK, "world descriptor op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
@@ -265,8 +265,8 @@ int main(void) {
     CHECK(response_ok(&response), "world delta response");
     CHECK(response_int(&response, 2) == 2, "world delta layout version");
     CHECK(response_int(&response, 3) == 1, "world delta base revision");
-    CHECK(response_int(&response, 5) == 6, "M3 delta contains changed cell rows");
-    CHECK(response_int(&response, 6) == 101, "first M3 delta cell");
+    CHECK(response_int(&response, 5) == 6, "M4 delta contains changed cell rows");
+    CHECK(response_int(&response, 6) == 101, "first M4 delta cell");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 20) == FLUXA_CABI_OK, "mobility buffer op");
@@ -309,6 +309,49 @@ int main(void) {
     CHECK(response_int(&response, 5) == 101, "first demography flow cell");
     CHECK(response_int(&response, 6) >= 0, "birth flow non-negative");
 
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 24) == FLUXA_CABI_OK, "settlement buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "settlement buffer response");
+    CHECK(response_int(&response, 2) == 1, "settlement layout version");
+    CHECK(response_int(&response, 4) == 2, "settlement row count");
+    CHECK(response_int(&response, 5) == 1, "first settlement id");
+    CHECK(response_int(&response, 6) == 1, "first settlement generation");
+    CHECK(response_int(&response, 7) == 102, "first settlement anchor");
+    CHECK(response_int(&response, 8) > 0, "first settlement population");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 25) == FLUXA_CABI_OK, "trade route buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "trade route buffer response");
+    CHECK(response_int(&response, 2) == 1, "trade route layout version");
+    CHECK(response_int(&response, 4) == 2, "active physical trade edges");
+    CHECK(response_int(&response, 5) == 102, "trade origin");
+    CHECK(response_int(&response, 6) == 101, "trade transit destination");
+    CHECK(response_int(&response, 7) == response_int(&response, 8) + response_int(&response, 9),
+          "first trade edge conservation");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 26) == FLUXA_CABI_OK, "labor buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "labor buffer response");
+    CHECK(response_int(&response, 2) == 1, "labor layout version");
+    CHECK(response_int(&response, 4) == 6, "labor row count");
+    CHECK(response_int(&response, 10) == 102, "productive labor cell");
+    CHECK(response_int(&response, 11) == response_int(&response, 12)
+          + response_int(&response, 13) + response_int(&response, 14), "labor allocation conservation");
+    CHECK(response_int(&response, 13) > 0, "market labor allocated");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 27) == FLUXA_CABI_OK, "food trade buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "food trade buffer response");
+    CHECK(response_int(&response, 2) == 1, "food trade layout version");
+    CHECK(response_int(&response, 4) == 6, "food trade row count");
+    CHECK(response_int(&response, 12) > 0, "productive market exports");
+    CHECK(response_int(&response, 21) > 0, "highland market imports");
+    CHECK(response_int(&response, 24) > 0, "highland import dependency");
+
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
     int32_t second_draw = 0;
@@ -348,9 +391,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m3 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m4 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m3 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m4 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

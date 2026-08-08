@@ -1,9 +1,11 @@
-// M3 causal state: annual food balance, three demographic cohorts, and sparse
-// food-pressure migration. All deltas are calculated before atomic application.
+// M4 causal state: food and cohort demography extended with labor, explicit
+// settlements, market prices, and conserved sparse-route trade.
 Block Simulation {
     int initialized = 0
     int last_error = 0
     int cohort_count = 3
+    int max_settlements = 16
+    int settlements = 0
 
     int arr children[16] = 0
     int arr adults[16] = 0
@@ -19,6 +21,40 @@ Block Simulation {
     int arr last_deaths[16] = 0
     int arr last_immigration[16] = 0
     int arr last_emigration[16] = 0
+    int arr last_labor_available[16] = 0
+    int arr last_labor_agriculture[16] = 0
+    int arr last_labor_market[16] = 0
+    int arr last_labor_other[16] = 0
+    int arr last_food_imported_kcal_thousands[16] = 0
+    int arr last_food_exported_kcal_thousands[16] = 0
+    int arr last_transport_loss_kcal_thousands[16] = 0
+
+    int arr pretrade_food_kcal_thousands[16] = 0
+    int arr trade_surplus_kcal_thousands[16] = 0
+    int arr trade_deficit_kcal_thousands[16] = 0
+    int arr market_price_milli[16] = 1000
+    int arr next_market_price_milli[16] = 1000
+
+    int arr last_route_shipped_kcal_thousands[48] = 0
+    int arr last_route_delivered_kcal_thousands[48] = 0
+    int arr last_route_loss_kcal_thousands[48] = 0
+    int two_edge_path_count = 0
+    int arr two_edge_path_origin[64] = 0
+    int arr two_edge_path_destination[64] = 0
+    int arr two_edge_path_first[64] = 0
+    int arr two_edge_path_second[64] = 0
+
+    int arr settlement_active[16] = 0
+    int arr settlement_generation[16] = 0
+    int arr settlement_anchor_cell_slot[16] = 0
+    int arr settlement_population_people[16] = 0
+    int arr settlement_area_milli_km2[16] = 0
+    int arr next_settlement_population_people[16] = 0
+    int arr next_settlement_area_milli_km2[16] = 0
+    int arr cell_settlement_slot[16] = -1
+    int arr settlement_candidate_years[16] = 0
+    int arr next_settlement_candidate_years[16] = 0
+    int arr create_settlement[16] = 0
 
     int arr next_children[16] = 0
     int arr next_adults[16] = 0
@@ -38,6 +74,16 @@ Block Simulation {
         last_deaths[i] = 0
         last_immigration[i] = 0
         last_emigration[i] = 0
+        last_labor_available[i] = 0
+        last_labor_agriculture[i] = 0
+        last_labor_market[i] = 0
+        last_labor_other[i] = 0
+        last_food_imported_kcal_thousands[i] = 0
+        last_food_exported_kcal_thousands[i] = 0
+        last_transport_loss_kcal_thousands[i] = 0
+        pretrade_food_kcal_thousands[i] = 0
+        trade_surplus_kcal_thousands[i] = 0
+        trade_deficit_kcal_thousands[i] = 0
         migration_children[i] = 0
         migration_adults[i] = 0
         migration_elders[i] = 0
@@ -46,6 +92,8 @@ Block Simulation {
     fn reset() nil {
         initialized = 0
         last_error = 0
+        settlements = 0
+        two_edge_path_count = 0
         int i = 0
         while i < 16 {
             children[i] = 0
@@ -56,7 +104,35 @@ Block Simulation {
             next_adults[i] = 0
             next_elders[i] = 0
             next_food_stock_kcal_thousands[i] = 0
+            market_price_milli[i] = 1000
+            next_market_price_milli[i] = 1000
+            settlement_active[i] = 0
+            settlement_generation[i] = 0
+            settlement_anchor_cell_slot[i] = 0
+            settlement_population_people[i] = 0
+            settlement_area_milli_km2[i] = 0
+            next_settlement_population_people[i] = 0
+            next_settlement_area_milli_km2[i] = 0
+            cell_settlement_slot[i] = -1
+            settlement_candidate_years[i] = 0
+            next_settlement_candidate_years[i] = 0
+            create_settlement[i] = 0
             reset_metrics(i)
+            i = i + 1
+        }
+        i = 0
+        while i < 48 {
+            last_route_shipped_kcal_thousands[i] = 0
+            last_route_delivered_kcal_thousands[i] = 0
+            last_route_loss_kcal_thousands[i] = 0
+            i = i + 1
+        }
+        i = 0
+        while i < 64 {
+            two_edge_path_origin[i] = 0
+            two_edge_path_destination[i] = 0
+            two_edge_path_first[i] = 0
+            two_edge_path_second[i] = 0
             i = i + 1
         }
     }
@@ -140,7 +216,31 @@ Block Simulation {
         return best
     }
 
-    fn calculate_food(int i) nil {
+    fn has_market(int cell_slot) int {
+        if cell_settlement_slot[cell_slot] >= 0 { return 1 }
+        return 0
+    }
+
+    fn calculate_labor(int i) nil {
+        int available = fk_math.MathContract.multiply_ppm(adults[i],
+            fk_parameters.Parameters.labor_participation_ppm())
+        int agriculture_share = fk_parameters.Parameters.agriculture_labor_share_without_market_ppm()
+        int market_labor = 0
+        if has_market(i) == 1 {
+            agriculture_share = fk_parameters.Parameters.agriculture_labor_share_with_market_ppm()
+            market_labor = fk_math.MathContract.multiply_ppm(available,
+                fk_parameters.Parameters.market_labor_share_ppm())
+        }
+        int agriculture_labor = fk_math.MathContract.multiply_ppm(available, agriculture_share)
+        int other_labor = available - agriculture_labor - market_labor
+        if other_labor < 0 { other_labor = 0 }
+        last_labor_available[i] = available
+        last_labor_agriculture[i] = agriculture_labor
+        last_labor_market[i] = market_labor
+        last_labor_other[i] = other_labor
+    }
+
+    fn calculate_food_supply(int i) nil {
         int existing = food_stock_kcal_thousands[i]
         int retained_ppm = fk_math.MathContract.retained_stock_ppm(fk_parameters.Parameters.spoilage_hazard_year())
         int retained = fk_math.MathContract.multiply_ppm(existing, retained_ppm)
@@ -148,11 +248,186 @@ Block Simulation {
         int production = 0
         if total_at(i) > 0 {
             int potential_kcal_thousands = fk_world.World.cell_bioproductive_capacity(i) / 1000
-            production = fk_math.MathContract.multiply_ppm(potential_kcal_thousands,
+            int managed_potential = fk_math.MathContract.multiply_ppm(potential_kcal_thousands,
                 fk_parameters.Parameters.harvest_fraction_ppm())
+            int workers_for_full_output = managed_potential / fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
+            if managed_potential % fk_parameters.Parameters.full_output_per_worker_kcal_thousands() > 0 {
+                workers_for_full_output = workers_for_full_output + 1
+            }
+            int labor_factor_ppm = 1000000
+            if workers_for_full_output > 0 && last_labor_agriculture[i] < workers_for_full_output {
+                labor_factor_ppm = fk_math.MathContract.ratio_ppm(last_labor_agriculture[i], workers_for_full_output)
+            }
+            production = fk_math.MathContract.multiply_ppm(managed_potential, labor_factor_ppm)
         }
         int required = energy_need_for(children[i], adults[i], elders[i])
         int accessible = retained + production
+        pretrade_food_kcal_thousands[i] = accessible
+        trade_surplus_kcal_thousands[i] = 0
+        trade_deficit_kcal_thousands[i] = 0
+        if accessible > required { trade_surplus_kcal_thousands[i] = accessible - required }
+        if required > accessible { trade_deficit_kcal_thousands[i] = required - accessible }
+        last_production_kcal_thousands[i] = production
+        last_required_kcal_thousands[i] = required
+        last_spoilage_kcal_thousands[i] = spoilage
+    }
+
+    fn rebuild_two_edge_paths() nil {
+        two_edge_path_count = 0
+        int origin_settlement = 0
+        while origin_settlement < settlements {
+            int destination_settlement = 0
+            while destination_settlement < settlements {
+                if origin_settlement != destination_settlement {
+                    int origin = settlement_anchor_cell_slot[origin_settlement]
+                    int destination = settlement_anchor_cell_slot[destination_settlement]
+                    int origin_id = fk_world.World.cell_identifier(origin)
+                    int destination_id = fk_world.World.cell_identifier(destination)
+                    int direct = 0
+                    int edge = 0
+                    while edge < fk_world.World.mobility_edge_count() {
+                        if fk_world.World.mobility_from(edge) == origin_id
+                            && fk_world.World.mobility_to(edge) == destination_id { direct = 1 }
+                        edge = edge + 1
+                    }
+                    int found = 0
+                    int first = 0
+                    while first < fk_world.World.mobility_edge_count() && direct == 0 && found == 0 {
+                        if fk_world.World.mobility_from(first) == origin_id {
+                            int transit_id = fk_world.World.mobility_to(first)
+                            int second = 0
+                            while second < fk_world.World.mobility_edge_count() && found == 0 {
+                                if fk_world.World.mobility_from(second) == transit_id
+                                    && fk_world.World.mobility_to(second) == destination_id {
+                                    if two_edge_path_count < 64 {
+                                        two_edge_path_origin[two_edge_path_count] = origin
+                                        two_edge_path_destination[two_edge_path_count] = destination
+                                        two_edge_path_first[two_edge_path_count] = first
+                                        two_edge_path_second[two_edge_path_count] = second
+                                        two_edge_path_count = two_edge_path_count + 1
+                                    }
+                                    found = 1
+                                }
+                                second = second + 1
+                            }
+                        }
+                        first = first + 1
+                    }
+                }
+                destination_settlement = destination_settlement + 1
+            }
+            origin_settlement = origin_settlement + 1
+        }
+    }
+
+    fn calculate_trade() nil {
+        int e = 0
+        while e < fk_world.World.mobility_edge_count() {
+            last_route_shipped_kcal_thousands[e] = 0
+            last_route_delivered_kcal_thousands[e] = 0
+            last_route_loss_kcal_thousands[e] = 0
+            int origin = fk_world.World.cell_index(fk_world.World.mobility_from(e))
+            int destination = fk_world.World.cell_index(fk_world.World.mobility_to(e))
+            if origin >= 0 && destination >= 0 && has_market(origin) == 1 && has_market(destination) == 1 {
+                int shipment = trade_surplus_kcal_thousands[origin]
+                if shipment > trade_deficit_kcal_thousands[destination] {
+                    shipment = trade_deficit_kcal_thousands[destination]
+                }
+                int route_capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
+                if shipment > route_capacity { shipment = route_capacity }
+                if shipment > 0 {
+                    float loss_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
+                        * math.to_float(fk_world.World.mobility_travel_time(e))
+                    int retained_ppm = fk_math.MathContract.survival_probability_ppm(loss_hazard)
+                    int delivered = fk_math.MathContract.multiply_ppm(shipment, retained_ppm)
+                    int loss = shipment - delivered
+                    trade_surplus_kcal_thousands[origin] = trade_surplus_kcal_thousands[origin] - shipment
+                    trade_deficit_kcal_thousands[destination] = trade_deficit_kcal_thousands[destination] - delivered
+                    if trade_deficit_kcal_thousands[destination] < 0 { trade_deficit_kcal_thousands[destination] = 0 }
+                    last_food_exported_kcal_thousands[origin] = last_food_exported_kcal_thousands[origin] + shipment
+                    last_food_imported_kcal_thousands[destination] = last_food_imported_kcal_thousands[destination] + delivered
+                    last_transport_loss_kcal_thousands[origin] = last_transport_loss_kcal_thousands[origin] + loss
+                    last_route_shipped_kcal_thousands[e] = shipment
+                    last_route_delivered_kcal_thousands[e] = delivered
+                    last_route_loss_kcal_thousands[e] = loss
+                }
+            }
+            e = e + 1
+        }
+
+        // Deterministic two-edge routing lets markets exchange through a
+        // non-market transit cell without turning that cell into a city.
+        int path = 0
+        while path < two_edge_path_count {
+            int origin = two_edge_path_origin[path]
+            int destination = two_edge_path_destination[path]
+            int first_edge = two_edge_path_first[path]
+            int second_edge = two_edge_path_second[path]
+            if trade_surplus_kcal_thousands[origin] > 0
+                && trade_deficit_kcal_thousands[destination] > 0 {
+                        int shipment = trade_surplus_kcal_thousands[origin]
+                        if shipment > trade_deficit_kcal_thousands[destination] {
+                            shipment = trade_deficit_kcal_thousands[destination]
+                        }
+                        int route_capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
+                        if shipment > route_capacity { shipment = route_capacity }
+                        if shipment > 0 {
+                            float first_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
+                                * math.to_float(fk_world.World.mobility_travel_time(first_edge))
+                            int first_retained = fk_math.MathContract.survival_probability_ppm(first_hazard)
+                            int first_delivered = fk_math.MathContract.multiply_ppm(shipment, first_retained)
+                            int first_loss = shipment - first_delivered
+                            float second_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
+                                * math.to_float(fk_world.World.mobility_travel_time(second_edge))
+                            int second_retained = fk_math.MathContract.survival_probability_ppm(second_hazard)
+                            int delivered = fk_math.MathContract.multiply_ppm(first_delivered, second_retained)
+                            int second_loss = first_delivered - delivered
+                            trade_surplus_kcal_thousands[origin] = trade_surplus_kcal_thousands[origin] - shipment
+                            trade_deficit_kcal_thousands[destination] = trade_deficit_kcal_thousands[destination] - delivered
+                            if trade_deficit_kcal_thousands[destination] < 0 { trade_deficit_kcal_thousands[destination] = 0 }
+                            last_food_exported_kcal_thousands[origin] = last_food_exported_kcal_thousands[origin] + shipment
+                            last_food_imported_kcal_thousands[destination] = last_food_imported_kcal_thousands[destination] + delivered
+                            last_transport_loss_kcal_thousands[origin] = last_transport_loss_kcal_thousands[origin]
+                                + first_loss + second_loss
+                            last_route_shipped_kcal_thousands[first_edge] = last_route_shipped_kcal_thousands[first_edge] + shipment
+                            last_route_delivered_kcal_thousands[first_edge] = last_route_delivered_kcal_thousands[first_edge] + first_delivered
+                            last_route_loss_kcal_thousands[first_edge] = last_route_loss_kcal_thousands[first_edge] + first_loss
+                            last_route_shipped_kcal_thousands[second_edge] = last_route_shipped_kcal_thousands[second_edge] + first_delivered
+                            last_route_delivered_kcal_thousands[second_edge] = last_route_delivered_kcal_thousands[second_edge] + delivered
+                            last_route_loss_kcal_thousands[second_edge] = last_route_loss_kcal_thousands[second_edge] + second_loss
+                        }
+            }
+            path = path + 1
+        }
+    }
+
+    fn calculate_market_price(int i) nil {
+        next_market_price_milli[i] = market_price_milli[i]
+        if has_market(i) == 0 { return }
+        int available = pretrade_food_kcal_thousands[i]
+            - last_food_exported_kcal_thousands[i] + last_food_imported_kcal_thousands[i]
+        int denominator = available
+        if denominator < 1 { denominator = 1 }
+        float excess = math.to_float(last_required_kcal_thousands[i] - available)
+            / math.to_float(denominator)
+        if excess < -2.0 { excess = -2.0 }
+        if excess > 2.0 { excess = 2.0 }
+        float adjusted = math.to_float(market_price_milli[i])
+            * math.exp(fk_parameters.Parameters.price_adjustment_kappa() * excess)
+        int price = math.to_int(math.round(adjusted))
+        if price < fk_parameters.Parameters.minimum_food_price_milli() {
+            price = fk_parameters.Parameters.minimum_food_price_milli()
+        }
+        if price > fk_parameters.Parameters.maximum_food_price_milli() {
+            price = fk_parameters.Parameters.maximum_food_price_milli()
+        }
+        next_market_price_milli[i] = price
+    }
+
+    fn calculate_consumption(int i) nil {
+        int required = last_required_kcal_thousands[i]
+        int accessible = pretrade_food_kcal_thousands[i]
+            - last_food_exported_kcal_thousands[i] + last_food_imported_kcal_thousands[i]
         int consumed = 0
         int remaining_stock = 0
         if accessible >= required {
@@ -169,11 +444,48 @@ Block Simulation {
             if far > 2000000 { far = 2000000 }
         }
         next_food_stock_kcal_thousands[i] = remaining_stock
-        last_production_kcal_thousands[i] = production
-        last_required_kcal_thousands[i] = required
         last_consumed_kcal_thousands[i] = consumed
-        last_spoilage_kcal_thousands[i] = spoilage
         last_far_ppm[i] = far
+    }
+
+    fn calculate_settlement(int i) nil {
+        create_settlement[i] = 0
+        int connected = 0
+        int cell_id = fk_world.World.cell_identifier(i)
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            if fk_world.World.mobility_from(edge) == cell_id { connected = 1 }
+            if fk_world.World.mobility_to(edge) == cell_id { connected = 1 }
+            edge = edge + 1
+        }
+        int population = next_children[i] + migration_children[i]
+            + next_adults[i] + migration_adults[i]
+            + next_elders[i] + migration_elders[i]
+        int qualifies = 0
+        if population >= fk_parameters.Parameters.settlement_minimum_population() { qualifies = 1 }
+        if last_production_kcal_thousands[i] <= 0 { qualifies = 0 }
+        if connected == 0 { qualifies = 0 }
+        if qualifies == 1 { next_settlement_candidate_years[i] = settlement_candidate_years[i] + 1 }
+        if qualifies == 0 { next_settlement_candidate_years[i] = 0 }
+
+        int slot = cell_settlement_slot[i]
+        if slot < 0 && next_settlement_candidate_years[i] >= fk_parameters.Parameters.settlement_persistence_years()
+            && settlements < max_settlements {
+            create_settlement[i] = 1
+        }
+        if slot >= 0 {
+            int concentrated = settlement_population_people[slot]
+            if concentrated > population { concentrated = population }
+            if last_far_ppm[i] >= 1000000 && concentrated < population {
+                int dispersed = population - concentrated
+                int growth = fk_math.MathContract.multiply_ppm(dispersed,
+                    fk_parameters.Parameters.settlement_concentration_rate_ppm())
+                if growth < 1 && dispersed > 0 { growth = 1 }
+                concentrated = concentrated + growth
+            }
+            next_settlement_population_people[slot] = concentrated
+            next_settlement_area_milli_km2[slot] = area_for_population(concentrated)
+        }
     }
 
     fn calculate_demography(int i, int seed, int tick) nil {
@@ -209,6 +521,7 @@ Block Simulation {
         next_elders[i] = surviving_elders + age_to_elder
         last_births[i] = births
         last_deaths[i] = child_deaths + adult_deaths + elder_deaths
+
     }
 
     fn calculate_migration(int origin) nil {
@@ -242,18 +555,65 @@ Block Simulation {
         last_immigration[destination] = last_immigration[destination] + migrants
     }
 
+    fn area_for_population(int population) int {
+        int density = fk_parameters.Parameters.settlement_density_people_per_km2()
+        if population <= 0 || density <= 0 { return 0 }
+        int area = (population * 1000) / density
+        if area < 1 { area = 1 }
+        return area
+    }
+
+    fn apply_settlement(int i) nil {
+        settlement_candidate_years[i] = next_settlement_candidate_years[i]
+        int slot = cell_settlement_slot[i]
+        if slot >= 0 {
+            settlement_population_people[slot] = next_settlement_population_people[slot]
+            settlement_area_milli_km2[slot] = next_settlement_area_milli_km2[slot]
+        }
+        if slot < 0 && create_settlement[i] == 1 {
+            slot = settlements
+            settlements = settlements + 1
+            settlement_active[slot] = 1
+            settlement_generation[slot] = settlement_generation[slot] + 1
+            settlement_anchor_cell_slot[slot] = i
+            int population = children[i] + adults[i] + elders[i]
+            int initial = fk_math.MathContract.multiply_ppm(population,
+                fk_parameters.Parameters.settlement_initial_concentration_ppm())
+            if initial < 1 && population > 0 { initial = 1 }
+            settlement_population_people[slot] = initial
+            settlement_area_milli_km2[slot] = area_for_population(initial)
+            cell_settlement_slot[i] = slot
+            market_price_milli[i] = 1000
+            next_market_price_milli[i] = 1000
+            rebuild_two_edge_paths()
+        }
+    }
+
     fn step(int seed, int tick) int {
         if initialized == 0 { last_error = 7002 return 0 }
         int i = 0
         while i < fk_world.World.cell_count() {
             reset_metrics(i)
-            calculate_food(i)
+            calculate_labor(i)
+            calculate_food_supply(i)
+            i = i + 1
+        }
+        calculate_trade()
+        i = 0
+        while i < fk_world.World.cell_count() {
+            calculate_market_price(i)
+            calculate_consumption(i)
             calculate_demography(i, seed, tick)
             i = i + 1
         }
         i = 0
         while i < fk_world.World.cell_count() {
             calculate_migration(i)
+            i = i + 1
+        }
+        i = 0
+        while i < fk_world.World.cell_count() {
+            calculate_settlement(i)
             i = i + 1
         }
         i = 0
@@ -273,6 +633,8 @@ Block Simulation {
             adults[i] = next_adults[i] + migration_adults[i]
             elders[i] = next_elders[i] + migration_elders[i]
             food_stock_kcal_thousands[i] = next_food_stock_kcal_thousands[i]
+            market_price_milli[i] = next_market_price_milli[i]
+            apply_settlement(i)
             i = i + 1
         }
         last_error = 0
@@ -301,6 +663,44 @@ Block Simulation {
     fn death_count(int i) int { return last_deaths[i] }
     fn immigration_count(int i) int { return last_immigration[i] }
     fn emigration_count(int i) int { return last_emigration[i] }
+    fn labor_available(int i) int { return last_labor_available[i] }
+    fn labor_agriculture(int i) int { return last_labor_agriculture[i] }
+    fn labor_market(int i) int { return last_labor_market[i] }
+    fn labor_other(int i) int { return last_labor_other[i] }
+    fn food_imported(int i) int { return last_food_imported_kcal_thousands[i] }
+    fn food_exported(int i) int { return last_food_exported_kcal_thousands[i] }
+    fn transport_loss(int i) int { return last_transport_loss_kcal_thousands[i] }
+    fn food_price(int i) int { return market_price_milli[i] }
+    fn import_dependency_ppm(int i) int {
+        if last_consumed_kcal_thousands[i] <= 0 { return 0 }
+        int ratio = fk_math.MathContract.ratio_ppm(last_food_imported_kcal_thousands[i],
+            last_consumed_kcal_thousands[i])
+        if ratio > 1000000 { return 1000000 }
+        return ratio
+    }
+    fn active_settlement_count() int { return settlements }
+    fn settlement_identifier(int slot) int { return slot + 1 }
+    fn settlement_handle_generation(int slot) int { return settlement_generation[slot] }
+    fn settlement_anchor_cell(int slot) int {
+        return fk_world.World.cell_identifier(settlement_anchor_cell_slot[slot])
+    }
+    fn settlement_population(int slot) int { return settlement_population_people[slot] }
+    fn settlement_area(int slot) int { return settlement_area_milli_km2[slot] }
+    fn settlement_food_price(int slot) int {
+        return market_price_milli[settlement_anchor_cell_slot[slot]]
+    }
+    fn active_trade_route_count() int {
+        int count = 0
+        int e = 0
+        while e < fk_world.World.mobility_edge_count() {
+            if last_route_shipped_kcal_thousands[e] > 0 { count = count + 1 }
+            e = e + 1
+        }
+        return count
+    }
+    fn route_shipped(int e) int { return last_route_shipped_kcal_thousands[e] }
+    fn route_delivered(int e) int { return last_route_delivered_kcal_thousands[e] }
+    fn route_loss(int e) int { return last_route_loss_kcal_thousands[e] }
     fn causal_checksum() int {
         int state = 29
         int i = 0
@@ -318,6 +718,29 @@ Block Simulation {
             state = hash_value(state, last_deaths[i])
             state = hash_value(state, last_immigration[i])
             state = hash_value(state, last_emigration[i])
+            state = hash_value(state, last_labor_available[i])
+            state = hash_value(state, last_labor_agriculture[i])
+            state = hash_value(state, last_labor_market[i])
+            state = hash_value(state, last_food_imported_kcal_thousands[i])
+            state = hash_value(state, last_food_exported_kcal_thousands[i])
+            state = hash_value(state, market_price_milli[i])
+            state = hash_value(state, settlement_candidate_years[i])
+            i = i + 1
+        }
+        i = 0
+        while i < settlements {
+            state = hash_value(state, settlement_active[i])
+            state = hash_value(state, settlement_generation[i])
+            state = hash_value(state, settlement_anchor_cell_slot[i])
+            state = hash_value(state, settlement_population_people[i])
+            state = hash_value(state, settlement_area_milli_km2[i])
+            i = i + 1
+        }
+        i = 0
+        while i < fk_world.World.mobility_edge_count() {
+            state = hash_value(state, last_route_shipped_kcal_thousands[i])
+            state = hash_value(state, last_route_delivered_kcal_thousands[i])
+            state = hash_value(state, last_route_loss_kcal_thousands[i])
             i = i + 1
         }
         return state

@@ -13,6 +13,29 @@ implementation milestones.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
+## 0.4.0 - 2026-08-08
+
+### Added
+
+- Persistent, multi-criterion settlement emergence with explicit population,
+  continuous area, stable pool identifiers, and generational handles.
+- Conserved labor availability and allocation across agriculture, markets, and
+  other activity, with agricultural output constrained by workers.
+- Settlement-anchored food markets with bounded tâtonnement prices and explicit
+  import dependency.
+- Conserved food trade over sparse physical edges, including deterministic
+  two-edge transit, route capacity, and exponential transport loss.
+- Settlement, active trade-route, labor, and food-trade C ABI buffers plus M4
+  conservation and persistence tests.
+
+### Changed
+
+- Advanced the engine to `0.4.0`, protocol to `0.5.0`, World Pack to `4.0.0`,
+  and formula/profile/parameter identities to their M4 versions.
+- Raised the resolver scope reserve to 384 and AST string reserve to 128 KiB
+  for the expanded dispatcher; both allocations are compile-time/transient.
+- Full snapshots now report emergent settlement and active trade-route counts.
+
 ## 0.3.0 - 2026-08-08
 
 ### Added

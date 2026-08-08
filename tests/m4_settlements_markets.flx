@@ -1,0 +1,112 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_parameters.Parameters.kcal_urban_ppm() == 1000000, "urban KCAL identity")
+expect(fk_parameters.Parameters.kcal_production_ppm() == 1000000, "production KCAL identity")
+expect(fk_parameters.Parameters.kcal_trade_ppm() == 1000000, "trade KCAL identity")
+expect(fk_parameters.Parameters.kcal_transport_ppm() == 1000000, "transport KCAL identity")
+expect(fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
+    == fk_parameters.Parameters.full_output_per_worker_kcal_thousands_base(), "production K identity")
+expect(fk_parameters.Parameters.route_capacity_kcal_thousands()
+    == fk_parameters.Parameters.route_capacity_kcal_thousands_base(), "transport K identity")
+
+expect(fk_protocol.Protocol.create_session(515151) > 0, "create M4 session")
+expect(fk_session.Session.start() == 1, "start M4 session")
+expect(fk_session.Session.advance(1) == 1, "advance first settlement year")
+expect(fk_simulation.Simulation.active_settlement_count() == 0, "settlement requires persistence")
+expect(fk_session.Session.advance(1) == 1, "advance second settlement year")
+expect(fk_simulation.Simulation.active_settlement_count() == 2, "two causal settlements emerge")
+
+int arr previous_stock[16] = 0
+int i = 0
+while i < fk_world.World.cell_count() {
+    previous_stock[i] = fk_simulation.Simulation.stock(i)
+    i = i + 1
+}
+
+expect(fk_session.Session.advance(1) == 1, "advance first market year")
+expect(fk_simulation.Simulation.active_trade_route_count() == 2, "two-edge sparse trade route active")
+
+int stock_before = 0
+int stock_after = 0
+int production = 0
+int consumed = 0
+int spoilage = 0
+int imported = 0
+int exported = 0
+int transport_loss = 0
+i = 0
+while i < fk_world.World.cell_count() {
+    stock_before = stock_before + previous_stock[i]
+    stock_after = stock_after + fk_simulation.Simulation.stock(i)
+    production = production + fk_simulation.Simulation.produced(i)
+    consumed = consumed + fk_simulation.Simulation.eaten(i)
+    spoilage = spoilage + fk_simulation.Simulation.spoiled(i)
+    imported = imported + fk_simulation.Simulation.food_imported(i)
+    exported = exported + fk_simulation.Simulation.food_exported(i)
+    transport_loss = transport_loss + fk_simulation.Simulation.transport_loss(i)
+    int allocated = fk_simulation.Simulation.labor_agriculture(i)
+        + fk_simulation.Simulation.labor_market(i) + fk_simulation.Simulation.labor_other(i)
+    expect(allocated == fk_simulation.Simulation.labor_available(i), "labor allocation identity")
+    expect(fk_simulation.Simulation.labor_available(i) <= fk_simulation.Simulation.adult_population(i), "labor bounded by adults")
+    expect(fk_simulation.Simulation.import_dependency_ppm(i) >= 0
+        && fk_simulation.Simulation.import_dependency_ppm(i) <= 1000000, "import dependency bounded")
+    expect(fk_simulation.Simulation.food_price(i) >= fk_parameters.Parameters.minimum_food_price_milli()
+        && fk_simulation.Simulation.food_price(i) <= fk_parameters.Parameters.maximum_food_price_milli(), "market price bounded")
+    i = i + 1
+}
+expect(exported == imported + transport_loss, "trade conserves food including losses")
+expect(stock_after == stock_before + production - consumed - spoilage - transport_loss,
+    "global food conservation with transport")
+expect(fk_simulation.Simulation.food_imported(3) > 0, "highland market imports food")
+expect(fk_simulation.Simulation.food_exported(1) > 0, "productive market exports food")
+expect(fk_simulation.Simulation.import_dependency_ppm(3) > 0, "import dependency becomes causal")
+
+int route_count = 0
+int edge = 0
+while edge < fk_world.World.mobility_edge_count() {
+    int shipped = fk_simulation.Simulation.route_shipped(edge)
+    int delivered = fk_simulation.Simulation.route_delivered(edge)
+    int lost = fk_simulation.Simulation.route_loss(edge)
+    expect(shipped == delivered + lost, "per-edge transport conservation")
+    if shipped > 0 { route_count = route_count + 1 }
+    edge = edge + 1
+}
+expect(route_count == fk_simulation.Simulation.active_trade_route_count(), "active route count identity")
+
+int settlement = 0
+while settlement < fk_simulation.Simulation.active_settlement_count() {
+    expect(fk_simulation.Simulation.settlement_identifier(settlement) == settlement + 1, "stable settlement identifier")
+    expect(fk_simulation.Simulation.settlement_handle_generation(settlement) == 1, "generational settlement handle")
+    expect(fk_simulation.Simulation.settlement_population(settlement) > 0, "settlement has explicit population")
+    expect(fk_simulation.Simulation.settlement_area(settlement) > 0, "settlement has continuous area")
+    expect(fk_simulation.Simulation.settlement_food_price(settlement) > 0, "settlement anchors a market price")
+    settlement = settlement + 1
+}
+
+print(fk_simulation.Simulation.causal_checksum())
+print("PASS m4_settlements_markets")

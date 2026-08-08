@@ -98,7 +98,7 @@ int main(void) {
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 6);
-    request_int(&request, 1);
+    request_int(&request, 3);
     if (!exchange(runtime, &request, &response)) goto done;
 
     fluxa_cabi_message_reset(&request);
@@ -116,7 +116,7 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 19);
     request_int(&request, 1);
-    if (!run_case(runtime, &request, "WORLD_DELTA_M3")) goto done;
+    if (!run_case(runtime, &request, "WORLD_DELTA_M4")) goto done;
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 21);
@@ -129,6 +129,22 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 23);
     if (!run_case(runtime, &request, "DEMOGRAPHY_FLOW")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 24);
+    if (!run_case(runtime, &request, "SETTLEMENT_BUFFER")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 25);
+    if (!run_case(runtime, &request, "TRADE_ROUTE_BUFFER")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 26);
+    if (!run_case(runtime, &request, "LABOR_BUFFER")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 27);
+    if (!run_case(runtime, &request, "FOOD_TRADE_BUFFER")) goto done;
 
     puts("PASS cabi_bench");
     exit_code = 0;
