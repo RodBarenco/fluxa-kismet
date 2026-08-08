@@ -1,0 +1,235 @@
+// M7 pre-political settlement relations. These signals describe conditions for
+// agglutination; they never create a polity or name a cultural institution.
+Block Relations {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    int arr settlement_a[64] = 0
+    int arr settlement_b[64] = 0
+    int arr accessibility_ppm[64] = 0
+    int arr trade_interdependence_ppm[64] = 0
+    int arr migration_contact_ppm[64] = 0
+    int arr food_security_similarity_ppm[64] = 0
+    int arr price_convergence_ppm[64] = 0
+    int arr knowledge_overlap_ppm[64] = 0
+    int arr coordination_overlap_ppm[64] = 0
+    int arr trust_memory_ppm[64] = 0
+    int arr tension_ppm[64] = 0
+    int arr agglutination_ppm[64] = 0
+
+    fn clear_rows() nil {
+        int i = 0
+        while i < 64 {
+            settlement_a[i] = 0  settlement_b[i] = 0
+            accessibility_ppm[i] = 0  trade_interdependence_ppm[i] = 0
+            migration_contact_ppm[i] = 0  food_security_similarity_ppm[i] = 0
+            price_convergence_ppm[i] = 0  knowledge_overlap_ppm[i] = 0
+            coordination_overlap_ppm[i] = 0  trust_memory_ppm[i] = 0
+            tension_ppm[i] = 0  agglutination_ppm[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        initialized = 0  last_error = 0  rows = 0  last_tick = 0
+        clear_rows()
+        if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
+        initialized = 1
+        return 1
+    }
+
+    fn direct_accessibility(int cell_a, int cell_b) int {
+        int id_a = fk_world.World.cell_identifier(cell_a)
+        int id_b = fk_world.World.cell_identifier(cell_b)
+        int best_cost = 2147483647
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            int from_id = fk_world.World.mobility_from(edge)
+            int to_id = fk_world.World.mobility_to(edge)
+            if from_id == id_a && to_id == id_b {
+                int cost = fk_world.World.mobility_cost(edge)
+                if cost < best_cost { best_cost = cost }
+            }
+            edge = edge + 1
+        }
+        if best_cost == 2147483647 {
+            int first = 0
+            while first < fk_world.World.mobility_edge_count() {
+                if fk_world.World.mobility_from(first) == id_a {
+                    int transit = fk_world.World.mobility_to(first)
+                    int second = 0
+                    while second < fk_world.World.mobility_edge_count() {
+                        if fk_world.World.mobility_from(second) == transit
+                            && fk_world.World.mobility_to(second) == id_b {
+                            int path_cost = fk_world.World.mobility_cost(first)
+                                + fk_world.World.mobility_cost(second)
+                            if path_cost < best_cost { best_cost = path_cost }
+                        }
+                        second = second + 1
+                    }
+                }
+                first = first + 1
+            }
+        }
+        if best_cost == 2147483647 { return 0 }
+        return fk_math.MathContract.ratio_ppm(1000, 1000 + best_cost)
+    }
+
+    fn pair_trade(int cell_a, int cell_b) int {
+        int id_a = fk_world.World.cell_identifier(cell_a)
+        int id_b = fk_world.World.cell_identifier(cell_b)
+        int delivered = 0
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            int from_id = fk_world.World.mobility_from(edge)
+            int to_id = fk_world.World.mobility_to(edge)
+            if from_id == id_a && to_id == id_b { delivered = delivered + fk_simulation.Simulation.route_delivered(edge) }
+            if from_id == id_b && to_id == id_a { delivered = delivered + fk_simulation.Simulation.route_delivered(edge) }
+            edge = edge + 1
+        }
+        int need = fk_simulation.Simulation.required(cell_a) + fk_simulation.Simulation.required(cell_b)
+        int ratio = fk_math.MathContract.ratio_ppm(delivered, need)
+        if ratio > 1000000 { return 1000000 }
+        return ratio
+    }
+
+    fn pair_migration(int cell_a, int cell_b) int {
+        int movement = fk_simulation.Simulation.immigration_count(cell_a)
+            + fk_simulation.Simulation.emigration_count(cell_a)
+            + fk_simulation.Simulation.immigration_count(cell_b)
+            + fk_simulation.Simulation.emigration_count(cell_b)
+        int population = fk_simulation.Simulation.total_population(cell_a)
+            + fk_simulation.Simulation.total_population(cell_b)
+        int ratio = fk_math.MathContract.ratio_ppm(movement, population)
+        if ratio > 1000000 { return 1000000 }
+        return ratio
+    }
+
+    fn similarity(int first, int second, int ceiling) int {
+        int a = first  int b = second
+        if a > ceiling { a = ceiling }
+        if b > ceiling { b = ceiling }
+        int difference = a - b
+        if difference < 0 { difference = 0 - difference }
+        int result = 1000000 - fk_math.MathContract.ratio_ppm(difference, ceiling)
+        if result < 0 { return 0 }
+        return result
+    }
+
+    fn pair_knowledge_overlap(int a, int b) int {
+        int definitions = fk_world.World.knowledge_definition_count()
+        if definitions <= 0 { return 0 }
+        int shared = 0
+        int definition = 0
+        while definition < definitions {
+            int row_a = a * definitions + definition
+            int row_b = b * definitions + definition
+            int adoption_a = fk_knowledge.Knowledge.knowledge_state_adoption(row_a)
+            int adoption_b = fk_knowledge.Knowledge.knowledge_state_adoption(row_b)
+            if adoption_a < adoption_b { shared = shared + adoption_a }
+            if adoption_b <= adoption_a { shared = shared + adoption_b }
+            definition = definition + 1
+        }
+        return shared / definitions
+    }
+
+    fn pair_coordination_overlap(int a, int b) int {
+        int first = fk_capabilities.Capabilities.application_value(a, 1)
+        int second = fk_capabilities.Capabilities.application_value(b, 1)
+        if first < second { return first }
+        return second
+    }
+
+    fn update_row(int row, int a, int b) nil {
+        int cell_a = fk_simulation.Simulation.settlement_anchor_slot(a)
+        int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
+        settlement_a[row] = a  settlement_b[row] = b
+        accessibility_ppm[row] = direct_accessibility(cell_a, cell_b)
+        trade_interdependence_ppm[row] = pair_trade(cell_a, cell_b)
+        migration_contact_ppm[row] = pair_migration(cell_a, cell_b)
+        int far_a = fk_simulation.Simulation.food_adequacy_ppm(cell_a)
+        int far_b = fk_simulation.Simulation.food_adequacy_ppm(cell_b)
+        food_security_similarity_ppm[row] = similarity(far_a, far_b, 2000000)
+        int price_a = fk_simulation.Simulation.food_price(cell_a)
+        int price_b = fk_simulation.Simulation.food_price(cell_b)
+        price_convergence_ppm[row] = similarity(price_a, price_b, 4000)
+        knowledge_overlap_ppm[row] = pair_knowledge_overlap(a, b)
+        coordination_overlap_ppm[row] = pair_coordination_overlap(a, b)
+    }
+
+    fn update_memory(int row) nil {
+        int contact = trade_interdependence_ppm[row] + migration_contact_ppm[row]
+        if contact > 1000000 { contact = 1000000 }
+        int retained = fk_math.MathContract.multiply_ppm(trust_memory_ppm[row], 900000)
+        int learned = fk_math.MathContract.multiply_ppm(contact, 100000)
+        trust_memory_ppm[row] = retained + learned
+        int distance_tension = 1000000 - accessibility_ppm[row]
+        int price_tension = 1000000 - price_convergence_ppm[row]
+        tension_ppm[row] = (distance_tension + price_tension) / 2
+    }
+
+    fn update_agglutination(int row) nil {
+        int positive = accessibility_ppm[row] + trade_interdependence_ppm[row]
+            + migration_contact_ppm[row] + food_security_similarity_ppm[row]
+            + price_convergence_ppm[row] + knowledge_overlap_ppm[row]
+            + coordination_overlap_ppm[row] + trust_memory_ppm[row]
+        positive = positive / 8
+        agglutination_ppm[row] = fk_math.MathContract.multiply_ppm(positive,
+            1000000 - tension_ppm[row])
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 10001 return 0 }
+        rows = 0
+        int count = fk_simulation.Simulation.active_settlement_count()
+        int a = 0
+        while a < count {
+            int b = a + 1
+            while b < count {
+                if rows >= 64 { last_error = 10002 return 0 }
+                update_row(rows, a, b)
+                update_memory(rows)
+                update_agglutination(rows)
+                rows = rows + 1
+                b = b + 1
+            }
+            a = a + 1
+        }
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn relation_count() int { return rows }
+    fn relation_field(int row, int field) int {
+        if field == 0 { return settlement_a[row] }
+        if field == 1 { return settlement_b[row] }
+        if field == 2 { return accessibility_ppm[row] }
+        if field == 3 { return trade_interdependence_ppm[row] }
+        if field == 4 { return migration_contact_ppm[row] }
+        if field == 5 { return food_security_similarity_ppm[row] }
+        if field == 6 { return price_convergence_ppm[row] }
+        if field == 7 { return knowledge_overlap_ppm[row] }
+        if field == 8 { return coordination_overlap_ppm[row] }
+        if field == 9 { return trust_memory_ppm[row] }
+        if field == 10 { return tension_ppm[row] }
+        if field == 11 { return agglutination_ppm[row] }
+        return 0
+    }
+    fn causal_checksum() int {
+        int state = rows + last_tick
+        int row = 0
+        while row < rows {
+            int field = 0
+            while field <= 11 {
+                int value = relation_field(row, field) % 65521
+                if value < 0 { value = value + 65521 }
+                state = (state * 75 + value + 74) % 65521
+                field = field + 1
+            }
+            row = row + 1
+        }
+        return state
+    }
+}

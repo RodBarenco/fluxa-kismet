@@ -8,6 +8,18 @@ implementation milestones.
 
 ## Unreleased
 
+### Added
+
+- M7 pre-political settlement-relation state with separate geographic,
+  material, migratory, nutritional, market, knowledge, coordination, trust,
+  tension, and agglutination signals.
+- Canonical unordered relation pairs, two-edge accessibility, persistent trust
+  memory, bounded state, causal checksum, snapshot observability, and a test
+  proving that agglutination conditions do not automatically create a polity.
+- ADR 0012 reserving explicit future channels for cultural/symbolic affinity,
+  ritual ties, common threats, conflict memory, coercion, and extraction rather
+  than treating absent domains as hidden constants.
+
 ### Fixed
 
 - Replaced the 150-year population-only capability check with a 5,650-year

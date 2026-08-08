@@ -47,6 +47,8 @@ Block Snapshot {
         out = json.set(out, "knowledge_checksum", json.from_int(fk_knowledge.Knowledge.causal_checksum()))
         out = json.set(out, "capability_state_count", json.from_int(fk_capabilities.Capabilities.capability_state_count()))
         out = json.set(out, "capability_checksum", json.from_int(fk_capabilities.Capabilities.causal_checksum()))
+        out = json.set(out, "settlement_relation_count", json.from_int(fk_relations.Relations.relation_count()))
+        out = json.set(out, "relation_checksum", json.from_int(fk_relations.Relations.causal_checksum()))
         out = json.set(out, "polity_count", json.from_int(fk_world.World.polity_count()))
         return out
     }

@@ -17,6 +17,7 @@ supersedes an old one instead of silently rewriting it.
 | [0009](0009-m5-knowledge-and-local-institutions.md) | M5 knowledge state and local administrative institutions | Accepted |
 | [0010](0010-m6-contextual-capabilities-and-centralization-boundary.md) | M6 contextual capabilities and centralization boundary | Accepted |
 | [0011](0011-m6-causal-capability-applications.md) | M6 causal capability applications and multidomain boundary | Accepted |
+| [0012](0012-m7-pre-political-relational-state.md) | M7 pre-political multidomain relational state | Accepted |
 
 ## Template
 

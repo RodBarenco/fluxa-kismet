@@ -1,0 +1,66 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/synthetic-minimal")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(717171)
+if created <= 0 { int create_failure = 1 / 0 }
+int started = fk_session.Session.start()
+if started != 1 { int start_failure = 1 / 0 }
+int advanced = fk_session.Session.advance(30)
+if advanced != 1 { int advance_failure = 1 / 0 }
+
+int settlements = fk_simulation.Simulation.active_settlement_count()
+int expected_relations = (settlements * (settlements - 1)) / 2
+int relations = fk_relations.Relations.relation_count()
+if settlements < 2 { int settlement_failure = 1 / 0 }
+if relations != expected_relations { int relation_count_failure = 1 / 0 }
+if fk_world.World.polity_count() != 0 { int premature_polity_failure = 1 / 0 }
+
+int row = 0
+while row < relations {
+    int field = 2
+    while field <= 11 {
+        int value = fk_relations.Relations.relation_field(row, field)
+        if value < 0 || value > 1000000 { int bounds_failure = 1 / 0 }
+        field = field + 1
+    }
+    int first = fk_relations.Relations.relation_field(row, 0)
+    int second = fk_relations.Relations.relation_field(row, 1)
+    if first >= second { int canonical_pair_failure = 1 / 0 }
+    row = row + 1
+}
+
+int accessibility = fk_relations.Relations.relation_field(0, 2)
+int knowledge_overlap = fk_relations.Relations.relation_field(0, 7)
+int agglutination = fk_relations.Relations.relation_field(0, 11)
+print(settlements)
+print(relations)
+print(accessibility)
+print(knowledge_overlap)
+print(agglutination)
+if accessibility <= 0 { int accessibility_failure = 1 / 0 }
+if agglutination <= 0 { int agglutination_failure = 1 / 0 }
+if fk_relations.Relations.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+print("PASS m7_relational_foundation")

@@ -20,6 +20,7 @@ import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge
 import static fk_capabilities
+import static fk_relations
 import static fk_commands
 import static fk_events
 import static fk_session
