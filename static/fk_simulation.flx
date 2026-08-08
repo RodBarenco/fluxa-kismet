@@ -1,0 +1,325 @@
+// M3 causal state: annual food balance, three demographic cohorts, and sparse
+// food-pressure migration. All deltas are calculated before atomic application.
+Block Simulation {
+    int initialized = 0
+    int last_error = 0
+    int cohort_count = 3
+
+    int arr children[16] = 0
+    int arr adults[16] = 0
+    int arr elders[16] = 0
+    int arr food_stock_kcal_thousands[16] = 0
+
+    int arr last_production_kcal_thousands[16] = 0
+    int arr last_required_kcal_thousands[16] = 0
+    int arr last_consumed_kcal_thousands[16] = 0
+    int arr last_spoilage_kcal_thousands[16] = 0
+    int arr last_far_ppm[16] = 0
+    int arr last_births[16] = 0
+    int arr last_deaths[16] = 0
+    int arr last_immigration[16] = 0
+    int arr last_emigration[16] = 0
+
+    int arr next_children[16] = 0
+    int arr next_adults[16] = 0
+    int arr next_elders[16] = 0
+    int arr next_food_stock_kcal_thousands[16] = 0
+    int arr migration_children[16] = 0
+    int arr migration_adults[16] = 0
+    int arr migration_elders[16] = 0
+
+    fn reset_metrics(int i) nil {
+        last_production_kcal_thousands[i] = 0
+        last_required_kcal_thousands[i] = 0
+        last_consumed_kcal_thousands[i] = 0
+        last_spoilage_kcal_thousands[i] = 0
+        last_far_ppm[i] = 1000000
+        last_births[i] = 0
+        last_deaths[i] = 0
+        last_immigration[i] = 0
+        last_emigration[i] = 0
+        migration_children[i] = 0
+        migration_adults[i] = 0
+        migration_elders[i] = 0
+    }
+
+    fn reset() nil {
+        initialized = 0
+        last_error = 0
+        int i = 0
+        while i < 16 {
+            children[i] = 0
+            adults[i] = 0
+            elders[i] = 0
+            food_stock_kcal_thousands[i] = 0
+            next_children[i] = 0
+            next_adults[i] = 0
+            next_elders[i] = 0
+            next_food_stock_kcal_thousands[i] = 0
+            reset_metrics(i)
+            i = i + 1
+        }
+    }
+
+    fn total_at(int i) int { return children[i] + adults[i] + elders[i] }
+
+    fn normalize_hash(int value) int {
+        int n = value % 65521
+        if n < 0 { n = n + 65521 }
+        return n
+    }
+
+    fn hash_value(int state, int value) int {
+        return (state * 75 + normalize_hash(value) + 74) % 65521
+    }
+
+    fn energy_need_for(int child_count, int adult_count, int elder_count) int {
+        int child_year = (fk_parameters.Parameters.child_daily_kcal() * 365) / 1000
+        int adult_year = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
+        int elder_year = (fk_parameters.Parameters.elder_daily_kcal() * 365) / 1000
+        return child_count * child_year + adult_count * adult_year + elder_count * elder_year
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
+        int p = 0
+        while p < fk_world.World.population_count() {
+            int slot = fk_world.World.cell_index(fk_world.World.population_cell(p))
+            if slot < 0 { last_error = 7001 return 0 }
+            int people = fk_world.World.population_size(p)
+            int child_count = fk_math.MathContract.multiply_ppm(people, fk_parameters.Parameters.initial_child_fraction_ppm())
+            int adult_count = fk_math.MathContract.multiply_ppm(people, fk_parameters.Parameters.initial_adult_fraction_ppm())
+            int elder_count = people - child_count - adult_count
+            children[slot] = children[slot] + child_count
+            adults[slot] = adults[slot] + adult_count
+            elders[slot] = elders[slot] + elder_count
+            p = p + 1
+        }
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            int annual_need = energy_need_for(children[i], adults[i], elders[i])
+            food_stock_kcal_thousands[i] = (annual_need / 365) * fk_parameters.Parameters.initial_stock_days()
+            reset_metrics(i)
+            i = i + 1
+        }
+        initialized = 1
+        last_error = 0
+        return 1
+    }
+
+    fn rounded_count(int people, int probability_ppm, int seed, int system_id, int entity_id, int tick, int counter) int {
+        if people <= 0 || probability_ppm <= 0 { return 0 }
+        float expected = (math.to_float(people) * math.to_float(probability_ppm)) / 1000000.0
+        int result = math.to_int(math.floor(expected))
+        float fraction = expected - math.to_float(result)
+        int threshold = math.to_int(math.floor(fraction * 65521.0))
+        int draw = fk_rng.Rng.draw(seed, system_id, entity_id, tick, counter)
+        if draw < threshold { result = result + 1 }
+        if result > people { return people }
+        return result
+    }
+
+    fn best_destination(int origin) int {
+        int best = -1
+        int best_score = -2147483647
+        int e = 0
+        while e < fk_world.World.mobility_edge_count() {
+            if fk_world.World.cell_index(fk_world.World.mobility_from(e)) == origin {
+                int destination = fk_world.World.cell_index(fk_world.World.mobility_to(e))
+                int denominator = total_at(destination) + 1000
+                int score = fk_world.World.cell_bioproductive_capacity(destination) / denominator
+                score = score - fk_world.World.mobility_cost(e)
+                if score > best_score {
+                    best_score = score
+                    best = destination
+                }
+            }
+            e = e + 1
+        }
+        return best
+    }
+
+    fn calculate_food(int i) nil {
+        int existing = food_stock_kcal_thousands[i]
+        int retained_ppm = fk_math.MathContract.retained_stock_ppm(fk_parameters.Parameters.spoilage_hazard_year())
+        int retained = fk_math.MathContract.multiply_ppm(existing, retained_ppm)
+        int spoilage = existing - retained
+        int production = 0
+        if total_at(i) > 0 {
+            int potential_kcal_thousands = fk_world.World.cell_bioproductive_capacity(i) / 1000
+            production = fk_math.MathContract.multiply_ppm(potential_kcal_thousands,
+                fk_parameters.Parameters.harvest_fraction_ppm())
+        }
+        int required = energy_need_for(children[i], adults[i], elders[i])
+        int accessible = retained + production
+        int consumed = 0
+        int remaining_stock = 0
+        if accessible >= required {
+            consumed = required
+            remaining_stock = accessible - required
+        }
+        if accessible < required {
+            consumed = accessible
+            remaining_stock = 0
+        }
+        int far = 1000000
+        if required > 0 {
+            far = fk_math.MathContract.ratio_ppm(accessible, required)
+            if far > 2000000 { far = 2000000 }
+        }
+        next_food_stock_kcal_thousands[i] = remaining_stock
+        last_production_kcal_thousands[i] = production
+        last_required_kcal_thousands[i] = required
+        last_consumed_kcal_thousands[i] = consumed
+        last_spoilage_kcal_thousands[i] = spoilage
+        last_far_ppm[i] = far
+    }
+
+    fn calculate_demography(int i, int seed, int tick) nil {
+        // RNG identity follows causal coordinates, not arbitrary World Pack IDs.
+        int entity = fk_world.World.cell_grid_y(i) * fk_world.World.width()
+            + fk_world.World.cell_grid_x(i) + 1
+        float child_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
+            fk_parameters.Parameters.child_mortality_hazard_year(), last_far_ppm[i],
+            fk_parameters.Parameters.nutrition_mortality_beta())
+        float adult_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
+            fk_parameters.Parameters.adult_mortality_hazard_year(), last_far_ppm[i],
+            fk_parameters.Parameters.nutrition_mortality_beta())
+        float elder_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
+            fk_parameters.Parameters.elder_mortality_hazard_year(), last_far_ppm[i],
+            fk_parameters.Parameters.nutrition_mortality_beta())
+        int child_deaths = rounded_count(children[i], fk_math.MathContract.death_probability_ppm(child_hazard), seed, 31, entity, tick, 1)
+        int adult_deaths = rounded_count(adults[i], fk_math.MathContract.death_probability_ppm(adult_hazard), seed, 31, entity, tick, 2)
+        int elder_deaths = rounded_count(elders[i], fk_math.MathContract.death_probability_ppm(elder_hazard), seed, 31, entity, tick, 3)
+
+        int surviving_children = children[i] - child_deaths
+        int surviving_adults = adults[i] - adult_deaths
+        int surviving_elders = elders[i] - elder_deaths
+        int age_to_adult = rounded_count(surviving_children, 1000000 / fk_parameters.Parameters.child_age_span_years(), seed, 32, entity, tick, 1)
+        int age_to_elder = rounded_count(surviving_adults, 1000000 / fk_parameters.Parameters.adult_age_span_years(), seed, 32, entity, tick, 2)
+
+        int reproductive_females = fk_math.MathContract.multiply_ppm(surviving_adults, fk_parameters.Parameters.female_fraction_ppm())
+        int births = rounded_count(reproductive_females,
+            fk_math.MathContract.probability_from_rate_ppm(fk_parameters.Parameters.adult_asfr_year()),
+            seed, 33, entity, tick, 1)
+
+        next_children[i] = surviving_children - age_to_adult + births
+        next_adults[i] = surviving_adults + age_to_adult - age_to_elder
+        next_elders[i] = surviving_elders + age_to_elder
+        last_births[i] = births
+        last_deaths[i] = child_deaths + adult_deaths + elder_deaths
+    }
+
+    fn calculate_migration(int origin) nil {
+        int trigger = fk_parameters.Parameters.migration_trigger_far_ppm()
+        if last_far_ppm[origin] >= trigger { return }
+        int destination = best_destination(origin)
+        if destination < 0 { return }
+        int deficit = trigger - last_far_ppm[origin]
+        int rate_ppm = fk_math.MathContract.multiply_ppm(fk_parameters.Parameters.migration_rate_ppm(),
+            fk_math.MathContract.ratio_ppm(deficit, trigger))
+        int origin_total = next_children[origin] + next_adults[origin] + next_elders[origin]
+        int migrants = fk_math.MathContract.multiply_ppm(origin_total, rate_ppm)
+        if migrants < 1 && origin_total > 0 { migrants = 1 }
+        if migrants > origin_total { migrants = origin_total }
+        int moving_children = 0
+        int moving_adults = 0
+        if origin_total > 0 {
+            moving_children = fk_math.MathContract.multiply_ppm(migrants,
+                fk_math.MathContract.ratio_ppm(next_children[origin], origin_total))
+            moving_adults = fk_math.MathContract.multiply_ppm(migrants,
+                fk_math.MathContract.ratio_ppm(next_adults[origin], origin_total))
+        }
+        int moving_elders = migrants - moving_children - moving_adults
+        migration_children[origin] = migration_children[origin] - moving_children
+        migration_adults[origin] = migration_adults[origin] - moving_adults
+        migration_elders[origin] = migration_elders[origin] - moving_elders
+        migration_children[destination] = migration_children[destination] + moving_children
+        migration_adults[destination] = migration_adults[destination] + moving_adults
+        migration_elders[destination] = migration_elders[destination] + moving_elders
+        last_emigration[origin] = last_emigration[origin] + migrants
+        last_immigration[destination] = last_immigration[destination] + migrants
+    }
+
+    fn step(int seed, int tick) int {
+        if initialized == 0 { last_error = 7002 return 0 }
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            reset_metrics(i)
+            calculate_food(i)
+            calculate_demography(i, seed, tick)
+            i = i + 1
+        }
+        i = 0
+        while i < fk_world.World.cell_count() {
+            calculate_migration(i)
+            i = i + 1
+        }
+        i = 0
+        while i < fk_world.World.cell_count() {
+            int final_children = next_children[i] + migration_children[i]
+            int final_adults = next_adults[i] + migration_adults[i]
+            int final_elders = next_elders[i] + migration_elders[i]
+            if final_children < 0 || final_adults < 0 || final_elders < 0 || next_food_stock_kcal_thousands[i] < 0 {
+                last_error = 7003
+                return 0
+            }
+            i = i + 1
+        }
+        i = 0
+        while i < fk_world.World.cell_count() {
+            children[i] = next_children[i] + migration_children[i]
+            adults[i] = next_adults[i] + migration_adults[i]
+            elders[i] = next_elders[i] + migration_elders[i]
+            food_stock_kcal_thousands[i] = next_food_stock_kcal_thousands[i]
+            i = i + 1
+        }
+        last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn child_population(int i) int { return children[i] }
+    fn adult_population(int i) int { return adults[i] }
+    fn elder_population(int i) int { return elders[i] }
+    fn total_population(int i) int { return total_at(i) }
+    fn total_population_all() int {
+        int total = 0
+        int i = 0
+        while i < fk_world.World.cell_count() { total = total + total_at(i) i = i + 1 }
+        return total
+    }
+    fn stock(int i) int { return food_stock_kcal_thousands[i] }
+    fn produced(int i) int { return last_production_kcal_thousands[i] }
+    fn required(int i) int { return last_required_kcal_thousands[i] }
+    fn eaten(int i) int { return last_consumed_kcal_thousands[i] }
+    fn spoiled(int i) int { return last_spoilage_kcal_thousands[i] }
+    fn food_adequacy_ppm(int i) int { return last_far_ppm[i] }
+    fn birth_count(int i) int { return last_births[i] }
+    fn death_count(int i) int { return last_deaths[i] }
+    fn immigration_count(int i) int { return last_immigration[i] }
+    fn emigration_count(int i) int { return last_emigration[i] }
+    fn causal_checksum() int {
+        int state = 29
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            state = hash_value(state, children[i])
+            state = hash_value(state, adults[i])
+            state = hash_value(state, elders[i])
+            state = hash_value(state, food_stock_kcal_thousands[i])
+            state = hash_value(state, last_production_kcal_thousands[i])
+            state = hash_value(state, last_required_kcal_thousands[i])
+            state = hash_value(state, last_consumed_kcal_thousands[i])
+            state = hash_value(state, last_spoilage_kcal_thousands[i])
+            state = hash_value(state, last_far_ppm[i])
+            state = hash_value(state, last_births[i])
+            state = hash_value(state, last_deaths[i])
+            state = hash_value(state, last_immigration[i])
+            state = hash_value(state, last_emigration[i])
+            i = i + 1
+        }
+        return state
+    }
+}

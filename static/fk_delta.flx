@@ -9,7 +9,9 @@ Block Delta {
         out = json.set(out, "tick", json.from_int(tick))
         out = json.set(out, "command_count", json.from_int(commands))
         out = json.set(out, "event_count", json.from_int(events))
-        out = json.set(out, "world_data_change_count", json.from_int(0))
+        int changes = 0
+        if fk_simulation.Simulation.ready() == 1 && tick > 0 { changes = fk_world.World.cell_count() }
+        out = json.set(out, "world_data_change_count", json.from_int(changes))
         return out
     }
 }

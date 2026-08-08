@@ -1,0 +1,46 @@
+// Shared numerical transforms. Floating-point values never become authoritative
+// state before explicit quantization to fixed-point integers.
+Block MathContract {
+    fn clamp_ppm(int value) int {
+        if value < 0 { return 0 }
+        if value > 1000000 { return 1000000 }
+        return value
+    }
+
+    fn multiply_ppm(int value, int factor_ppm) int {
+        float scaled = (math.to_float(value) * math.to_float(factor_ppm)) / 1000000.0
+        return math.to_int(math.floor(scaled))
+    }
+
+    fn ratio_ppm(int numerator, int denominator) int {
+        if numerator <= 0 || denominator <= 0 { return 0 }
+        float scaled = (math.to_float(numerator) / math.to_float(denominator)) * 1000000.0
+        return math.to_int(math.floor(scaled))
+    }
+
+    fn survival_probability_ppm(float hazard) int {
+        if hazard <= 0.0 { return 1000000 }
+        float survival = math.exp(0.0 - hazard)
+        return clamp_ppm(math.to_int(math.round(survival * 1000000.0)))
+    }
+
+    fn death_probability_ppm(float hazard) int {
+        return 1000000 - survival_probability_ppm(hazard)
+    }
+
+    fn retained_stock_ppm(float spoilage_hazard) int {
+        return survival_probability_ppm(spoilage_hazard)
+    }
+
+    fn nutrition_adjusted_hazard(float base_hazard, int far_ppm, float beta) float {
+        int bounded_far = clamp_ppm(far_ppm)
+        float deficit = 1.0 - (math.to_float(bounded_far) / 1000000.0)
+        return base_hazard * math.exp(beta * deficit)
+    }
+
+    fn probability_from_rate_ppm(float rate) int {
+        if rate <= 0.0 { return 0 }
+        if rate >= 1.0 { return 1000000 }
+        return clamp_ppm(math.to_int(math.round(rate * 1000000.0)))
+    }
+}

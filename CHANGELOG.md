@@ -10,8 +10,31 @@ implementation milestones.
 
 ### Planned
 
-- Implement M3 aggregated demography, food production, consumption, and stocks.
+- Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.3.0 - 2026-08-08
+
+### Added
+
+- Annual M3 food balance with prepared production potential, exponential
+  spoilage, cohort energy demand, consumption, stocks, and food adequacy.
+- Three age cohorts per cell with hazard-based mortality, ASFR births, ageing,
+  and deterministic stochastic rounding.
+- Conserved food-pressure migration over the existing sparse mobility graph.
+- Versioned baseline/effective parameter boundary with identity KCAL profiles,
+  positive multiplicative transforms, and bounded-logit transforms.
+- Food, demographic-state, demographic-flow, and changed-cell C ABI buffers.
+- Formula, conservation, migration, ten-year, 5,650-year, and cross-process
+  deterministic tests.
+
+### Changed
+
+- Advanced the engine to `0.3.0`, protocol to `0.4.0`, World Pack to `3.0.0`,
+  and formula/profile/parameter identities to their M3 versions.
+- Enabled `std.math`; authoritative food energy is represented in thousands of
+  kcal before crossing the i32 wire.
+- Expanded the synthetic fixture with a food-pressured highland population.
 
 ## 0.2.0 - 2026-08-08
 

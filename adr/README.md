@@ -12,6 +12,7 @@ supersedes an old one instead of silently rewriting it.
 | [0004](0004-pinned-official-fluxa-c-abi.md) | Pinned official Fluxa C ABI | Accepted |
 | [0005](0005-m1-synthetic-world-boundary.md) | M1 synthetic World Pack boundary | Accepted |
 | [0006](0006-m2-prepared-geography-and-mobility.md) | M2 prepared geography and sparse mobility | Accepted |
+| [0007](0007-m3-food-demography-and-kcal-boundary.md) | M3 food, cohort demography, and KCAL boundary | Accepted |
 
 ## Template
 

@@ -20,6 +20,12 @@ Block Session {
         seed = requested_seed
         tick = 0
         revision = 1
+        if fk_simulation.Simulation.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.Simulation.error_code()
+            return 0
+        }
         last_error = 0
         return session_id
     }
@@ -66,7 +72,16 @@ Block Session {
             last_error = 1006
             return 0
         }
-        tick = tick + steps
+        int remaining = steps
+        while remaining > 0 {
+            int next_tick = tick + 1
+            if fk_simulation.Simulation.step(seed, next_tick) == 0 {
+                last_error = fk_simulation.Simulation.error_code()
+                return 0
+            }
+            tick = next_tick
+            remaining = remaining - 1
+        }
         revision = revision + 1
         last_error = 0
         return 1
@@ -84,4 +99,3 @@ Block Session {
         return 0
     }
 }
-

@@ -1,0 +1,68 @@
+// M3 baseline scientific parameters. KCAL is represented in parts per million;
+// 1_000_000 is the identity and does not alter any base parameter.
+Block Parameters {
+    fn kcal_identity_ppm() int { return 1000000 }
+    fn kcal_agriculture_ppm() int { return 1000000 }
+    fn kcal_storage_ppm() int { return 1000000 }
+    fn kcal_demography_ppm() int { return 1000000 }
+    fn kcal_migration_ppm() int { return 1000000 }
+
+    fn positive_effective(float base, int kcal_ppm, float weight) float {
+        float kcal = math.to_float(kcal_ppm) / 1000000.0
+        return base * math.pow(kcal, weight)
+    }
+
+    fn bounded_effective_ppm(int base_ppm, int kcal_ppm, float weight) int {
+        if kcal_ppm == 1000000 { return base_ppm }
+        float p = math.to_float(base_ppm) / 1000000.0
+        float logit = math.log(p / (1.0 - p))
+        float shifted = logit + weight * math.log(math.to_float(kcal_ppm) / 1000000.0)
+        float effective = 1.0 / (1.0 + math.exp(0.0 - shifted))
+        return math.to_int(math.round(effective * 1000000.0))
+    }
+
+    fn harvest_fraction_base_ppm() int { return 700000 }
+    fn harvest_fraction_ppm() int {
+        return bounded_effective_ppm(harvest_fraction_base_ppm(), kcal_agriculture_ppm(), 1.0)
+    }
+    fn spoilage_hazard_base_year() float { return 0.080000 }
+    fn spoilage_hazard_year() float {
+        return positive_effective(spoilage_hazard_base_year(), kcal_storage_ppm(), 1.0)
+    }
+    fn initial_stock_days() int { return 60 }
+
+    fn child_daily_kcal() int { return 1600 }
+    fn adult_daily_kcal() int { return 2300 }
+    fn elder_daily_kcal() int { return 1900 }
+
+    fn initial_child_fraction_ppm() int { return 300000 }
+    fn initial_adult_fraction_ppm() int { return 600000 }
+    fn initial_elder_fraction_ppm() int { return 100000 }
+    fn female_fraction_ppm() int { return 500000 }
+
+    fn child_mortality_hazard_base_year() float { return 0.020000 }
+    fn adult_mortality_hazard_base_year() float { return 0.010000 }
+    fn elder_mortality_hazard_base_year() float { return 0.080000 }
+    fn child_mortality_hazard_year() float {
+        return positive_effective(child_mortality_hazard_base_year(), kcal_demography_ppm(), 1.0)
+    }
+    fn adult_mortality_hazard_year() float {
+        return positive_effective(adult_mortality_hazard_base_year(), kcal_demography_ppm(), 1.0)
+    }
+    fn elder_mortality_hazard_year() float {
+        return positive_effective(elder_mortality_hazard_base_year(), kcal_demography_ppm(), 1.0)
+    }
+    fn nutrition_mortality_beta() float { return 2.500000 }
+    fn adult_asfr_base_year() float { return 0.080000 }
+    fn adult_asfr_year() float {
+        return positive_effective(adult_asfr_base_year(), kcal_demography_ppm(), 1.0)
+    }
+    fn child_age_span_years() int { return 15 }
+    fn adult_age_span_years() int { return 35 }
+
+    fn migration_trigger_far_ppm() int { return 900000 }
+    fn migration_rate_base_ppm() int { return 150000 }
+    fn migration_rate_ppm() int {
+        return bounded_effective_ppm(migration_rate_base_ppm(), kcal_migration_ppm(), 1.0)
+    }
+}

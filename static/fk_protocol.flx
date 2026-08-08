@@ -36,6 +36,7 @@ Block Protocol {
             protocol_error = fk_world.World.error_code()
             return 0
         }
+        fk_simulation.Simulation.reset()
         protocol_error = 0
         return 1
     }
@@ -100,6 +101,7 @@ Block Protocol {
     fn error_code() int {
         if protocol_error != 0 { return protocol_error }
         if fk_world.World.error_code() != 0 { return fk_world.World.error_code() }
+        if fk_simulation.Simulation.error_code() != 0 { return fk_simulation.Simulation.error_code() }
         return fk_session.Session.error_code()
     }
 

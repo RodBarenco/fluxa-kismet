@@ -1,14 +1,18 @@
 import std json
+import std math
 import std json2
 import std strings
 import std cabi
 import std crypto
 import std fs
+import static fk_world
 import static fk_versions
 import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
 import static fk_commands
 import static fk_events
-import static fk_world
 import static fk_session
 import static fk_snapshot
 import static fk_delta
@@ -42,7 +46,7 @@ expect(fk_world.World.height() == 2, "grid height")
 expect(fk_world.World.cell_count() == 6, "cell count")
 expect(fk_world.World.resource_count() == 2, "resource definitions")
 expect(fk_world.World.occurrence_count() == 4, "resource occurrences")
-expect(fk_world.World.population_count() == 1, "aggregated population")
+expect(fk_world.World.population_count() == 2, "aggregated initial populations")
 expect(fk_world.World.mobility_edge_count() == 10, "sparse mobility edges")
 expect(fk_world.World.settlement_count() == 0, "no initial settlements")
 expect(fk_world.World.polity_count() == 0, "no initial polities")
@@ -57,7 +61,7 @@ expect(fk_world.World.cell_coast(2) == 1, "coast flag")
 expect(fk_world.World.cell_river(1) == 2, "river class")
 expect(fk_world.World.cell_precipitation(1) == 1100, "prepared precipitation")
 expect(fk_world.World.cell_temperature(1) == 22000, "fixed-point temperature")
-expect(fk_world.World.cell_bioproductive_capacity(1) == 15000000, "prepared environmental capacity")
+expect(fk_world.World.cell_bioproductive_capacity(1) == 1500000000, "prepared environmental capacity")
 expect(fk_world.World.mobility_from(0) == 101, "mobility origin")
 expect(fk_world.World.mobility_to(0) == 102, "mobility destination")
 expect(fk_world.World.mobility_cost(0) == 1000, "mobility generalized cost")
@@ -70,7 +74,18 @@ expect(fk_world.World.load("tests/fixtures/world-packs/renamed") == 1, "load ren
 expect(fk_world.World.world_pack_id() == "fk.synthetic.renamed", "renamed identity differs")
 expect(fk_world.World.cell_identifier(0) == 501, "renamed ids differ")
 expect(fk_world.World.causal_checksum() == baseline_checksum, "names and ids do not change causal topology")
-expect(fk_world.World.load("packs/synthetic-minimal") == 1, "restore canonical fixture")
+expect(fk_protocol.Protocol.create_session(77) > 0, "create renamed causal session")
+expect(fk_session.Session.start() == 1, "start renamed causal session")
+expect(fk_session.Session.advance(10) == 1, "advance renamed causal session")
+int renamed_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+expect(fk_session.Session.close() == 1, "close renamed causal session")
+expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "restore canonical fixture")
+expect(fk_protocol.Protocol.create_session(77) > 0, "create canonical causal session")
+expect(fk_session.Session.start() == 1, "start canonical causal session")
+expect(fk_session.Session.advance(10) == 1, "advance canonical causal session")
+expect(fk_simulation.Simulation.causal_checksum() == renamed_simulation_checksum, "arbitrary ids do not change M3 history")
+expect(fk_session.Session.close() == 1, "close canonical causal session")
+expect(fk_protocol.Protocol.load_world("packs/synthetic-minimal") == 1, "reload canonical fixture")
 fk_protocol.Protocol.create_session(7)
 expect(fk_protocol.Protocol.load_world("tests/fixtures/world-packs/renamed") == 0, "reject load during session")
 expect(fk_protocol.Protocol.error_code() == 6008, "active session load error")

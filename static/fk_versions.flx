@@ -1,14 +1,14 @@
 // Reproducibility identity for every response and artifact.
 Block Versions {
     fn protocol_major() int { return 0 }
-    fn protocol_minor() int { return 3 }
-    fn engine() str { return "0.2.0" }
-    fn protocol() str { return "0.3.0" }
-    fn world_pack() str { return "2.0.0" }
+    fn protocol_minor() int { return 4 }
+    fn engine() str { return "0.3.0" }
+    fn protocol() str { return "0.4.0" }
+    fn world_pack() str { return "3.0.0" }
     fn dataset() str { return "2.0.0" }
-    fn formula() str { return "none" }
-    fn simulation_profile() str { return "m2-geographic-core/1.0.0" }
-    fn scenario() str { return "synthetic-geography/1.0.0" }
-    fn parameter_set() str { return "m2-prepared/1.0.0" }
+    fn formula() str { return "fk-formulas-m3/1.0.0" }
+    fn simulation_profile() str { return "m3-demography-food/1.0.0" }
+    fn scenario() str { return "synthetic-demography-food/1.0.0" }
+    fn parameter_set() str { return "m3-baseline-k1/1.0.0" }
     fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }
 }

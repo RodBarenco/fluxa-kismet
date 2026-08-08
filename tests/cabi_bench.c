@@ -97,6 +97,11 @@ int main(void) {
     if (!exchange(runtime, &request, &response)) goto done;
 
     fluxa_cabi_message_reset(&request);
+    request_int(&request, 6);
+    request_int(&request, 1);
+    if (!exchange(runtime, &request, &response)) goto done;
+
+    fluxa_cabi_message_reset(&request);
     request_int(&request, 14);
     if (!run_case(runtime, &request, "WORLD_DESCRIPTOR")) goto done;
 
@@ -111,7 +116,19 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 19);
     request_int(&request, 1);
-    if (!run_case(runtime, &request, "WORLD_DELTA_EMPTY")) goto done;
+    if (!run_case(runtime, &request, "WORLD_DELTA_M3")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 21);
+    if (!run_case(runtime, &request, "FOOD_BUFFER")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 22);
+    if (!run_case(runtime, &request, "DEMOGRAPHY_STATE")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 23);
+    if (!run_case(runtime, &request, "DEMOGRAPHY_FLOW")) goto done;
 
     puts("PASS cabi_bench");
     exit_code = 0;

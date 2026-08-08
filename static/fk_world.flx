@@ -490,6 +490,7 @@ Block World {
     fn population_identifier(int i) int { return population_id[i] }
     fn population_cell(int i) int { return population_cell_id[i] }
     fn population_size(int i) int { return population_people[i] }
+    fn cell_index(int id) int { return cell_slot(id) }
 
     // Logical topology/state checksum deliberately excludes package labels and IDs.
     fn causal_checksum() int {

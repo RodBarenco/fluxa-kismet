@@ -25,6 +25,9 @@ Block Status {
         if code == 6007 { return "world_data_invalid" }
         if code == 6008 { return "world_load_during_active_session" }
         if code == 6009 { return "world_not_loaded" }
+        if code == 7001 { return "demography_initial_cell_invalid" }
+        if code == 7002 { return "simulation_not_initialized" }
+        if code == 7003 { return "simulation_invariant_failed" }
         return "unknown_error"
     }
 }

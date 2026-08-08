@@ -1,4 +1,5 @@
-// Fluxa Kismet M2 — deterministic synthetic-geography protocol demonstration.
+// Fluxa Kismet M3 — deterministic food and demography demonstration.
+import std math
 import std json
 import std json2
 import std strings
@@ -7,6 +8,9 @@ import std fs
 import static fk_world
 import static fk_versions
 import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -15,7 +19,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 3)
+int compatible = fk_protocol.Protocol.handshake(0, 4)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

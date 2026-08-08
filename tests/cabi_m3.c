@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m2: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m3: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 3, "server protocol minor");
+    CHECK(response_int(&response, 3) == 4, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "91e8b49d9dc4e625530bc30c5803ec24ce32e4982844f9da47ab691dd3a7a581"),
+    CHECK(view_contains(&snapshot, "14f738daa72f8eb0a14978d070105ff5e4b0cb3a6330e4d81331508704748815"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "fbafca0f1c0b2762929f38f3983d129fed9e5e27b56b1c888727ccc52b751446"),
+    CHECK(view_contains(&snapshot, "4cca83f2834012cc571e3bfab1dc116db41612852683af225059df2c8f043672"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -199,7 +199,7 @@ int main(void) {
     CHECK(!response_ok(&response), "future delta base rejected");
     CHECK(response_int(&response, 1) == 5001, "future delta error code");
 
-    /* Specialized POD-like typed buffers reconstruct the M1 world. */
+    /* Specialized POD-like typed buffers reconstruct the M3 world and state. */
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 14) == FLUXA_CABI_OK, "world descriptor op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
@@ -210,7 +210,7 @@ int main(void) {
     CHECK(response_int(&response, 6) == 6, "world cell count");
     CHECK(response_int(&response, 7) == 2, "world resource count");
     CHECK(response_int(&response, 8) == 4, "world occurrence count");
-    CHECK(response_int(&response, 9) == 1, "world population count");
+    CHECK(response_int(&response, 9) == 2, "world population count");
     CHECK(response_int(&response, 10) == 0, "world settlement count");
     CHECK(response_int(&response, 11) == 0, "world polity count");
     CHECK(response_int(&response, 12) == 10, "world mobility edge count");
@@ -227,7 +227,7 @@ int main(void) {
     CHECK(response_int(&response, 7) == 10000, "first cell area hectares");
     CHECK(response_int(&response, 8) == 1000000, "first cell land fraction");
     CHECK(response_int(&response, 14) == 21000, "first cell mean temperature");
-    CHECK(response_int(&response, 19) == 12000000, "first cell environmental capacity");
+    CHECK(response_int(&response, 19) == 1200000000, "first cell environmental capacity");
     CHECK(response_int(&response, 84) == 106, "last cell id");
     CHECK(response_int(&response, 85) == 2, "last cell x");
     CHECK(response_int(&response, 86) == 1, "last cell y");
@@ -253,7 +253,7 @@ int main(void) {
     CHECK(add_int(&request, 18) == FLUXA_CABI_OK, "population buffer op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "population buffer response");
-    CHECK(response_int(&response, 3) == 1, "population row count");
+    CHECK(response_int(&response, 3) == 2, "population row count");
     CHECK(response_int(&response, 4) == 301, "population id");
     CHECK(response_int(&response, 5) == 102, "population cell");
     CHECK(response_int(&response, 6) == 1000, "aggregated people");
@@ -263,9 +263,10 @@ int main(void) {
     CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "world delta base");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "world delta response");
-    CHECK(response_int(&response, 2) == 1, "world delta layout version");
+    CHECK(response_int(&response, 2) == 2, "world delta layout version");
     CHECK(response_int(&response, 3) == 1, "world delta base revision");
-    CHECK(response_int(&response, 5) == 0, "static world has no changed rows");
+    CHECK(response_int(&response, 5) == 6, "M3 delta contains changed cell rows");
+    CHECK(response_int(&response, 6) == 101, "first M3 delta cell");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 20) == FLUXA_CABI_OK, "mobility buffer op");
@@ -278,6 +279,35 @@ int main(void) {
     CHECK(response_int(&response, 6) == 10000, "first mobility distance");
     CHECK(response_int(&response, 7) == 150, "first mobility travel time");
     CHECK(response_int(&response, 8) == 1000, "first mobility generalized cost");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 21) == FLUXA_CABI_OK, "food buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "food buffer response");
+    CHECK(response_int(&response, 2) == 1, "food layout version");
+    CHECK(response_int(&response, 4) == 6, "food row count");
+    CHECK(response_int(&response, 5) == 101, "first food cell");
+    CHECK(response_int(&response, 7) >= 0, "food production non-negative");
+    CHECK(response_int(&response, 11) >= 0, "food adequacy non-negative");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 22) == FLUXA_CABI_OK, "demography buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "demography buffer response");
+    CHECK(response_int(&response, 2) == 1, "demography layout version");
+    CHECK(response_int(&response, 4) == 6, "demography row count");
+    CHECK(response_int(&response, 5) == 101, "first demography cell");
+    CHECK(response_int(&response, 6) >= 0, "child population non-negative");
+    CHECK(response_int(&response, 9) >= 0, "demographic total non-negative");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 23) == FLUXA_CABI_OK, "demography flow buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "demography flow buffer response");
+    CHECK(response_int(&response, 2) == 1, "demography flow layout version");
+    CHECK(response_int(&response, 4) == 6, "demography flow row count");
+    CHECK(response_int(&response, 5) == 101, "first demography flow cell");
+    CHECK(response_int(&response, 6) >= 0, "birth flow non-negative");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
@@ -318,9 +348,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m2 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m3 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m2 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m3 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

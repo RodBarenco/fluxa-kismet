@@ -14,6 +14,7 @@ prst_graph_cap = 256
 ast_pool_cap = 8192
 
 [libs]
+std.math = "1.0"
 std.json = "1.0"
 std.json2 = "1.0"
 std.strings = "1.0"

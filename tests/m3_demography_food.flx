@@ -1,0 +1,86 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_parameters.Parameters.kcal_agriculture_ppm() == 1000000, "agriculture KCAL identity")
+expect(fk_parameters.Parameters.kcal_storage_ppm() == 1000000, "storage KCAL identity")
+expect(fk_parameters.Parameters.kcal_demography_ppm() == 1000000, "demography KCAL identity")
+expect(fk_parameters.Parameters.kcal_migration_ppm() == 1000000, "migration KCAL identity")
+expect(fk_parameters.Parameters.harvest_fraction_ppm() == fk_parameters.Parameters.harvest_fraction_base_ppm(), "bounded K identity")
+expect(math.approx(fk_parameters.Parameters.spoilage_hazard_year(), fk_parameters.Parameters.spoilage_hazard_base_year()), "positive K identity")
+expect(fk_parameters.Parameters.positive_effective(0.08, 1100000, 1.0) > 0.08, "positive K monotonicity")
+int bounded_candidate = fk_parameters.Parameters.bounded_effective_ppm(700000, 1100000, 1.0)
+expect(bounded_candidate > 700000 && bounded_candidate < 1000000, "bounded K monotonicity and domain")
+expect(fk_math.MathContract.death_probability_ppm(0.0) == 0, "zero hazard has zero death probability")
+int mortality = fk_math.MathContract.death_probability_ppm(0.1)
+expect(mortality > 0 && mortality < 1000000, "hazard probability is bounded")
+
+expect(fk_protocol.Protocol.create_session(424242) > 0, "create M3 session")
+expect(fk_simulation.Simulation.ready() == 1, "M3 state initialized")
+expect(fk_simulation.Simulation.total_population_all() == 1600, "initial population conserved into cohorts")
+int arr initial_stock[16] = 0
+int i = 0
+while i < fk_world.World.cell_count() {
+    initial_stock[i] = fk_simulation.Simulation.stock(i)
+    i = i + 1
+}
+
+expect(fk_session.Session.start() == 1, "start M3 session")
+expect(fk_session.Session.advance(1) == 1, "advance one demographic year")
+int births = 0
+int deaths = 0
+int immigration = 0
+int emigration = 0
+int production = 0
+i = 0
+while i < fk_world.World.cell_count() {
+    expect(fk_simulation.Simulation.child_population(i) >= 0, "child cohort non-negative")
+    expect(fk_simulation.Simulation.adult_population(i) >= 0, "adult cohort non-negative")
+    expect(fk_simulation.Simulation.elder_population(i) >= 0, "elder cohort non-negative")
+    expect(fk_simulation.Simulation.total_population(i) == fk_simulation.Simulation.child_population(i)
+        + fk_simulation.Simulation.adult_population(i) + fk_simulation.Simulation.elder_population(i), "cohort total")
+    expect(fk_simulation.Simulation.stock(i) >= 0, "food stock non-negative")
+    expect(fk_simulation.Simulation.food_adequacy_ppm(i) >= 0 && fk_simulation.Simulation.food_adequacy_ppm(i) <= 2000000, "FAR bounded")
+    int balance = initial_stock[i] + fk_simulation.Simulation.produced(i)
+        - fk_simulation.Simulation.eaten(i) - fk_simulation.Simulation.spoiled(i)
+    expect(fk_simulation.Simulation.stock(i) == balance, "food conservation identity")
+    births = births + fk_simulation.Simulation.birth_count(i)
+    deaths = deaths + fk_simulation.Simulation.death_count(i)
+    immigration = immigration + fk_simulation.Simulation.immigration_count(i)
+    emigration = emigration + fk_simulation.Simulation.emigration_count(i)
+    production = production + fk_simulation.Simulation.produced(i)
+    i = i + 1
+}
+expect(production > 0, "inhabited cells produce food")
+expect(immigration == emigration, "migration conserves population")
+expect(fk_simulation.Simulation.total_population_all() == 1600 + births - deaths, "population balance identity")
+expect(fk_simulation.Simulation.emigration_count(3) > 0, "food-deficit highland emits migration")
+expect(fk_simulation.Simulation.immigration_count(0) > 0, "connected fertile cell receives migration")
+
+expect(fk_session.Session.advance(9) == 1, "ten-year scenario completes")
+expect(fk_session.Session.now() == 10, "annual tick cadence")
+print(fk_simulation.Simulation.causal_checksum())
+print("PASS m3_demography_food")

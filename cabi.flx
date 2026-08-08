@@ -1,10 +1,11 @@
-// Fluxa Kismet M2 C ABI dispatcher.
+// Fluxa Kismet M3 C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
 // Application failures are returned as [ok: bool, error_code: int, ...payload].
 
 import std cabi
+import std math
 import std json
 import std json2
 import std strings
@@ -13,6 +14,9 @@ import std fs
 import static fk_world
 import static fk_versions
 import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_simulation
 import static fk_commands
 import static fk_events
 import static fk_session
@@ -282,7 +286,8 @@ fn cabi_dispatch() int {
         return 0
     }
 
-    // 19: WORLD_DELTA_BUFFER v1; M1 has no causal world mutations.
+    // 19: WORLD_DELTA_BUFFER v2 changed-cell identifiers. Specialized state is
+    // read through FOOD_BUFFER and DEMOGRAPHY_BUFFER.
     if operation == 19 {
         int base_revision = cabi.read_int(1)
         int ok = 1
@@ -296,10 +301,19 @@ fn cabi_dispatch() int {
             error_code = 5001
         }
         response_begin(ok, error_code)
-        cabi.write_int(1)
+        cabi.write_int(2)
         cabi.write_int(base_revision)
         cabi.write_int(fk_session.Session.rev())
-        cabi.write_int(0)
+        int changed = 0
+        if ok == 1 && base_revision < fk_session.Session.rev() && fk_simulation.Simulation.ready() == 1 {
+            changed = fk_world.World.cell_count()
+        }
+        cabi.write_int(changed)
+        int i = 0
+        while i < changed {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            i = i + 1
+        }
         return 0
     }
 
@@ -319,6 +333,76 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_world.World.mobility_travel_time(i))
             cabi.write_int(fk_world.World.mobility_cost(i))
             cabi.write_int(fk_world.World.mobility_flags(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 21: FOOD_BUFFER v1 rows
+    // [cell, stock_kcal_thousands, production_kcal_thousands,
+    //  required_kcal_thousands, consumed_kcal_thousands, spoilage_kcal_thousands, FAR_ppm]
+    if operation == 21 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.stock(i))
+            cabi.write_int(fk_simulation.Simulation.produced(i))
+            cabi.write_int(fk_simulation.Simulation.required(i))
+            cabi.write_int(fk_simulation.Simulation.eaten(i))
+            cabi.write_int(fk_simulation.Simulation.spoiled(i))
+            cabi.write_int(fk_simulation.Simulation.food_adequacy_ppm(i))
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 22: DEMOGRAPHY_BUFFER v1 state rows [cell, child, adult, elder, total].
+    if operation == 22 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.child_population(i))
+            cabi.write_int(fk_simulation.Simulation.adult_population(i))
+            cabi.write_int(fk_simulation.Simulation.elder_population(i))
+            int demographic_total = fk_simulation.Simulation.child_population(i)
+                + fk_simulation.Simulation.adult_population(i)
+                + fk_simulation.Simulation.elder_population(i)
+            cabi.write_int(demographic_total)
+            i = i + 1
+        }
+        return 0
+    }
+
+    // 23: DEMOGRAPHY_FLOW_BUFFER v1 rows [cell, births, deaths, immigration, emigration].
+    if operation == 23 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(1)
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_world.World.cell_count())
+        int i = 0
+        while i < fk_world.World.cell_count() {
+            cabi.write_int(fk_world.World.cell_identifier(i))
+            cabi.write_int(fk_simulation.Simulation.birth_count(i))
+            cabi.write_int(fk_simulation.Simulation.death_count(i))
+            cabi.write_int(fk_simulation.Simulation.immigration_count(i))
+            cabi.write_int(fk_simulation.Simulation.emigration_count(i))
             i = i + 1
         }
         return 0
