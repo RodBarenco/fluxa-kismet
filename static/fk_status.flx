@@ -14,6 +14,8 @@ Block Status {
         if code == 2005 { return "event_queue_full" }
         if code == 2006 { return "invalid_event" }
         if code == 3001 { return "incompatible_protocol_version" }
+        if code == 4001 { return "unknown_cabi_operation" }
+        if code == 5001 { return "invalid_delta_base_revision" }
         return "unknown_error"
     }
 }

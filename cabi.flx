@@ -1,0 +1,169 @@
+// Fluxa Kismet M0A C ABI dispatcher.
+//
+// The host wire carries only typed values. This dispatcher translates operation
+// envelopes into the same protocol/session Blocks used by the headless runner.
+// Application failures are returned as [ok: bool, error_code: int, ...payload].
+
+import std cabi
+import std json
+import std strings
+import static fk_versions
+import static fk_rng
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn response_begin(int ok, int error_code) nil {
+    cabi.response_reset()
+    if ok == 1 { cabi.write_bool(true) } else { cabi.write_bool(false) }
+    cabi.write_int(error_code)
+}
+
+fn cabi_dispatch() int {
+    int operation = cabi.read_int(0)
+
+    // 1: version handshake
+    if operation == 1 {
+        int accepted = fk_protocol.Protocol.handshake(
+            cabi.read_int(1),
+            cabi.read_int(2)
+        )
+        response_begin(accepted, fk_protocol.Protocol.error_code())
+        cabi.write_int(fk_versions.Versions.protocol_major())
+        cabi.write_int(fk_versions.Versions.protocol_minor())
+        cabi.write_str(fk_versions.Versions.protocol())
+        return 0
+    }
+
+    // 2: create session
+    if operation == 2 {
+        int session_id = fk_protocol.Protocol.create_session(cabi.read_int(1))
+        int ok = 0
+        if session_id > 0 { ok = 1 }
+        response_begin(ok, fk_protocol.Protocol.error_code())
+        cabi.write_int(session_id)
+        return 0
+    }
+
+    // 3: start/resume session
+    if operation == 3 {
+        int started = fk_session.Session.start()
+        response_begin(started, fk_protocol.Protocol.error_code())
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 4: pause session
+    if operation == 4 {
+        int paused = fk_session.Session.pause()
+        response_begin(paused, fk_protocol.Protocol.error_code())
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 5: close session
+    if operation == 5 {
+        int closed = fk_session.Session.close()
+        response_begin(closed, fk_protocol.Protocol.error_code())
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 6: advance deterministic simulation time
+    if operation == 6 {
+        int advanced = fk_session.Session.advance(cabi.read_int(1))
+        response_begin(advanced, fk_protocol.Protocol.error_code())
+        cabi.write_int(fk_session.Session.now())
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 7: enqueue command intent
+    if operation == 7 {
+        int sequence = fk_protocol.Protocol.enqueue_command(
+            cabi.read_int(1),
+            cabi.read_int(2),
+            cabi.read_int(3),
+            cabi.read_int(4),
+            cabi.read_int(5)
+        )
+        int ok = 0
+        if sequence > 0 { ok = 1 }
+        response_begin(ok, fk_protocol.Protocol.error_code())
+        cabi.write_int(sequence)
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 8: emit compact event (engine/debug path)
+    if operation == 8 {
+        int event_id = fk_protocol.Protocol.emit_event(
+            cabi.read_int(1),
+            cabi.read_int(2),
+            cabi.read_int(3),
+            cabi.read_int(4),
+            cabi.read_int(5),
+            cabi.read_int(6)
+        )
+        int ok = 0
+        if event_id > 0 { ok = 1 }
+        response_begin(ok, fk_protocol.Protocol.error_code())
+        cabi.write_int(event_id)
+        cabi.write_int(fk_session.Session.rev())
+        return 0
+    }
+
+    // 9: typed status query
+    if operation == 9 {
+        response_begin(1, 0)
+        cabi.write_int(fk_session.Session.id())
+        cabi.write_int(fk_session.Session.status())
+        cabi.write_int(fk_session.Session.global_seed())
+        cabi.write_int(fk_session.Session.now())
+        cabi.write_int(fk_session.Session.rev())
+        cabi.write_int(fk_commands.Commands.size())
+        cabi.write_int(fk_events.Events.size())
+        return 0
+    }
+
+    // 10: JSON control/debug full snapshot
+    if operation == 10 {
+        response_begin(1, 0)
+        cabi.write_str(fk_protocol.Protocol.snapshot())
+        return 0
+    }
+
+    // 11: JSON control/debug delta
+    if operation == 11 {
+        str delta = fk_protocol.Protocol.delta_since(cabi.read_int(1))
+        int ok = 0
+        if delta != "" { ok = 1 }
+        int error_code = 0
+        if ok == 0 { error_code = 5001 }
+        response_begin(ok, error_code)
+        cabi.write_str(delta)
+        return 0
+    }
+
+    // 12: deterministic hierarchical draw
+    if operation == 12 {
+        int draw = fk_rng.Rng.draw(
+            cabi.read_int(1),
+            cabi.read_int(2),
+            cabi.read_int(3),
+            cabi.read_int(4),
+            cabi.read_int(5)
+        )
+        response_begin(1, 0)
+        cabi.write_int(draw)
+        return 0
+    }
+
+    response_begin(0, 4001)
+    cabi.write_str(fk_status.Status.error_name(4001))
+    return 0
+}

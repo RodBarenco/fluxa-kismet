@@ -15,4 +15,4 @@ prst_graph_cap = 256
 [libs]
 std.json = "1.0"
 std.strings = "1.0"
-
+std.cabi = "1.0"

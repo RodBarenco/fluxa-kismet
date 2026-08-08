@@ -1,0 +1,223 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fluxa_cabi.h"
+
+#define CHECK(condition, message) do {                                      \
+    if (!(condition)) {                                                     \
+        fprintf(stderr, "FAIL cabi_m0: %s (line %d)\n", message, __LINE__); \
+        goto fail;                                                          \
+    }                                                                       \
+} while (0)
+
+static int exchange(fluxa_cabi_runtime *runtime,
+                    fluxa_cabi_message *request,
+                    fluxa_cabi_view *response,
+                    fluxa_cabi_error *error) {
+    fluxa_cabi_view input = {request->data, request->size};
+    memset(error, 0, sizeof(*error));
+    return fluxa_cabi_exchange(runtime, &input, response, error);
+}
+
+/* Wire builders/readers use boolean success; lifecycle/exchange use result codes. */
+static int add_int(fluxa_cabi_message *message, int32_t value) {
+    return fluxa_cabi_add_int(message, value) ? FLUXA_CABI_OK : FLUXA_CABI_ENOMEM;
+}
+
+static int response_ok(const fluxa_cabi_view *response) {
+    int ok = 0;
+    if (!fluxa_cabi_get_bool(response, 0, &ok)) return 0;
+    return ok;
+}
+
+static int32_t response_int(const fluxa_cabi_view *response, uint32_t index) {
+    int32_t value = 0;
+    if (!fluxa_cabi_get_int(response, index, &value)) return INT32_MIN;
+    return value;
+}
+
+static int view_contains(const fluxa_cabi_str_view *view, const char *needle) {
+    size_t needle_size = strlen(needle);
+    if (needle_size > view->size) return 0;
+    for (uint32_t i = 0; i + needle_size <= view->size; ++i) {
+        if (memcmp(view->data + i, needle, needle_size) == 0) return 1;
+    }
+    return 0;
+}
+
+static uint64_t fnv1a64(const void *data, uint32_t size) {
+    const uint8_t *bytes = (const uint8_t *)data;
+    uint64_t hash = UINT64_C(14695981039346656037);
+    for (uint32_t i = 0; i < size; ++i) {
+        hash ^= bytes[i];
+        hash *= UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+int main(void) {
+    fluxa_cabi_runtime *runtime = NULL;
+    fluxa_cabi_error error = {0};
+    fluxa_cabi_message request;
+    fluxa_cabi_view response = {0};
+    uint64_t snapshot_frame_hash = 0;
+    int exit_code = 1;
+
+    fluxa_cabi_config config = {
+        .struct_size = sizeof(fluxa_cabi_config),
+        .abi_version = FLUXA_CABI_ABI_VERSION,
+        .entry_path = "cabi.flx",
+        .config_path = "fluxa.toml",
+        .dispatch_fn = NULL,
+        .max_frame_bytes = 1024u * 1024u,
+        .flags = 0
+    };
+
+    CHECK(fluxa_cabi_abi_version() == FLUXA_CABI_ABI_VERSION, "ABI version");
+    CHECK(fluxa_cabi_open(&config, &runtime, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(runtime != NULL, "persistent runtime opened");
+
+    fluxa_cabi_message_init(&request);
+
+    /* Handshake 0.1. */
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "handshake op");
+    CHECK(add_int(&request, 0) == FLUXA_CABI_OK, "handshake major");
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "handshake minor");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "handshake accepted");
+    CHECK(response_int(&response, 2) == 0, "server protocol major");
+    CHECK(response_int(&response, 3) == 1, "server protocol minor");
+
+    /* A rejected handshake stays an application error, not a bridge failure. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "bad handshake op");
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "bad handshake major");
+    CHECK(add_int(&request, 0) == FLUXA_CABI_OK, "bad handshake minor");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(!response_ok(&response), "incompatible handshake rejected");
+    CHECK(response_int(&response, 1) == 3001, "incompatible handshake error code");
+
+    /* Create and start one deterministic session. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 2) == FLUXA_CABI_OK, "create op");
+    CHECK(add_int(&request, 918273) == FLUXA_CABI_OK, "create seed");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "session created");
+    CHECK(response_int(&response, 2) == 1, "stable first session id");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 3) == FLUXA_CABI_OK, "start op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "session started");
+
+    /* Enqueue one institutional intent, then advance time. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 7) == FLUXA_CABI_OK, "command op");
+    CHECK(add_int(&request, 0) == FLUXA_CABI_OK, "command tick");
+    CHECK(add_int(&request, 4) == FLUXA_CABI_OK, "command actor");
+    CHECK(add_int(&request, 8) == FLUXA_CABI_OK, "command type");
+    CHECK(add_int(&request, 12) == FLUXA_CABI_OK, "command target");
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "client command id");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "command accepted");
+    CHECK(response_int(&response, 2) == 1, "command sequence");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 6) == FLUXA_CABI_OK, "advance op");
+    CHECK(add_int(&request, 30) == FLUXA_CABI_OK, "advance steps");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "advance accepted");
+    CHECK(response_int(&response, 2) == 30, "advanced tick");
+
+    /* Typed status proves state survived across host exchanges. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 9) == FLUXA_CABI_OK, "status op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "status response");
+    CHECK(response_int(&response, 2) == 1, "status session id");
+    CHECK(response_int(&response, 3) == 2, "status running");
+    CHECK(response_int(&response, 4) == 918273, "status seed");
+    CHECK(response_int(&response, 5) == 30, "status tick");
+    CHECK(response_int(&response, 7) == 1, "status command count");
+
+    /* Debug snapshot carries the new runtime identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 10) == FLUXA_CABI_OK, "snapshot op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "snapshot response");
+    fluxa_cabi_str_view snapshot = {0};
+    CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
+    CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
+    CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
+          "snapshot runtime hash");
+    snapshot_frame_hash = fnv1a64(response.data, response.size);
+
+    /* Delta carries an explicit base and rejects a future base revision. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 11) == FLUXA_CABI_OK, "delta op");
+    CHECK(add_int(&request, 1) == FLUXA_CABI_OK, "delta base");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "delta response");
+    fluxa_cabi_str_view delta = {0};
+    CHECK(fluxa_cabi_get_str(&response, 2, &delta) != 0, "delta string");
+    CHECK(view_contains(&delta, "\"base_revision\":1"), "delta base revision");
+    CHECK(view_contains(&delta, "\"revision\":4"), "delta end revision");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 11) == FLUXA_CABI_OK, "invalid delta op");
+    CHECK(add_int(&request, 99) == FLUXA_CABI_OK, "invalid delta base");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(!response_ok(&response), "future delta base rejected");
+    CHECK(response_int(&response, 1) == 5001, "future delta error code");
+
+    /* Same causal coordinates must yield the same draw across exchanges. */
+    int32_t first_draw = 0;
+    int32_t second_draw = 0;
+    for (int pass = 0; pass < 2; ++pass) {
+        fluxa_cabi_message_reset(&request);
+        CHECK(add_int(&request, 12) == FLUXA_CABI_OK, "draw op");
+        CHECK(add_int(&request, 918273) == FLUXA_CABI_OK, "draw seed");
+        CHECK(add_int(&request, 3) == FLUXA_CABI_OK, "draw system");
+        CHECK(add_int(&request, 45) == FLUXA_CABI_OK, "draw entity");
+        CHECK(add_int(&request, 900) == FLUXA_CABI_OK, "draw tick");
+        CHECK(add_int(&request, 2) == FLUXA_CABI_OK, "draw counter");
+        CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+        CHECK(response_ok(&response), "draw response");
+        if (pass == 0) first_draw = response_int(&response, 2);
+        if (pass == 1) second_draw = response_int(&response, 2);
+    }
+    CHECK(first_draw == second_draw, "deterministic draw across exchanges");
+
+    /* Unknown application operations are typed failures and preserve state. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 999) == FLUXA_CABI_OK, "unknown op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(!response_ok(&response), "unknown operation rejected");
+    CHECK(response_int(&response, 1) == 4001, "unknown operation error code");
+
+    /* Malformed wire is rejected and does not crash the persistent runtime. */
+    {
+        const uint8_t malformed[] = {0x46, 0x58, 0x43, 0x42, 0xff};
+        fluxa_cabi_view bad_input = {malformed, sizeof(malformed)};
+        memset(&error, 0, sizeof(error));
+        CHECK(fluxa_cabi_exchange(runtime, &bad_input, &response, &error) == FLUXA_CABI_EWIRE,
+              "malformed wire rejected");
+    }
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 9) == FLUXA_CABI_OK, "post-error status op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "runtime survives malformed wire");
+
+    printf("TRACE cabi_m0 draw=%d snapshot_frame=%016llx\n",
+           first_draw, (unsigned long long)snapshot_frame_hash);
+    printf("PASS cabi_m0 (%s)\n", fluxa_cabi_version_string());
+    exit_code = 0;
+
+fail:
+    fluxa_cabi_message_free(&request);
+    fluxa_cabi_close(runtime);
+    return exit_code;
+}

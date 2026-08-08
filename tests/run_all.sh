@@ -16,3 +16,4 @@ test "$first" = "$second"
 printf '%s\n' "$first"
 printf '%s\n' "PASS cross_process_replay"
 
+"$project_dir/tests/run_cabi.sh"

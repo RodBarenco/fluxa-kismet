@@ -10,5 +10,5 @@ Block Versions {
     fn simulation_profile() str { return "m0a-empty" }
     fn scenario() str { return "m0a-empty" }
     fn parameter_set() str { return "none" }
-    fn fluxa_runtime() str { return "sha256:c2fbf7cd67050ff37667d10b1c03fafbeb335c264021c399ffd5dfb66de1fe2b" }
+    fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }
 }
