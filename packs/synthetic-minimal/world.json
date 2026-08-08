@@ -48,6 +48,13 @@
     {"knowledge_id":402,"capability_code":4,"base_effect_ppm":700000,"institution_weight_ppm":300000,"specialist_weight_ppm":300000},
     {"knowledge_id":402,"capability_code":5,"base_effect_ppm":600000,"institution_weight_ppm":400000,"specialist_weight_ppm":200000}
   ],
+  "capability_applications": [
+    {"capability_code":3,"mechanism_code":1,"maximum_effect_ppm":500000},
+    {"capability_code":1,"mechanism_code":2,"maximum_effect_ppm":400000},
+    {"capability_code":5,"mechanism_code":3,"maximum_effect_ppm":500000},
+    {"capability_code":4,"mechanism_code":4,"maximum_effect_ppm":600000},
+    {"capability_code":2,"mechanism_code":5,"maximum_effect_ppm":800000}
+  ],
   "initial_knowledge": [
     {"cell_id":102,"knowledge_id":401,"adoption_ppm":800000,"institutionalized_flag":1}
   ],

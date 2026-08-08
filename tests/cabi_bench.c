@@ -170,6 +170,14 @@ int main(void) {
     request_int(&request, 33);
     if (!run_case(runtime, &request, "CAPABILITY_STATE")) goto done;
 
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 34);
+    if (!run_case(runtime, &request, "CAPABILITY_APPS")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 35);
+    if (!run_case(runtime, &request, "CAPABILITY_APP_STATE")) goto done;
+
     puts("PASS cabi_bench");
     exit_code = 0;
 

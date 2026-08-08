@@ -13,6 +13,7 @@
   "capability_effects": [
     {"knowledge_id":1,"capability_code":1,"base_effect_ppm":500000,"institution_weight_ppm":700000,"specialist_weight_ppm":400000}
   ],
+  "capability_applications": [],
   "initial_knowledge": [],
   "settlements": [],
   "polities": []

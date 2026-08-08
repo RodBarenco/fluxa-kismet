@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 7, "server protocol minor");
+    CHECK(response_int(&response, 3) == 8, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "8324e3e3e72546e8fa2b374ba59d00e32d80d6b5ad981e5de3f5e30d5f7dfd23"),
+    CHECK(view_contains(&snapshot, "dd4b51ef2a9a8d2867640ade0b52d6146903ea1684d6e4e234c0df90a135abf5"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "975ab487a2321519e90781bf5a0dd5788ecfe7aba1ee4b0760f075db3f11b2ef"),
+    CHECK(view_contains(&snapshot, "8677ca112bbeb64950f8316ae8fc9ed2200f102eb423cd7728c274825fd4f6a0"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -414,6 +414,30 @@ int main(void) {
     CHECK(response_int(&response, 5) == 1, "first capability settlement");
     CHECK(response_int(&response, 6) == 1, "first capability family state");
     CHECK(response_int(&response, 7) > 0, "first capability effective value");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 34) == FLUXA_CABI_OK, "capability application buffer op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "capability application buffer response");
+    CHECK(response_int(&response, 2) == 1, "capability application layout");
+    CHECK(response_int(&response, 3) == 5, "capability application count");
+    CHECK(response_int(&response, 4) == 3, "first applied capability family");
+    CHECK(response_int(&response, 5) == 1, "first physical mechanism");
+    CHECK(response_int(&response, 6) == 500000, "first maximum application effect");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 35) == FLUXA_CABI_OK, "capability application state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "capability application state response");
+    CHECK(response_int(&response, 2) == 1, "capability application state layout");
+    CHECK(response_int(&response, 4) == 32, "capability application state row count");
+    CHECK(response_int(&response, 5) == 1, "first application settlement");
+    CHECK(response_int(&response, 6) == 1, "first application mechanism");
+    int has_applied_causal_effect = 0;
+    for (int row = 0; row < 32; ++row) {
+        if (response_int(&response, 7 + row * 3) > 0) has_applied_causal_effect = 1;
+    }
+    CHECK(has_applied_causal_effect, "at least one applied causal effect");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;

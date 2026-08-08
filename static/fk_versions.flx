@@ -1,14 +1,14 @@
 // Reproducibility identity for every response and artifact.
 Block Versions {
     fn protocol_major() int { return 0 }
-    fn protocol_minor() int { return 7 }
-    fn engine() str { return "0.6.0" }
-    fn protocol() str { return "0.7.0" }
-    fn world_pack() str { return "6.0.0" }
-    fn dataset() str { return "4.0.0" }
-    fn formula() str { return "fk-formulas-m6-capabilities/1.0.0" }
-    fn simulation_profile() str { return "m6-contextual-capabilities/1.0.0" }
-    fn scenario() str { return "synthetic-contextual-capabilities/1.0.0" }
-    fn parameter_set() str { return "m6-capabilities-k1/1.0.0" }
+    fn protocol_minor() int { return 8 }
+    fn engine() str { return "0.7.0" }
+    fn protocol() str { return "0.8.0" }
+    fn world_pack() str { return "7.0.0" }
+    fn dataset() str { return "5.0.0" }
+    fn formula() str { return "fk-formulas-m6-causal-capabilities/1.0.0" }
+    fn simulation_profile() str { return "m6-causal-capabilities/1.0.0" }
+    fn scenario() str { return "synthetic-causal-capabilities/1.0.0" }
+    fn parameter_set() str { return "m6-causal-capabilities-k1/1.0.0" }
     fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }
 }

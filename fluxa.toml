@@ -1,7 +1,7 @@
 [project]
 name = "fluxa-kismet"
 id = "org.fluxa.kismet"
-version = "0.2.0"
+version = "0.7.0"
 entry = "main.flx"
 type = "headless"
 
@@ -11,7 +11,7 @@ module_cap = 32
 gc_cap = 1024
 prst_cap = 64
 prst_graph_cap = 256
-ast_pool_cap = 12288
+ast_pool_cap = 16384
 ast_str_pool_cap = 262144
 
 [libs]

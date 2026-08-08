@@ -1,0 +1,180 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(int condition, str label) nil {
+    if condition == 0 {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+Block Counterfactual {
+    int arr population[2] = 0
+    int arr simulation_checksum[2] = 0
+    int arr produced_total[2] = 0
+    int arr spoiled_total[2] = 0
+    int arr deaths_total[2] = 0
+    int arr knowledge_losses[2] = 0
+    int arr retained_stock_ppm[2] = 0
+    int arr route_capacity[2] = 0
+    int arr route_retained_ppm[2] = 0
+    int arr preservation_effect_ppm[2] = 0
+    int arr transport_potential_ppm[2] = 0
+
+    fn run(int result_slot, int effects_enabled) nil {
+        int created = fk_protocol.Protocol.create_session(515151)
+        expect(created > 0, "counterfactual session created")
+        fk_capability_bus.CapabilityBus.set_enabled(effects_enabled)
+        int started = fk_session.Session.start()
+        expect(started == 1, "counterfactual session started")
+        int year = 0
+        int cells = fk_world.World.cell_count()
+        while year < 150 {
+            int advanced = fk_session.Session.advance(1)
+            expect(advanced == 1, "counterfactual year advanced")
+            int cell = 0
+            while cell < cells {
+                produced_total[result_slot] = produced_total[result_slot]
+                    + fk_simulation.Simulation.produced(cell)
+                spoiled_total[result_slot] = spoiled_total[result_slot]
+                    + fk_simulation.Simulation.spoiled(cell)
+                deaths_total[result_slot] = deaths_total[result_slot]
+                    + fk_simulation.Simulation.death_count(cell)
+                cell = cell + 1
+            }
+            year = year + 1
+        }
+        population[result_slot] = fk_simulation.Simulation.total_population_all()
+        simulation_checksum[result_slot] = fk_simulation.Simulation.causal_checksum()
+        knowledge_losses[result_slot] = fk_knowledge.Knowledge.total_knowledge_loss_events()
+        int anchor_cell = fk_simulation.Simulation.settlement_anchor_slot(0)
+        retained_stock_ppm[result_slot] = fk_simulation.Simulation.capability_retained_stock_ppm(anchor_cell)
+        int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            int settlement_cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            int candidate_capacity = fk_simulation.Simulation.capability_route_capacity(settlement_cell)
+            if candidate_capacity > route_capacity[result_slot] {
+                route_capacity[result_slot] = candidate_capacity
+            }
+            int candidate_preservation = fk_capability_bus.CapabilityBus.read(settlement_cell, 5)
+            if candidate_preservation > preservation_effect_ppm[result_slot] {
+                preservation_effect_ppm[result_slot] = candidate_preservation
+            }
+            int settlement_cell_id = fk_world.World.cell_identifier(settlement_cell)
+            int transport_potential = fk_capabilities.Capabilities.application_value(settlement, 4)
+            int edge = 0
+            while edge < fk_world.World.mobility_edge_count() {
+                if fk_world.World.mobility_from(edge) == settlement_cell_id
+                    && transport_potential > transport_potential_ppm[result_slot] {
+                    int candidate_retention = fk_simulation.Simulation.capability_route_retained_ppm(
+                        settlement_cell, edge)
+                    route_retained_ppm[result_slot] = candidate_retention
+                    transport_potential_ppm[result_slot] = transport_potential
+                }
+                edge = edge + 1
+            }
+            settlement = settlement + 1
+        }
+        int closed = fk_session.Session.close()
+        expect(closed == 1, "counterfactual session closed")
+    }
+
+    fn metric(int metric_code, int result_slot) int {
+        if metric_code == 1 { return population[result_slot] }
+        if metric_code == 2 { return simulation_checksum[result_slot] }
+        if metric_code == 3 { return produced_total[result_slot] }
+        if metric_code == 4 { return spoiled_total[result_slot] }
+        if metric_code == 5 { return deaths_total[result_slot] }
+        if metric_code == 6 { return knowledge_losses[result_slot] }
+        if metric_code == 7 { return retained_stock_ppm[result_slot] }
+        if metric_code == 8 { return route_capacity[result_slot] }
+        if metric_code == 9 { return route_retained_ppm[result_slot] }
+        if metric_code == 10 { return preservation_effect_ppm[result_slot] }
+        return 0
+    }
+}
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load causal fixture")
+expect(fk_capability_bus.CapabilityBus.capacity() == 16, "mechanism bus is extensible")
+Counterfactual.run(0, 1)
+Counterfactual.run(1, 0)
+
+int active_population = Counterfactual.metric(1, 0)
+int neutral_population = Counterfactual.metric(1, 1)
+int active_checksum = Counterfactual.metric(2, 0)
+int neutral_checksum = Counterfactual.metric(2, 1)
+int active_production = Counterfactual.metric(3, 0)
+int neutral_production = Counterfactual.metric(3, 1)
+int active_spoilage = Counterfactual.metric(4, 0)
+int neutral_spoilage = Counterfactual.metric(4, 1)
+int active_deaths = Counterfactual.metric(5, 0)
+int neutral_deaths = Counterfactual.metric(5, 1)
+int active_losses = Counterfactual.metric(6, 0)
+int neutral_losses = Counterfactual.metric(6, 1)
+int active_retention = Counterfactual.metric(7, 0)
+int neutral_retention = Counterfactual.metric(7, 1)
+int active_route_capacity = Counterfactual.metric(8, 0)
+int neutral_route_capacity = Counterfactual.metric(8, 1)
+int active_route_retention = Counterfactual.metric(9, 0)
+int neutral_route_retention = Counterfactual.metric(9, 1)
+int active_preservation = Counterfactual.metric(10, 0)
+int neutral_preservation = Counterfactual.metric(10, 1)
+print(active_population)
+print(neutral_population)
+print(active_production)
+print(neutral_production)
+print(active_spoilage)
+print(neutral_spoilage)
+print(active_deaths)
+print(neutral_deaths)
+print(active_losses)
+print(neutral_losses)
+print(active_retention)
+print(neutral_retention)
+print(active_route_capacity)
+print(neutral_route_capacity)
+print(active_route_retention)
+print(neutral_route_retention)
+print(active_preservation)
+print(neutral_preservation)
+expect(active_checksum != neutral_checksum,
+    "capabilities change causal simulation state")
+expect(active_production > neutral_production,
+    "collective capability raises realized production")
+expect(active_retention > neutral_retention,
+    "stock capability raises retention for equal exposure")
+expect(active_population != neutral_population,
+    "capability feedback reaches population")
+if active_route_capacity <= neutral_route_capacity {
+    print("FAIL route capability raises physical carrying capacity")
+    int route_capacity_failure = 1 / 0
+}
+if active_route_retention <= neutral_route_retention {
+    print("FAIL transport capability raises retained shipment fraction")
+    int route_retention_failure = 1 / 0
+}
+if active_preservation <= neutral_preservation {
+    print("FAIL knowledge preservation mechanism reaches its consumer")
+    int preservation_failure = 1 / 0
+}
+print("PASS m6_causal_closure")

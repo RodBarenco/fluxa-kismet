@@ -10,6 +10,7 @@ import static fk_versions
 import static fk_rng
 import static fk_parameters
 import static fk_math
+import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge
 import static fk_capabilities
@@ -46,7 +47,8 @@ expect(fk_world.World.loaded() == 0, "invalid capability leaves world unloaded")
 expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load synthetic pack")
 expect(fk_world.World.loaded() == 1, "world marked loaded")
 expect(fk_world.World.world_pack_id() == "fk.synthetic.minimal", "pack identity")
-expect(fk_world.World.world_schema_version() == "4.0.0", "schema identity")
+expect(fk_world.World.world_schema_version() == "5.0.0", "schema identity")
+expect(fk_world.World.capability_application_field(-1, 0) == 5, "capability applications loaded")
 expect(fk_world.World.width() == 3, "grid width")
 expect(fk_world.World.height() == 2, "grid height")
 expect(fk_world.World.cell_count() == 6, "cell count")

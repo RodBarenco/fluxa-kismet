@@ -15,6 +15,31 @@ implementation milestones.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
+## 0.7.0 - 2026-08-08
+
+### Added
+
+- Data-driven capability applications connecting contextual knowledge capacity
+  to bounded physical mechanisms without named-technology triggers.
+- A neutral 16-mechanism, one-tick-lag application bus; the first vertical slice
+  affects managed harvest, stock protection, route capacity, transport
+  protection, and knowledge retention.
+- Paired same-seed ablation tests proving population, production, and normalized
+  stock-retention consequences instead of merely reporting capability scores.
+- C ABI buffers for application definitions and applied settlement state,
+  snapshot counts, focused bus regression coverage, and ADR 0011.
+
+### Changed
+
+- Advanced the engine to `0.7.0`, protocol to `0.8.0`, World Pack to `7.0.0`,
+  dataset schema to `5.0.0`, and formula/profile identities to M6 causal closure.
+- Split parsing and physical transforms into small helpers to respect Fluxa's
+  256-node function boundary, and hoisted namespaced results before calls.
+- Raised only the configurable AST pool reserve to avoid fallback allocations;
+  this is a performance reserve, not a semantic model limit.
+- Clarified the earlier M6 diagnosis: `scope_cap` is configurable in TOML; the
+  relevant implementation constraints are function size and safe call shape.
+
 ## 0.6.0 - 2026-08-08
 
 ### Added

@@ -1,4 +1,4 @@
-// Fluxa Kismet M6.0 — deterministic contextual capabilities demonstration.
+// Fluxa Kismet M6.1 — deterministic causal capabilities demonstration.
 import std math
 import std json
 import std json2
@@ -10,6 +10,7 @@ import static fk_versions
 import static fk_rng
 import static fk_parameters
 import static fk_math
+import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge
 import static fk_capabilities
@@ -21,7 +22,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 7)
+int compatible = fk_protocol.Protocol.handshake(0, 8)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

@@ -36,6 +36,7 @@ Block Snapshot {
         out = json.set(out, "knowledge_definition_count", json.from_int(fk_world.World.knowledge_definition_count()))
         out = json.set(out, "institution_definition_count", json.from_int(fk_world.World.institution_definition_count()))
         out = json.set(out, "capability_effect_count", json.from_int(fk_world.World.capability_effect_field(-1, 0)))
+        out = json.set(out, "capability_application_count", json.from_int(fk_world.World.capability_application_field(-1, 0)))
         out = json.set(out, "settlement_count", json.from_int(fk_simulation.Simulation.active_settlement_count()))
         out = json.set(out, "active_trade_route_count", json.from_int(fk_simulation.Simulation.active_trade_route_count()))
         out = json.set(out, "knowledge_state_count", json.from_int(fk_knowledge.Knowledge.knowledge_state_count()))

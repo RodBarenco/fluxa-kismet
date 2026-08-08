@@ -1,0 +1,35 @@
+// Neutral one-tick-lag exchange between capability production and consumers.
+// Mechanisms are generic causal channels defined by the World Pack.
+Block CapabilityBus {
+    int enabled = 1
+    int mechanism_capacity = 16
+    int arr cell_effect[256] = 0
+
+    fn clear() nil {
+        int i = 0
+        while i < 256 {
+            cell_effect[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn publish(int bus_publish_cell, int bus_publish_mechanism, int bus_publish_effect) nil {
+        int bus_publish_offset = bus_publish_cell * mechanism_capacity + bus_publish_mechanism - 1
+        if enabled == 1 { cell_effect[bus_publish_offset] = bus_publish_effect }
+        if enabled == 0 { cell_effect[bus_publish_offset] = 0 }
+    }
+
+    fn read(int bus_read_cell, int bus_read_mechanism) int {
+        int bus_read_offset = bus_read_cell * mechanism_capacity + bus_read_mechanism - 1
+        return cell_effect[bus_read_offset]
+    }
+
+    fn set_enabled(int bus_enabled) nil {
+        enabled = 0
+        if bus_enabled != 0 { enabled = 1 }
+        clear()
+    }
+
+    fn is_enabled() int { return enabled }
+    fn capacity() int { return mechanism_capacity }
+}

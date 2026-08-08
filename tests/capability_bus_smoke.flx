@@ -1,0 +1,6 @@
+import static fk_capability_bus
+
+fk_capability_bus.CapabilityBus.clear()
+fk_capability_bus.CapabilityBus.publish(2, 3, 445566)
+print(fk_capability_bus.CapabilityBus.read(2, 3))
+print("PASS capability_bus_smoke")

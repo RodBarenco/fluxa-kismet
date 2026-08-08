@@ -16,6 +16,7 @@ import static fk_versions
 import static fk_rng
 import static fk_parameters
 import static fk_math
+import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge
 import static fk_capabilities
@@ -31,6 +32,43 @@ fn response_begin(int ok, int error_code) nil {
     cabi.response_reset()
     if ok == 1 { cabi.write_bool(true) } else { cabi.write_bool(false) }
     cabi.write_int(error_code)
+}
+
+fn write_capability_applications() nil {
+    int application_count = fk_world.World.capability_application_field(-1, 0)
+    cabi.write_int(1)
+    cabi.write_int(application_count)
+    int i = 0
+    while i < application_count {
+        int family = fk_world.World.capability_application_field(i, 0)
+        int mechanism = fk_world.World.capability_application_field(i, 1)
+        int maximum_effect = fk_world.World.capability_application_field(i, 2)
+        cabi.write_int(family)
+        cabi.write_int(mechanism)
+        cabi.write_int(maximum_effect)
+        i = i + 1
+    }
+}
+
+fn write_capability_application_state() nil {
+    int settlement_count = fk_simulation.Simulation.active_settlement_count()
+    int mechanism_count = fk_capability_bus.CapabilityBus.capacity()
+    int revision = fk_session.Session.rev()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(settlement_count * mechanism_count)
+    int settlement = 0
+    while settlement < settlement_count {
+        int mechanism = 1
+        while mechanism <= mechanism_count {
+            int applied_effect = fk_capability_bus.CapabilityBus.read(settlement, mechanism)
+            cabi.write_int(settlement + 1)
+            cabi.write_int(mechanism)
+            cabi.write_int(applied_effect)
+            mechanism = mechanism + 1
+        }
+        settlement = settlement + 1
+    }
 }
 
 fn cabi_dispatch() int {
@@ -640,6 +678,28 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_capabilities.Capabilities.capability_state_field(i, 4))
             i = i + 1
         }
+        return 0
+    }
+
+    // 34: CAPABILITY_APPLICATION_BUFFER v1 rows
+    // [capability_family, mechanism_code, maximum_effect_ppm].
+    if operation == 34 {
+        int ok = fk_world.World.loaded()
+        int error_code = 0
+        if ok == 0 { error_code = 6009 }
+        response_begin(ok, error_code)
+        write_capability_applications()
+        return 0
+    }
+
+    // 35: CAPABILITY_APPLICATION_STATE_BUFFER v1 rows
+    // [settlement, mechanism_code, applied_effect_ppm].
+    if operation == 35 {
+        int ok = fk_capabilities.Capabilities.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 9001 }
+        response_begin(ok, error_code)
+        write_capability_application_state()
         return 0
     }
 

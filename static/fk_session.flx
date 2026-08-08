@@ -75,6 +75,25 @@ Block Session {
         return 1
     }
 
+    fn prepare_capability_inputs() nil {
+        fk_capability_bus.CapabilityBus.clear()
+        int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            int output_effect = fk_capabilities.Capabilities.application_value(settlement, 1)
+            int stock_effect = fk_capabilities.Capabilities.application_value(settlement, 2)
+            int route_effect = fk_capabilities.Capabilities.application_value(settlement, 3)
+            int transport_effect = fk_capabilities.Capabilities.application_value(settlement, 4)
+            int preservation_effect = fk_capabilities.Capabilities.application_value(settlement, 5)
+            fk_capability_bus.CapabilityBus.publish(cell, 1, output_effect)
+            fk_capability_bus.CapabilityBus.publish(cell, 2, stock_effect)
+            fk_capability_bus.CapabilityBus.publish(cell, 3, route_effect)
+            fk_capability_bus.CapabilityBus.publish(cell, 4, transport_effect)
+            fk_capability_bus.CapabilityBus.publish(cell, 5, preservation_effect)
+            settlement = settlement + 1
+        }
+    }
+
     fn advance(int steps) int {
         if state != 2 {
             last_error = 1005
@@ -90,6 +109,7 @@ Block Session {
             if fk_simulation.Simulation.ready() == 0 { last_error = 7002 return 0 }
             if fk_knowledge.Knowledge.ready() == 0 { last_error = 8001 return 0 }
             if fk_capabilities.Capabilities.ready() == 0 { last_error = 9001 return 0 }
+            prepare_capability_inputs()
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
                 return 0

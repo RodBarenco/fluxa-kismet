@@ -5,6 +5,8 @@
   "minimum_fk_engine_version": "0.1.0",
   "minimum_fk_protocol_version": "0.2.0",
   "formula_profile": "none",
+  "calendar_model": "fixed-step",
+  "coordinate_model": "synthetic-cartesian",
   "grid_model_version": "synthetic-grid/1.0.0",
   "units_profile": "fk-m1-integer-units/1.0.0",
   "grid_width": 1,
@@ -22,6 +24,12 @@
     "resource_definition_count": 0,
     "resource_occurrence_count": 0,
     "initial_population_group_count": 0,
+    "mobility_edge_count": 0,
+    "knowledge_definition_count": 0,
+    "institution_definition_count": 0,
+    "capability_effect_count": 0,
+    "capability_application_count": 0,
+    "initial_knowledge_state_count": 0,
     "initial_settlement_count": 0,
     "initial_polity_count": 0
   }

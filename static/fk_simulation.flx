@@ -31,6 +31,7 @@ Block Simulation {
     int arr last_food_exported_kcal_thousands[16] = 0
     int arr last_transport_loss_kcal_thousands[16] = 0
 
+
     int arr pretrade_food_kcal_thousands[16] = 0
     int arr trade_surplus_kcal_thousands[16] = 0
     int arr trade_deficit_kcal_thousands[16] = 0
@@ -253,16 +254,50 @@ Block Simulation {
         last_labor_other[i] = other_labor
     }
 
+    fn capability_retained_stock_ppm(int supply_cell) int {
+        int protection_effect = fk_capability_bus.CapabilityBus.read(supply_cell, 2)
+        float protection_fraction = math.to_float(protection_effect) / 1000000.0
+        float base_hazard = fk_parameters.Parameters.spoilage_hazard_year()
+        float effective_hazard = base_hazard * (1.0 - protection_fraction)
+        return fk_math.MathContract.retained_stock_ppm(effective_hazard)
+    }
+
+    fn capability_managed_potential(int supply_cell) int {
+        int physical_potential = fk_world.World.cell_bioproductive_capacity(supply_cell) / 1000
+        int harvest_fraction = fk_parameters.Parameters.harvest_fraction_ppm()
+        int managed = fk_math.MathContract.multiply_ppm(physical_potential, harvest_fraction)
+        int output_effect = fk_capability_bus.CapabilityBus.read(supply_cell, 1)
+        int gain = fk_math.MathContract.multiply_ppm(managed, output_effect)
+        managed = managed + gain
+        if managed > physical_potential { managed = physical_potential }
+        return managed
+    }
+
+    fn capability_route_capacity(int origin_cell) int {
+        int capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
+        int capacity_effect = fk_capability_bus.CapabilityBus.read(origin_cell, 3)
+        int capacity_gain = fk_math.MathContract.multiply_ppm(capacity, capacity_effect)
+        return capacity + capacity_gain
+    }
+
+    fn capability_route_retained_ppm(int origin_cell, int edge_slot) int {
+        int protection_effect = fk_capability_bus.CapabilityBus.read(origin_cell, 4)
+        float protection_fraction = math.to_float(protection_effect) / 1000000.0
+        float base_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
+        int travel_minutes = fk_world.World.mobility_travel_time(edge_slot)
+        float travel = math.to_float(travel_minutes)
+        float effective_hazard = base_hazard * (1.0 - protection_fraction) * travel
+        return fk_math.MathContract.survival_probability_ppm(effective_hazard)
+    }
+
     fn calculate_food_supply(int i) nil {
         int existing = food_stock_kcal_thousands[i]
-        int retained_ppm = fk_math.MathContract.retained_stock_ppm(fk_parameters.Parameters.spoilage_hazard_year())
+        int retained_ppm = capability_retained_stock_ppm(i)
         int retained = fk_math.MathContract.multiply_ppm(existing, retained_ppm)
         int spoilage = existing - retained
         int production = 0
         if total_at(i) > 0 {
-            int potential_kcal_thousands = fk_world.World.cell_bioproductive_capacity(i) / 1000
-            int managed_potential = fk_math.MathContract.multiply_ppm(potential_kcal_thousands,
-                fk_parameters.Parameters.harvest_fraction_ppm())
+            int managed_potential = capability_managed_potential(i)
             int workers_for_full_output = managed_potential / fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
             if managed_potential % fk_parameters.Parameters.full_output_per_worker_kcal_thousands() > 0 {
                 workers_for_full_output = workers_for_full_output + 1
@@ -346,12 +381,10 @@ Block Simulation {
                 if shipment > trade_deficit_kcal_thousands[destination] {
                     shipment = trade_deficit_kcal_thousands[destination]
                 }
-                int route_capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
+                int route_capacity = capability_route_capacity(origin)
                 if shipment > route_capacity { shipment = route_capacity }
                 if shipment > 0 {
-                    float loss_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
-                        * math.to_float(fk_world.World.mobility_travel_time(e))
-                    int retained_ppm = fk_math.MathContract.survival_probability_ppm(loss_hazard)
+                    int retained_ppm = capability_route_retained_ppm(origin, e)
                     int delivered = fk_math.MathContract.multiply_ppm(shipment, retained_ppm)
                     int loss = shipment - delivered
                     trade_surplus_kcal_thousands[origin] = trade_surplus_kcal_thousands[origin] - shipment
@@ -382,17 +415,13 @@ Block Simulation {
                         if shipment > trade_deficit_kcal_thousands[destination] {
                             shipment = trade_deficit_kcal_thousands[destination]
                         }
-                        int route_capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
+                        int route_capacity = capability_route_capacity(origin)
                         if shipment > route_capacity { shipment = route_capacity }
                         if shipment > 0 {
-                            float first_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
-                                * math.to_float(fk_world.World.mobility_travel_time(first_edge))
-                            int first_retained = fk_math.MathContract.survival_probability_ppm(first_hazard)
+                            int first_retained = capability_route_retained_ppm(origin, first_edge)
                             int first_delivered = fk_math.MathContract.multiply_ppm(shipment, first_retained)
                             int first_loss = shipment - first_delivered
-                            float second_hazard = fk_parameters.Parameters.transport_loss_hazard_per_minute()
-                                * math.to_float(fk_world.World.mobility_travel_time(second_edge))
-                            int second_retained = fk_math.MathContract.survival_probability_ppm(second_hazard)
+                            int second_retained = capability_route_retained_ppm(origin, second_edge)
                             int delivered = fk_math.MathContract.multiply_ppm(first_delivered, second_retained)
                             int second_loss = first_delivered - delivered
                             trade_surplus_kcal_thousands[origin] = trade_surplus_kcal_thousands[origin] - shipment
