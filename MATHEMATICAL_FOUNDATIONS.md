@@ -190,6 +190,24 @@ doméstico e de subsistência participa do orçamento mesmo quando não passa po
 mercado. Até essa migração, `0,70` permanece classe D e não deve ser interpretado
 como estimativa de nenhuma sociedade real.
 
+A forma mínima planejada é classe C/D: observações sustentam que participação,
+habilidade e produtividade variam com idade, tarefa e população; interpolação,
+quantização e coeficientes concretos continuam contratos D até calibração. Para
+cada fator `f` haverá pontos `(idade, valor)` no World Pack:
+
+```text
+f(x) = f_i + (f_(i+1)-f_i)*(x-a_i)/(a_(i+1)-a_i), a_i <= x <= a_(i+1)
+
+capacity[g,d] = sum_x P[g,x] * participation[g,d](x)
+  * time[g,d](x) * productivity[g,d](x)
+```
+
+Não existe idade ativa no código. Agricultura, cuidado, artesanato, transporte,
+administração ou aprendizagem podem possuir curvas distintas, inclusive dentro
+da mesma população. O perfil pode descrever trabalho infantil documentado em
+uma economia pré-industrial, mas não presume sua presença, segurança ou igual
+produtividade em outro contexto.
+
 ### 6.2 Rotas e perdas
 
 Classe A para conservação e B/C para sobrevivência exponencial:

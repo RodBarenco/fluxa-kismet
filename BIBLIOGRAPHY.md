@@ -488,6 +488,13 @@ decisão exata que transformou pesquisa em software.
     <https://doi.org/10.1080/13545701.2012.746465>. Reserva metodológica para
     sub-registro histórico de trabalho feminino, familiar, informal e doméstico;
     ausência documental não equivale a inatividade.
+99. **A/R — Humphries, J. (2010).** *Childhood and Child Labour in the British
+    Industrial Revolution*. Cambridge University Press.
+    <https://doi.org/10.1017/CBO9780511780455>. Combina análise quantitativa e
+    qualitativa de mais de 600 autobiografias operárias para estimar idade de
+    início, ocupações, aprendizagem e escolarização. Sustenta perfis históricos
+    de trabalho infantil dependentes de família, setor, tecnologia e período,
+    não uma participação infantil fixa ou universal.
 
 ## Regras bibliográficas do projeto
 

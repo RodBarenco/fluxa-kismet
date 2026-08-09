@@ -23,7 +23,23 @@ systematically under-record household, informal, and women's work.
 Labor availability will become a World-Pack-supplied, population-specific life
 course profile. Biological sex and socially organized gender are separate
 dimensions when the evidence supports both. Neither is an occupation, a rank,
-or a universal productivity coefficient.
+or a universal productivity coefficient. There will be no source-code age at
+which work switches on or off.
+
+Each population/task profile supplies ordered age knots. The deterministic
+class-D baseline evaluates values between knots by fixed-point piecewise-linear
+interpolation:
+
+```text
+curve(x; (a0,v0)...(an,vn)) =
+    v_i + (v_(i+1)-v_i) * (x-a_i)/(a_(i+1)-a_i)
+    where a_i <= x <= a_(i+1)
+```
+
+Participation, available time, capacity, skill, risk, and task access have
+independent curves. They need not peak at the same age or even be monotonic.
+The knots and their uncertainty/provenance belong to the World Pack; only the
+bounded interpolation and conservation rules belong to the engine.
 
 For population `g`, age band `a`, recorded sex class `s`, social-role profile
 `r`, task domain `d`, season `q`, and tick `t`:
@@ -63,8 +79,9 @@ remain distinguishable even when several contribute to the same final output.
 
 ## Required implementation order
 
-1. Replace the three broad demographic cohorts with age bands sufficient for
-   life-course curves while preserving exact population conservation.
+1. Replace the three broad demographic cohorts with conserved age resolution
+   sufficient to evaluate dataset curves; no band boundary may itself define
+   whether a person works.
 2. Add optional sex composition and social-role profiles to World Packs with
    strict unknown-data semantics.
 3. Add conserved annual/seasonal time budgets and non-market work domains.
@@ -84,6 +101,10 @@ remain distinguishable even when several contribute to the same final output.
   capacity without creating workers.
 - Children and elders may contribute where a profile permits, but schooling,
   learning, rest, risk, and health constraints remain explicit.
+- A profile can reproduce documented pre-industrial child work without making
+  child work inevitable, harmless, equally productive, or universal.
+- Different tasks can have different age-productivity shapes for the same
+  population; one generic age-efficiency curve is forbidden.
 - Changing a gender-role profile can redistribute tasks without changing total
   population or biological composition.
 - Physical task requirements interact with bodies, health, tools, and skills;
@@ -120,4 +141,5 @@ remain distinguishable even when several contribute to the same final output.
 - Anderson et al., “The Myth of Man the Hunter,” including its methodological
   correction: https://doi.org/10.1371/journal.pone.0287101 and
   https://doi.org/10.1371/journal.pone.0309543
-
+- Humphries, *Childhood and Child Labour in the British Industrial Revolution*:
+  https://doi.org/10.1017/CBO9780511780455

@@ -62,6 +62,8 @@ implementation milestones.
 - Record ADR 0029 and its research basis for replacing fixed adult labor
   participation with population-specific life-course, task, care, sex, gender,
   health, skill, tool, and seasonal time-budget profiles.
+- Specify World-Pack age knots with deterministic interpolation so no hardcoded
+  active-age boundary or universal age-productivity curve enters the engine.
 
 ### Changed
 
