@@ -18,7 +18,9 @@ Project history is recorded in [CHANGELOG.md](CHANGELOG.md). Architectural
 decisions and their consequences are indexed in [adr/README.md](adr/README.md).
 The implemented equations, baseline parameters, World Pack data, evidence
 classes, and complete research bibliography are collected in
-[MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md).
+[MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md). The broader,
+status-labelled research record is maintained in
+[BIBLIOGRAPHY.md](BIBLIOGRAPHY.md).
 
 Run the headless protocol demonstration:
 

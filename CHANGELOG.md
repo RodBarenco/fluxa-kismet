@@ -10,9 +10,9 @@ implementation milestones.
 
 ### Added
 
-- Add a public mathematical-foundations companion to the README, separating
-  implemented equations and synthetic parameters from future model candidates
-  and collecting the current data provenance and research bibliography.
+- Add public mathematical-foundations and status-labelled general-bibliography
+  companions to the README, separating implemented equations and synthetic
+  parameters from future model candidates and collecting data provenance.
 
 ### Planned
 

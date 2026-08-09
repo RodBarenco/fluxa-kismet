@@ -1,0 +1,272 @@
+# Bibliografia geral de pesquisa
+
+Esta é a bibliografia pública do Fluxa Kismet. Ela reúne as obras consultadas,
+citadas ou reservadas como base metodológica desde o início do projeto. A
+presença de uma obra nesta lista não significa que sua fórmula já esteja no
+motor nem que seus coeficientes tenham sido adotados.
+
+## Como ler o estado de uso
+
+- **I — implementada:** a obra sustenta uma forma matemática ou decisão que já
+  participa do estado causal.
+- **H — base histórica:** sustenta o mapeamento qualitativo de um World Pack,
+  sem validar seus números.
+- **A — arquitetural:** sustenta uma separação conceitual ou um limite do
+  modelo, não uma equação causal copiada.
+- **R — reservada:** referência estudada para uma etapa futura; ainda não é
+  implementação.
+
+Os contratos e parâmetros correspondentes estão em
+[`MATHEMATICAL_FOUNDATIONS.md`](MATHEMATICAL_FOUNDATIONS.md). ADRs registram a
+decisão exata que transformou pesquisa em software.
+
+## Cidades, assentamentos e aglomeração
+
+1. **I — Bettencourt, L. M. A.; Lobo, J.; Helbing, D.; Kühnert, C.; West, G. B.
+   (2007).** “Growth, innovation, scaling, and the pace of life in cities.”
+   *Proceedings of the National Academy of Sciences*, 104(17), 7301–7306.
+   <https://doi.org/10.1073/pnas.0610172104>. Enviado ao projeto também por
+   <https://ve42.co/CityPaceScaling>. Sustenta power-law scaling e a separação
+   entre infraestrutura sublinear e atividade social superlinear.
+2. **I — Bettencourt, L. M. A. (2013).** “The Origins of Scaling in Cities.”
+   *Science*, 340(6139), 1438–1441.
+   <https://doi.org/10.1126/science.1235823>. Enviado ao projeto também por
+   <https://ve42.co/CityScalingOrigins>. Sustenta o modelo local de interação
+   `N²/A` e os priors teóricos usados no M8.1.
+3. **A/R — Ortman, S. G.; Cabaniss, A. H. F.; Sturm, J. O.; Bettencourt,
+   L. M. A. (2015).** “Settlement scaling and increasing returns in an ancient
+   society.” *Science Advances*, 1(1), e1400066.
+   <https://doi.org/10.1126/sciadv.1400066>. Apoia a investigação de scaling em
+   assentamentos antigos, mas não calibra os expoentes atuais.
+4. **R — Glaeser, E. L.; Gottlieb, J. D. (2009).** “The Wealth of Cities:
+   Agglomeration Economies and Spatial Equilibrium in the United States.”
+   *Journal of Economic Literature*, 47(4), 983–1028.
+   <https://doi.org/10.1257/jel.47.4.983>.
+5. **A — Ribeiro, F. L.; Rybski, D. (2021).** “Mathematical models to explain
+   the origin of urban scaling laws.” *Physics Reports*, 933, 1–39.
+   <https://doi.org/10.1016/j.physrep.2021.06.002>. A variedade de modelos e
+   resultados reforça que não existe um expoente urbano universal.
+
+## Mortalidade, demografia e saúde
+
+6. **I/A — Davenport, R. J. (2021).** “Mortality, migration and epidemiological
+   change in English cities, 1600–1870.” *International Journal of
+   Paleopathology*, 34, 37–49.
+   <https://doi.org/10.1016/j.ijpp.2021.05.001>. Enviado ao projeto também por
+   <https://ve42.co/EnglishCityMortality>. Sustenta a decisão de não transformar
+   população urbana diretamente em mortalidade genérica.
+7. **I — Cox, D. R. (1972).** “Regression Models and Life-Tables.” *Journal of
+   the Royal Statistical Society: Series B*, 34(2), 187–220.
+   <https://doi.org/10.1111/j.2517-6161.1972.tb00899.x>. Sustenta a forma de
+   hazards proporcionais; os coeficientes do FK continuam sintéticos.
+8. **I — United Nations, Department of Economic and Social Affairs, Population
+   Division.** *World Population Prospects 2024: Methodology*.
+   <https://www.un.org/development/desa/pd/content/world-population-prospects-2024>.
+   Referência para a contabilidade cohort-component, não para os parâmetros do
+   fixture.
+9. **R — Leslie, P. H. (1945).** “On the Use of Matrices in Certain Population
+   Mathematics.” *Biometrika*, 33(3), 183–212.
+   <https://doi.org/10.1093/biomet/33.3.183>.
+10. **R — Kermack, W. O.; McKendrick, A. G. (1927).** “A Contribution to the
+    Mathematical Theory of Epidemics.” *Proceedings of the Royal Society A*,
+    115(772), 700–721. <https://doi.org/10.1098/rspa.1927.0118>. Base reservada
+    para SIR/SEIR e transmissão explícita.
+11. **R — Anderson, R. M.; May, R. M. (1991).** *Infectious Diseases of Humans:
+    Dynamics and Control*. Oxford University Press. Base reservada para força
+    de infecção, heterogeneidade e limiares epidemiológicos.
+
+## Agricultura, água, solo e ambiente
+
+12. **R — Allen, R. G.; Pereira, L. S.; Raes, D.; Smith, M. (1998).** *Crop
+    Evapotranspiration: Guidelines for Computing Crop Water Requirements*.
+    FAO Irrigation and Drainage Paper 56.
+    <https://www.fao.org/4/x0490e/x0490e00.htm>. Fonte de Penman–Monteith,
+    coeficientes de cultura e balanço hídrico, ainda não implementados.
+13. **R — Doorenbos, J.; Kassam, A. H. (1979).** *Yield Response to Water*.
+    FAO Irrigation and Drainage Paper 33.
+    <https://www.fao.org/4/i2800e/i2800e00.htm>. Fonte da relação entre
+    evapotranspiração e rendimento, ainda não implementada.
+14. **R — Renard, K. G.; Foster, G. R.; Weesies, G. A.; McCool, D. K.; Yoder,
+    D. C. (1997).** *Predicting Soil Erosion by Water: A Guide to Conservation
+    Planning with RUSLE*. USDA Agriculture Handbook 703.
+    <https://www.ars.usda.gov/ARSUserFiles/64080530/RUSLE/AH_703.pdf>.
+15. **R — Verhulst, P.-F. (1838).** “Notice sur la loi que la population suit
+    dans son accroissement.” *Correspondance Mathématique et Physique*, 10,
+    113–121. Origem do crescimento logístico reservado para recursos
+    renováveis; o FK não usa população logística como capacidade automática.
+
+## Mobilidade, migração e transporte
+
+16. **R — Simini, F.; González, M. C.; Maritan, A.; Barabási, A.-L. (2012).**
+    “A universal model for mobility and migration patterns.” *Nature*, 484,
+    96–100. <https://doi.org/10.1038/nature10856>. Radiation model reservado
+    para a substituição da heurística migratória atual.
+17. **R — McFadden, D. (1974).** “Conditional Logit Analysis of Qualitative
+    Choice Behavior.” Em *Frontiers in Econometrics*, 105–142. Base para
+    escolha de destino por utilidade aleatória.
+18. **A/R — Hansen, W. G. (1959).** “How Accessibility Shapes Land Use.”
+    *Journal of the American Institute of Planners*, 25(2), 73–76.
+    <https://doi.org/10.1080/01944365908978307>. Referência conceitual para
+    acessibilidade; a função atual de custo é um contrato D próprio.
+
+## Produção, aprendizagem e infraestrutura
+
+19. **R — Cobb, C. W.; Douglas, P. H. (1928).** “A Theory of Production.”
+    *American Economic Review*, 18(1), 139–165. Cobb–Douglas permanece
+    catalogada, não implementada.
+20. **R — Arrow, K. J.; Chenery, H. B.; Minhas, B. S.; Solow, R. M. (1961).**
+    “Capital-Labor Substitution and Economic Efficiency.” *Review of Economics
+    and Statistics*, 43(3), 225–250. <https://doi.org/10.2307/1927286>. Origem
+    da CES reservada.
+21. **R — Wright, T. P. (1936).** “Factors Affecting the Cost of Airplanes.”
+    *Journal of the Aeronautical Sciences*, 3(4), 122–128.
+    <https://doi.org/10.2514/8.155>. Fonte da curva de aprendizagem reservada.
+22. **R — Weibull, W. (1951).** “A Statistical Distribution Function of Wide
+    Applicability.” *Journal of Applied Mechanics*, 18(3), 293–297.
+    <https://doi.org/10.1115/1.4010337>. Reservada para confiabilidade e vida
+    útil de infraestrutura.
+
+## Mercado, comércio e distribuição
+
+23. **R — Anderson, J. E.; van Wincoop, E. (2003).** “Gravity with Gravitas: A
+    Solution to the Border Puzzle.” *American Economic Review*, 93(1), 170–192.
+    <https://doi.org/10.1257/000282803321455214>. Structural gravity reservada;
+    o comércio atual é conservação física em rotas declaradas.
+24. **A/R — Walras, L. (1874/1877).** *Éléments d’économie politique pure*.
+    Origem da tradição de tâtonnement. O ajuste exponencial atual é uma
+    adaptação D, não o modelo walrasiano completo.
+25. **R — Gini, C. (1912).** *Variabilità e mutabilità*. Base do coeficiente de
+    Gini reservado para distribuições materiais futuras.
+26. **R — World Bank.** “Gini index — metadata and methodology.”
+    <https://data.worldbank.org/indicator/SI.POV.GINI>.
+27. **R — UNDP.** *Human Development Report: Technical Notes*.
+    <https://hdr.undp.org/data-center/documentation-and-downloads>. Inspiração
+    metodológica para indicadores multidimensionais, nunca um escore causal.
+
+## Conhecimento, inovação e difusão
+
+28. **A/R — Bass, F. M. (1969).** “A New Product Growth for Model Consumer
+    Durables.” *Management Science*, 15(5), 215–227.
+    <https://doi.org/10.1287/mnsc.15.5.215>. A separação entre inovação e
+    imitação informa o desenho atual; a equação de Bass integral não foi
+    copiada.
+29. **A/R — Rogers, E. M. (1962; edições posteriores).** *Diffusion of
+    Innovations*. Free Press. Base conceitual para adoção social heterogênea.
+30. **R — Henrich, J. et al. (2010).** “Markets, Religion, Community Size, and
+    the Evolution of Fairness and Punishment.” *Science*, 327(5972), 1480–1484.
+    <https://doi.org/10.1126/science.1182238>. Reservada para investigar, sem
+    hardcode, efeitos que o Sentinel possa reconhecer como mercado ou religião.
+
+## Redes, influência e ação coletiva
+
+31. **I — Shannon, C. E. (1948).** “A Mathematical Theory of Communication.”
+    *Bell System Technical Journal*, 27, 379–423.
+    <https://doi.org/10.1002/j.1538-7305.1948.tb01338.x>. A entropia normalizada
+    mede dispersão da influência.
+32. **I/A — Freeman, L. C. (1978/1979).** “Centrality in Social Networks:
+    Conceptual Clarification.” *Social Networks*, 1(3), 215–239.
+    <https://doi.org/10.1016/0378-8733(78)90021-7>. Sustenta a distinção entre
+    posição dominante e centralização da distribuição.
+33. **I/A — De Cremer, D.; van Dijk, E. (2008/2011).** “Centralized sanctioning
+    and legitimate authority promote cooperation in humans.” *Proceedings of
+    the Royal Society B*, 278, 2565–2571.
+    <https://doi.org/10.1098/rspb.2011.0047>. Sustenta separar coordenação e
+    legitimidade de coerção/imposição.
+34. **A/R — Ostrom, E. (1990).** *Governing the Commons: The Evolution of
+    Institutions for Collective Action*. Cambridge University Press.
+    <https://doi.org/10.1017/CBO9780511807763>. Base para participação,
+    monitoramento e regras contextuais em ação coletiva.
+35. **A/R — Stanish, C. (2017).** *The Evolution of Human Co-operation: Ritual
+    and Social Complexity in Stateless Societies*. Cambridge University Press.
+    <https://doi.org/10.1017/9781316848128>. Apoia a separação entre ritual,
+    cooperação e Estado automático.
+
+## Legitimidade, desigualdade e formação política
+
+36. **A/R — Levi, M.; Sacks, A.; Tyler, T. R. (2009).** “Conceptualizing
+    Legitimacy, Measuring Legitimating Beliefs.” *American Behavioral
+    Scientist*, 53(3), 354–375.
+    <https://doi.org/10.1177/0002764209338797>. Desempenho, competência,
+    confiança e justiça procedimental são antecedentes distintos da aceitação.
+37. **A/R — Levi, M.; Sacks, A. (2009).** “Legitimating beliefs: Sources and
+    indicators.” *Regulation & Governance*, 3(4), 311–333.
+    <https://doi.org/10.1111/j.1748-5991.2009.01066.x>.
+38. **A/R — Tyler, T. R. (2006).** “Psychological Perspectives on Legitimacy
+    and Legitimation.” *Annual Review of Psychology*, 57, 375–400.
+    <https://doi.org/10.1146/annurev.psych.57.102904.190038>.
+39. **A/R — Lind, E. A.; Kanfer, R.; Earley, P. C. (1990).** “Voice, Control,
+    and Procedural Justice.” *Journal of Personality and Social Psychology*,
+    59(5), 952–959. <https://doi.org/10.1037/0022-3514.59.5.952>. Apoia tratar
+    participação/voz separadamente do resultado material.
+40. **A/R — Currie, T. E.; Greenhill, S. J.; Gray, R. D.; Hasegawa, T.; Mace,
+    R. (2010).** “Rise and fall of political complexity in island South-East
+    Asia and the Pacific.” *Nature*, 467, 801–804.
+    <https://doi.org/10.1038/nature09461>. Evidência contra uma progressão
+    política obrigatória e irreversível.
+41. **A/R — Flannery, K. V. (1999).** “Process and Agency in Early State
+    Formation.” *Cambridge Archaeological Journal*, 9(1), 3–21.
+    <https://doi.org/10.1017/S0959774300015183>. Apoia mecanismos múltiplos em
+    vez de causa única ecológica, ideológica ou pessoal.
+42. **A/R — Runciman, W. G. (1982).** “Origins of States: The Case of Archaic
+    Greece.” *Comparative Studies in Society and History*, 24(3), 351–377.
+    <https://doi.org/10.1017/S0010417500010045>. Apoia múltiplas trajetórias e
+    a necessidade de permanência antes de reconhecer um Estado.
+43. **R — Besley, T.; Persson, T. (2009).** “The Origins of State Capacity:
+    Property Rights, Taxation, and Politics.” *American Economic Review*,
+    99(4), 1218–1244. <https://doi.org/10.1257/aer.99.4.1218>. Reservada para
+    capacidade fiscal e legal explícitas.
+44. **A/R — Boranbay, S.; Guerriero, C. (2020).** “The Origins of the State:
+    Technology, Cooperation and Institutions.” *Journal of Institutional
+    Economics*, 17(1), 29–51.
+    <https://doi.org/10.1017/S1744137420000569>. Útil como hipótese comparativa
+    para cooperação, compromisso e bens públicos na Mesopotâmia, não como lei.
+45. **A/R — van Bavel, B.; Scheffer, M. (2021).** “Historical effects of shocks
+    on inequality: the great leveler revisited.” *Humanities and Social Sciences
+    Communications*, 8, 76. <https://doi.org/10.1057/s41599-021-00763-4>.
+    Mostra que choques semelhantes produzem efeitos distributivos diferentes
+    conforme poder e instituições.
+46. **R — Alfani, G.; Bolla, M.; Scheidel, W. (2025).** “A comparison of income
+    inequality in the Roman and Chinese Han empires.” *Nature Communications*,
+    16, 3248. <https://doi.org/10.1038/s41467-025-58581-0>. Referência futura
+    para desigualdade e extração em impérios; posterior ao período inicial do
+    projeto e ainda não usada como calibração.
+
+## Base histórica do World Pack Babylonia-Inspired
+
+47. **H — Charpin, D.** “La politique hydraulique des rois
+    paléo-babyloniens.”
+    <https://www.cambridge.org/core/services/aop-cambridge-core/content/view/894755C5A9CCC379418E27B88566CA03/S0395264900034569a.pdf/la-politique-hydraulique-des-rois-paleo-babyloniens.pdf>.
+48. **H — Joannès, F.** “Les droits sur l’eau en Babylonie récente.”
+    <https://www.cambridge.org/core/journals/annales-histoire-sciences-sociales/article/les-droits-surleau-en-babylonie-recente/02B10D108B55270032835E9F3A7F3B97>.
+49. **H — Jursa, M.** “Cuneiform Writing in Neo-Babylonian Temple
+    Communities.”
+    <https://academic.oup.com/edited-volume/27992/chapter-abstract/211698375>.
+50. **H — Waerzeggers, C.** “The Pious King: Royal Patronage of Temples.”
+    <https://academic.oup.com/edited-volume/27992/chapter-abstract/211713903>.
+51. **H — *The City of Babylon*, capítulo “Land and Peoples”.**
+    <https://www.cambridge.org/core/books/abs/city-of-babylon/land-and-peoples/CF620E7DF0F8F20D4EED6CB9376D3F10>.
+52. **H — Lawrence, D. et al.** “Hubs and upstarts: pathways to urbanism in the
+    northern Fertile Crescent.” *Antiquity*.
+    <https://www.cambridge.org/core/journals/antiquity/article/hubs-and-upstarts-pathways-to-urbanism-in-the-northern-fertile-crescent/C6EF072AF89E57B79532EB1551CA7EE5>.
+
+## Guerra, coerção e conflito — reservadas
+
+53. **R — Lanchester, F. W. (1916).** *Aircraft in Warfare: The Dawn of the
+    Fourth Arm*. Origem dos modelos de atrição; sua aplicação depende do tipo
+    de combate e não está no motor.
+54. **R — Turchin, P.; Nefedov, S. A. (2009).** *Secular Cycles*. Princeton
+    University Press. Referência para hipóteses de dinâmica estrutural e
+    instabilidade; não é uma equação implementada nem previsão adotada.
+
+## Regras bibliográficas do projeto
+
+1. Preferir artigo primário, DOI ou publicação institucional oficial.
+2. Registrar a obra quando ela alterar uma decisão, mesmo que a conclusão seja
+   “não implementar ainda”.
+3. Nunca converter correlação empírica em multiplicador causal sem mecanismo.
+4. Não transportar coeficientes modernos para sociedades antigas sem
+   calibração e análise de sensibilidade.
+5. Toda referência usada por uma fórmula implementada deve apontar para o ADR,
+   teste ou seção matemática correspondente.
+6. Resultados contestados ou dependentes de domínio devem aparecer como limites,
+   não como constantes universais.

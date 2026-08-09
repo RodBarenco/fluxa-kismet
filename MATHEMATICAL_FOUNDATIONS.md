@@ -507,6 +507,10 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 ## 15. Referências científicas e metodológicas usadas
 
+A bibliografia geral, incluindo referências reservadas para etapas futuras e o
+estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
+seção mantém apenas o subconjunto diretamente ligado ao motor M8.1.
+
 ### Demografia, hazard e sobrevivência
 
 1. United Nations, Population Division. Metodologia cohort-component usada nas
