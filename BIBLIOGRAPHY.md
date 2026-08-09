@@ -361,6 +361,34 @@ decisão exata que transformou pesquisa em software.
     fiscal e legal como estoques construídos, não poderes instantâneos do grupo
     governante.
 
+## Transformação da paisagem e produtividade — fronteira futura
+
+77. **A/R — van Ittersum, M. K. et al. (2013).** “Yield Gap Analysis with
+    Local to Global Relevance—A Review.” *Field Crops Research*, 143, 4–17.
+    <https://doi.org/10.1016/j.fcr.2012.09.009>. Base para separar rendimento
+    potencial, limitado por água e efetivamente realizado, sem bônus universal.
+78. **A/R — Maas, E. V.; Hoffman, G. J. (1977).** “Crop Salt
+    Tolerance—Current Assessment.” *Journal of the Irrigation and Drainage
+    Division*, 103(2), 115–134.
+    <https://doi.org/10.1061/JRCEA4.0001137>. Reserva respostas à salinidade
+    específicas por cultura e ambiente.
+79. **H/A — Jacobsen, T.; Adams, R. M. (1958).** “Salt and Silt in Ancient
+    Mesopotamian Agriculture.” *Science*, 128(3334), 1251–1258.
+    <https://doi.org/10.1126/science.128.3334.1251>. Base histórica para tratar
+    irrigação, drenagem, sedimento e sal como dinâmica acoplada; não calibra
+    sozinho uma trajetória do fixture.
+80. **A/R — Altaweel, M.; Watanabe, C. E. (2012).** “Assessing the Resilience
+    of Irrigation Agriculture: Applying a Social–Ecological Model for
+    Understanding the Mitigation of Salinization.” *Journal of Archaeological
+    Science*, 39(4), 1160–1171.
+    <https://doi.org/10.1016/j.jas.2011.12.020>. Sustenta manutenção, drenagem,
+    lixiviação e pousio como respostas condicionais em contexto mesopotâmico.
+81. **R — Neumann, K. et al. (2010).** “The Yield Gap of Global Grain
+    Production: A Spatial Analysis.” *Agricultural Systems*, 103(5), 316–326.
+    <https://doi.org/10.1016/j.agsy.2010.02.004>. Evidência de heterogeneidade
+    espacial e associação com irrigação, acesso, trabalho, mercado e declive;
+    dados modernos não fornecem multiplicadores antigos.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

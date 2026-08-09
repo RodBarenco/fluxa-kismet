@@ -29,6 +29,7 @@ supersedes an old one instead of silently rewriting it.
 | [0021](0021-multigroup-cooperation-rivalry-and-neutrality.md) | Multigroup cooperation, rivalry, and neutrality | Accepted |
 | [0022](0022-scientific-contract-for-mobilization-and-multigroup-state.md) | Scientific contract for mobilization and multigroup state | Accepted |
 | [0023](0023-state-authority-and-plural-influence.md) | State authority and plural group influence | Accepted |
+| [0024](0024-landscape-transformation-and-regional-productivity.md) | Landscape transformation and regional productivity | Accepted |
 
 ## Template
 

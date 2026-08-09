@@ -132,7 +132,11 @@ production = managed * labor_factor
 
 O baseline usa fração de colheita `0,70` e produção plena de `15.000
 kcal_thousands` por trabalhador. A capacidade ambiental é entrada do World
-Pack; ela não é população máxima.
+Pack; ela não é população máxima. No M9.0, o efeito tecnológico direto aumenta
+o potencial manejado, mas é limitado ao potencial físico estático. Assim, com
+trabalho suficiente, seu ganho máximo sobre o manejo sem capacidade é
+`1/0,70 - 1 = 42,86%`. Esse teto é uma decisão de engenharia atual, não
+estimativa histórica de irrigação ou de outra tecnologia.
 
 ### 5.4 Efeito social e político no trabalho
 
@@ -713,6 +717,37 @@ proposta -> agenda -> decisão/veto -> comando
 Portanto, maior complexidade pode aumentar a capacidade de mandar e executar,
 mas não cria obediência automática nem remove barganha, mediação, evasão e
 resistência dos outros grupos.
+
+### 16.3 Transformação natural e produtividade regional
+
+ADR 0024 reserva a substituição do teto ambiental estático por uma distinção
+entre ambiente basal e paisagem mutável. A futura produção será agregada por
+área e cultura:
+
+```text
+production(crop,c,t) = harvested_area(crop,c,t)
+                       * potential_yield(crop,c,t)
+                       * F_water * F_soil * F_nutrients
+                       * F_temperature * F_pests * F_management
+```
+
+Tecnologia atuará por construção, operação e manutenção de estoques físicos —
+por exemplo irrigação, drenagem, terraços e estradas — e não por um bônus direto
+desvinculado de trabalho e materiais. Água, nutrientes, sal e solo exigirão
+balanços conservados. A relação FAO candidata para déficit hídrico será:
+
+```text
+1-Y_actual/Y_max = K_y*(1-ET_actual/ET_max)
+```
+
+O efeito não possui percentual universal: depende do gargalo inicial, cultura,
+solo, clima, área, trabalho, organização e manutenção. Irrigação pode elevar
+fortemente uma zona limitada por água e, sem drenagem adequada, reduzir a
+produtividade futura por salinização. Nenhum coeficiente novo participa ainda
+do motor.
+Produtividade regional futura será um vetor — alimento, pasto, biomassa, pesca,
+extração, energia, transporte, manufatura e resiliência sanitária — porque uma
+transformação pode beneficiar um domínio e degradar outro.
 
 ## 17. Evidência computacional
 

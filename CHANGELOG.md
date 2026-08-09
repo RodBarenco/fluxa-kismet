@@ -30,6 +30,9 @@ implementation milestones.
 - Define State authority as asymmetric but domain-specific and non-total,
   separating ruling office, agenda control, veto power, de-facto influence,
   implementation reach, compliance, and realized effect.
+- Document the current `42.86%` managed-output ceiling and define a scientific
+  landscape-transformation contract for water, soil, nutrients, salt, erosion,
+  infrastructure construction, decay, maintenance, area, and crop-specific yield.
 
 ### Changed
 
