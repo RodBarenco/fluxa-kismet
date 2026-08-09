@@ -749,6 +749,28 @@ Produtividade regional futura será um vetor — alimento, pasto, biomassa, pesc
 extração, energia, transporte, manufatura e resiliência sanitária — porque uma
 transformação pode beneficiar um domínio e degradar outro.
 
+### 16.4 Envelope geofísico duro
+
+ADR 0025 determina que tecnologia altera acesso e eficiência, nunca a
+conservação física. Para cada material futuro:
+
+```text
+stock(t+1) = stock(t) + renewal + inflow
+             - extraction - outflow - irreversible_loss
+```
+
+A ordem causal obrigatória será disponibilidade geofísica, fração tecnicamente
+acessível, capacidade construída, utilização por energia/trabalho/organização,
+saída útil entregue e, somente então, distribuição social. Chuva, vazão,
+recarga, estoque, distância, relevo, profundidade, qualidade e capacidade de
+rota limitam o resultado antes de qualquer multiplicador socioeconômico.
+
+Uma região hiperárida pode receber água transferida ou dessalinizada e alcançar
+alta produção local, mas continua naturalmente pobre em água e deve pagar
+fonte, energia, materiais, infraestrutura, manutenção, perdas e resíduos. Isso
+não a torna geofisicamente mais favorável que uma região aluvial. Retirada acima
+da renovação é depleção de estoque, não produtividade renovável.
+
 ## 17. Evidência computacional
 
 - Invariantes e regressões: [`tests/run_all.sh`](tests/run_all.sh).

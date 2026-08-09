@@ -389,6 +389,24 @@ decisão exata que transformou pesquisa em software.
     espacial e associação com irrigação, acesso, trabalho, mercado e declive;
     dados modernos não fornecem multiplicadores antigos.
 
+## Envelope geofísico e acesso material
+
+82. **A/R — FAO AQUASTAT (2019).** “Internal Renewable Water Resources.”
+    <https://www.fao.org/faoterm/viewentry/en/?entryId=100400>. Define recursos
+    renováveis internos por fluxos fluviais e recarga de aquíferos gerados por
+    precipitação, evitando dupla contagem de águas superficial e subterrânea.
+83. **A/R — Elimelech, M.; Phillip, W. A. (2011).** “The Future of Seawater
+    Desalination: Energy, Technology, and the Environment.” *Science*,
+    333(6043), 712–717. <https://doi.org/10.1126/science.1200488>. Sustenta que
+    dessalinização transforma uma fonte mediante energia, infraestrutura e
+    impactos ambientais; não torna água doce um recurso sem custo.
+84. **H/A — Diederich, J. L. et al. (2020).** “A 68 ka Precipitation Record
+    from the Hyperarid Core of the Atacama Desert in Northern Chile.” *Global
+    and Planetary Change*, 184, 103054.
+    <https://doi.org/10.1016/j.gloplacha.2019.103054>. Base para preservar
+    hiper-aridez e heterogeneidade de precipitação como condições geofísicas,
+    não como parâmetros anuláveis por tecnologia.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

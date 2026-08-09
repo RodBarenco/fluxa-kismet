@@ -33,6 +33,9 @@ implementation milestones.
 - Document the current `42.86%` managed-output ceiling and define a scientific
   landscape-transformation contract for water, soil, nutrients, salt, erosion,
   infrastructure construction, decay, maintenance, area, and crop-specific yield.
+- Establish geophysical availability, conserved material stocks, renewal,
+  accessibility, conversion, transport, loss, and waste as hard bounds that
+  technology can exploit but never override.
 
 ### Changed
 
