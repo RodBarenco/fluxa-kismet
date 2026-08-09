@@ -8,6 +8,12 @@ implementation milestones.
 
 ## Unreleased
 
+### Added
+
+- Add a public mathematical-foundations companion to the README, separating
+  implemented equations and synthetic parameters from future model candidates
+  and collecting the current data provenance and research bibliography.
+
 ### Planned
 
 - Add per-group legitimacy, explicit inequality and autonomy loss before fiscal
