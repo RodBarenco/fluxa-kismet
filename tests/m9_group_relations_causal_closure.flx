@@ -1,0 +1,103 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+Block GroupRelationCounterfactual {
+    int arr population[2] = 0
+    int arr production[2] = 0
+    int arr deaths[2] = 0
+    int arr first_checksum[2] = 0
+    int arr cooperation[2] = 0
+    int arr rivalry[2] = 0
+
+    fn run(int slot, int effects_enabled) nil {
+        int created = fk_protocol.Protocol.create_session(189400)
+        if created <= 0 { int create_failure = 1 / 0 }
+        fk_relations.GroupRelations.set_consumers_enabled(effects_enabled)
+        if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+        int year = 0
+        while year < 300 {
+            if fk_session.Session.advance(1) != 1 { int advance_failure = 1 / 0 }
+            if year == 0 {
+                first_checksum[slot] = fk_relations.GroupRelations.causal_checksum()
+            }
+            int cell = 0
+            while cell < fk_world.World.cell_count() {
+                production[slot] = production[slot] + fk_simulation.Simulation.produced(cell)
+                deaths[slot] = deaths[slot] + fk_simulation.Simulation.death_count(cell)
+                cell = cell + 1
+            }
+            int current_cooperation = fk_relations.GroupRelations.maximum_cooperation()
+            int current_rivalry = fk_relations.GroupRelations.maximum_rivalry()
+            if current_cooperation > cooperation[slot] { cooperation[slot] = current_cooperation }
+            if current_rivalry > rivalry[slot] { rivalry[slot] = current_rivalry }
+            year = year + 1
+        }
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        if fk_session.Session.close() != 1 { int close_failure = 1 / 0 }
+    }
+
+    fn metric(int code, int slot) int {
+        if code == 1 { return population[slot] }
+        if code == 2 { return production[slot] }
+        if code == 3 { return deaths[slot] }
+        if code == 4 { return first_checksum[slot] }
+        if code == 5 { return cooperation[slot] }
+        if code == 6 { return rivalry[slot] }
+        return 0
+    }
+}
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+GroupRelationCounterfactual.run(0, 1)
+GroupRelationCounterfactual.run(1, 0)
+int active_population = GroupRelationCounterfactual.metric(1, 0)
+int neutral_population = GroupRelationCounterfactual.metric(1, 1)
+int active_production = GroupRelationCounterfactual.metric(2, 0)
+int neutral_production = GroupRelationCounterfactual.metric(2, 1)
+int active_deaths = GroupRelationCounterfactual.metric(3, 0)
+int neutral_deaths = GroupRelationCounterfactual.metric(3, 1)
+int active_first = GroupRelationCounterfactual.metric(4, 0)
+int neutral_first = GroupRelationCounterfactual.metric(4, 1)
+int active_cooperation = GroupRelationCounterfactual.metric(5, 0)
+int neutral_cooperation = GroupRelationCounterfactual.metric(5, 1)
+int active_rivalry = GroupRelationCounterfactual.metric(6, 0)
+int neutral_rivalry = GroupRelationCounterfactual.metric(6, 1)
+print(active_population)
+print(neutral_population)
+print(active_production)
+print(neutral_production)
+print(active_deaths)
+print(neutral_deaths)
+print(active_cooperation)
+print(active_rivalry)
+if active_first != neutral_first { int state_independence_failure = 1 / 0 }
+if active_population == neutral_population { int population_closure_failure = 1 / 0 }
+if active_production == neutral_production { int production_closure_failure = 1 / 0 }
+if active_deaths == neutral_deaths { int mortality_closure_failure = 1 / 0 }
+if active_population <= 0 || neutral_population <= 0 { int extinction_failure = 1 / 0 }
+if active_cooperation <= 0 || neutral_cooperation <= 0 { int cooperation_state_failure = 1 / 0 }
+if active_rivalry <= 0 || neutral_rivalry <= 0 { int rivalry_state_failure = 1 / 0 }
+print("PASS m9_group_relations_causal_closure")

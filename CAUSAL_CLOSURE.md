@@ -22,6 +22,7 @@ causal path and have an ablation or invariant test.
 | Settlement interaction state | Urban interaction process | Trust, knowledge pace, social exposure, influence support | M8.1 interaction ablation |
 | Influence state | Leadership process | Coordination and imposition pressure | M8 political ablation |
 | Conserved group/cell population | Group composition process | Settlement composition and group-specific legitimacy | M9 conservation invariant |
+| Directed multigroup relations | Group relation process | One-tick cooperation/rivalry feedback into labor productivity and mortality | M9.1 structural and same-seed consumer ablation |
 | Group-specific local legitimacy | Legitimacy process | Modulates coordination and adds resistance pressure | M8.2 ablation plus M9 composition invariant |
 | Social/political causal inputs | One-tick buses | Productivity and mortality hazards | M7/M8 causal ablations |
 

@@ -1,4 +1,4 @@
-// Fluxa Kismet M8 distributed-influence C ABI dispatcher.
+// Fluxa Kismet M9.1 directed-multigroup C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -146,6 +146,24 @@ fn write_group_population_state() nil {
             cell = cell + 1
         }
         group = group + 1
+    }
+}
+
+fn write_group_relations() nil {
+    int revision = fk_session.Session.rev()
+    int relation_count = fk_relations.GroupRelations.relation_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(relation_count)
+    int row = 0
+    while row < relation_count {
+        int field = 0
+        while field <= 20 {
+            int value = fk_relations.GroupRelations.field(row, field)
+            cabi.write_int(value)
+            field = field + 1
+        }
+        row = row + 1
     }
 }
 
@@ -909,6 +927,22 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 13001 }
         response_begin(ok, error_code)
         write_group_population_state()
+        return 0
+    }
+
+    // 43: MULTIGROUP_RELATION_STATE_BUFFER v1, directed rows.
+    // [row_id, source_group_id, target_group_id, source_population,
+    // target_population, exposure, origin_affinity, common_threat,
+    // conflict_memory, extraction, source_food_stress, target_food_stress,
+    // material_cooperation, social_cooperation, political_cooperation,
+    // resource_rivalry, political_rivalry, effective_cooperation,
+    // effective_rivalry, observed_flag, same_origin_flag].
+    if operation == 43 {
+        int ok = fk_relations.GroupRelations.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 14001 }
+        response_begin(ok, error_code)
+        write_group_relations()
         return 0
     }
 

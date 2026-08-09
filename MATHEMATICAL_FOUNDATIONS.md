@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.13.0` (M9.0), protocolo
-`0.14.0` e fórmula `fk-formulas-m9-conserved-group-legitimacy/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.14.0` (M9.1), protocolo
+`0.15.0` e fórmula `fk-formulas-m9-multigroup-relations/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -132,7 +132,7 @@ production = managed * labor_factor
 
 O baseline usa fração de colheita `0,70` e produção plena de `15.000
 kcal_thousands` por trabalhador. A capacidade ambiental é entrada do World
-Pack; ela não é população máxima. No M9.0, o efeito tecnológico direto aumenta
+Pack; ela não é população máxima. No M9.1, o efeito tecnológico direto aumenta
 o potencial manejado, mas é limitado ao potencial físico estático. Assim, com
 trabalho suficiente, seu ganho máximo sobre o manejo sem capacidade é
 `1/0,70 - 1 = 42,86%`. Esse teto é uma decisão de engenharia atual, não
@@ -487,6 +487,40 @@ transferência conservada de membros. ADR 0021 exige antes uma camada dirigida
 e multidomínio de cooperação, rivalidade e neutralidade entre grupos, seguida
 por alinhamentos de coalizão multigrupo.
 
+### 11.2 Relações dirigidas entre grupos
+
+Classe C/D para a decomposição relacional e D para os coeficientes. Para cada
+par ordenado de grupos vivos `(g,h)`, a exposição física é a acessibilidade
+máxima entre as células ocupadas por `h`, ponderada pela distribuição atual de
+`g`. Co-residência vale `1`; fora dela, somente o grafo esparso declarado, com
+no máximo duas arestas no contrato atual, pode gerar exposição.
+
+```text
+stress_g = weighted_mean_c(P[g,c] * (1 - min(FAR_c,1)))
+
+material_target = exposure * mean(common_threat, shared_stress,
+                                  1-extraction)
+social_target = exposure * affinity * (1-conflict_memory)
+political_target = exposure * common_threat * (1-extraction)
+resource_rival_target = exposure * mean(shared_stress, extraction)
+political_rival_target = exposure * mean(conflict_memory, extraction)
+
+stock_next = 0.90*stock_previous + 0.10*target
+cooperation = mean(material, social, political)
+rivalry = mean(resource_rivalry, political_rivalry)
+```
+
+Afinidade é a média dos cinco canais de parentesco, língua, costume,
+alinhamento simbólico e contato ritual dos contextos de origem. Esses canais
+são priors sintéticos, não identidades substantivas. Cooperação e rivalidade
+são estoques independentes: podem coexistir e não somam obrigatoriamente um.
+Ausência de exposição é “não observado”, nunca neutralidade.
+
+O feedback causal é `0,25*cooperation` e `0,25*rivalry`, repartido pelas células
+ocupadas pelo grupo-fonte. Ele entra no barramento relacional e afeta trabalho
+e mortalidade no tick seguinte. Potencial ambiental, alimento conservado e
+rotas físicas continuam sendo tetos anteriores ao efeito social.
+
 ## 12. Ordem causal anual
 
 O estado usa atrasos explícitos para evitar ciclos algébricos. A ordem atual é:
@@ -498,6 +532,7 @@ capability applications from t-1
 -> knowledge and institutions
 -> capabilities
 -> relations, contact and pace
+-> directed multigroup relation stocks and one-tick feedback
 -> distributed influence and centralization
 -> conserved group composition
 -> group-specific legitimacy, compliance and resistance
@@ -508,7 +543,7 @@ Uma capacidade ou relação precisa existir antes de produzir efeito físico no
 tick seguinte. Testes de ablação desligam consumidores sem apagar observações,
 permitindo verificar fechamento causal.
 
-## 13. Parâmetros globais do baseline M9.0
+## 13. Parâmetros globais do baseline M9.1
 
 | Família | Parâmetro | Valor inicial |
 |---|---|---:|
@@ -536,6 +571,8 @@ permitindo verificar fechamento causal.
 | influência | memória / expoente de evidência | 0,90 / 3,00 |
 | legitimidade | memória / piso de coordenação | 0,90 / 0,50 |
 | resistência | peso do feedback causal | 0,25 |
+| relações multigrupo | retenção de memória | 0,90 |
+| relações multigrupo | peso do feedback causal | 0,25 |
 
 Pesos sociais e políticos aparecem junto das fórmulas correspondentes. Valores
 específicos de conhecimentos, instituições, capacidades, células, recursos e
@@ -580,7 +617,7 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 A bibliografia geral, incluindo referências reservadas para etapas futuras e o
 estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
-seção mantém apenas o subconjunto diretamente ligado ao motor M9.0.
+seção mantém apenas o subconjunto diretamente ligado ao motor M9.1.
 
 ### Demografia, hazard e sobrevivência
 
@@ -649,7 +686,7 @@ Cobb-Douglas, CES, Leontief, curva de Wright, structural gravity, Gini, Palma,
 SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, mobilização, organização,
 cisão de facções, rebelião e Lanchester.
 
-Eles são candidatos, não dependências silenciosas do M9.0. Só devem migrar para
+Eles são candidatos, não dependências silenciosas do M9.1. Só devem migrar para
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
@@ -783,6 +820,8 @@ da renovação é depleção de estoque, não produtividade renovável.
   [`benchmarks/M8_2_BASELINE.md`](benchmarks/M8_2_BASELINE.md).
 - Resultado M9.0, conservação de grupos e legitimidade por composição:
   [`benchmarks/M9_0_BASELINE.md`](benchmarks/M9_0_BASELINE.md).
+- Resultado M9.1, relações multigrupo dirigidas e ablação causal:
+  [`benchmarks/M9_1_BASELINE.md`](benchmarks/M9_1_BASELINE.md).
 
 Uma fórmula só é considerada integrada quando muda o estado por uma cadeia
 causal explícita, preserva os invariantes aplicáveis, participa de determinismo

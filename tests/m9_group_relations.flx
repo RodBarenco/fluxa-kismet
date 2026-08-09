@@ -1,0 +1,69 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+if fk_session.Session.advance(300) != 1 { int advance_failure = 1 / 0 }
+
+int relation_count = fk_relations.GroupRelations.relation_count()
+int observed = 0  int coexistence = 0  int same_origin = 0
+int row = 0
+while row < relation_count {
+    int source = fk_relations.GroupRelations.field(row, 1)
+    int target = fk_relations.GroupRelations.field(row, 2)
+    if source == target { int self_relation_failure = 1 / 0 }
+    if fk_relations.GroupRelations.field(row, 3) <= 0 { int source_population_failure = 1 / 0 }
+    if fk_relations.GroupRelations.field(row, 4) <= 0 { int target_population_failure = 1 / 0 }
+    int field = 5
+    while field <= 18 {
+        int value = fk_relations.GroupRelations.field(row, field)
+        if value < 0 || value > 1000000 { int bounded_field_failure = 1 / 0 }
+        field = field + 1
+    }
+    if fk_relations.GroupRelations.field(row, 19) == 1 { observed = observed + 1 }
+    if fk_relations.GroupRelations.field(row, 20) == 1 { same_origin = same_origin + 1 }
+    if fk_relations.GroupRelations.field(row, 17) > 0
+        && fk_relations.GroupRelations.field(row, 18) > 0 {
+        coexistence = coexistence + 1
+    }
+    row = row + 1
+}
+print(relation_count)
+print(observed)
+print(same_origin)
+print(coexistence)
+print(fk_relations.GroupRelations.maximum_cooperation())
+print(fk_relations.GroupRelations.maximum_rivalry())
+if relation_count != 30 { int directed_pair_count_failure = 1 / 0 }
+if observed <= 0 { int exposure_failure = 1 / 0 }
+if same_origin != 2 { int common_origin_pair_failure = 1 / 0 }
+if coexistence <= 0 { int coexistence_failure = 1 / 0 }
+if fk_relations.GroupRelations.maximum_cooperation() <= 0 { int cooperation_failure = 1 / 0 }
+if fk_relations.GroupRelations.maximum_rivalry() <= 0 { int rivalry_failure = 1 / 0 }
+if fk_relations.GroupRelations.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+print("PASS m9_group_relations")

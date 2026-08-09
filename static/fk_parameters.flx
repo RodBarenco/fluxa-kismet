@@ -231,6 +231,16 @@ Block Parameters {
         return bounded_effective_ppm(trust_learning_rate_base_ppm(),
             kcal_relations_ppm(), 0.5)
     }
+    fn group_relation_memory_retention_base_ppm() int { return 900000 }
+    fn group_relation_memory_retention_ppm() int {
+        return bounded_effective_ppm(group_relation_memory_retention_base_ppm(),
+            kcal_relations_ppm(), 0.5)
+    }
+    fn group_relation_feedback_weight_base_ppm() int { return 250000 }
+    fn group_relation_feedback_weight_ppm() int {
+        return bounded_effective_ppm(group_relation_feedback_weight_base_ppm(),
+            kcal_relations_ppm(), 0.5)
+    }
 
     fn discovery_specialist_weight_ppm() int { return 5000 }
     fn discovery_initial_adoption_ppm() int { return 100000 }

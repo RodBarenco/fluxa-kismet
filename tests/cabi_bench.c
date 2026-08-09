@@ -206,6 +206,10 @@ int main(void) {
     request_int(&request, 42);
     if (!run_case(runtime, &request, "GROUP_POPULATION_STATE")) goto done;
 
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 43);
+    if (!run_case(runtime, &request, "MULTIGROUP_RELATIONS")) goto done;
+
     puts("PASS cabi_bench");
     exit_code = 0;
 

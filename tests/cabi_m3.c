@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 14, "server protocol minor");
+    CHECK(response_int(&response, 3) == 15, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -529,6 +529,25 @@ int main(void) {
     CHECK(response_int(&response, 6) > 0, "group origin observed");
     CHECK(response_int(&response, 7) > 0, "group current cell observed");
     CHECK(response_int(&response, 8) > 0, "group population observed");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 43) == FLUXA_CABI_OK, "multigroup relation state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "multigroup relation state response");
+    CHECK(response_int(&response, 2) == 1, "multigroup relation layout");
+    CHECK(response_int(&response, 4) == 2, "directed multigroup row count");
+    CHECK(response_int(&response, 5) == 1, "first multigroup row identifier");
+    CHECK(response_int(&response, 6) > 0, "source group observed");
+    CHECK(response_int(&response, 7) > 0, "target group observed");
+    CHECK(response_int(&response, 6) != response_int(&response, 7), "directed groups differ");
+    CHECK(response_int(&response, 8) > 0, "source group population observed");
+    CHECK(response_int(&response, 9) > 0, "target group population observed");
+    CHECK(response_int(&response, 10) >= 0 && response_int(&response, 10) <= 1000000,
+          "physical exposure bounded");
+    CHECK(response_int(&response, 22) >= 0 && response_int(&response, 22) <= 1000000,
+          "effective cooperation bounded");
+    CHECK(response_int(&response, 23) >= 0 && response_int(&response, 23) <= 1000000,
+          "effective rivalry bounded");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;

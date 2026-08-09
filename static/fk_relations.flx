@@ -449,6 +449,300 @@ Block Relations {
     }
 }
 
+// M9.1 directed, multiplex relations between conserved provenance groups.
+// Exposure is physical; cooperation and rivalry are separate stocks. This
+// Block does not infer ethnicity, factions, coalitions, neutrality, or rulers.
+Block GroupRelations {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    int consumers_enabled = 1
+    int arr from_group[56] = 0
+    int arr to_group[56] = 0
+    int arr row_key[56] = 0
+    int arr exposure_ppm[56] = 0
+    int arr affinity_ppm[56] = 0
+    int arr common_threat_ppm[56] = 0
+    int arr conflict_memory_ppm[56] = 0
+    int arr extraction_ppm[56] = 0
+    int arr from_stress_ppm[56] = 0
+    int arr to_stress_ppm[56] = 0
+    int arr material_cooperation_ppm[56] = 0
+    int arr social_cooperation_ppm[56] = 0
+    int arr political_cooperation_ppm[56] = 0
+    int arr resource_rivalry_ppm[56] = 0
+    int arr political_rivalry_ppm[56] = 0
+    int arr effective_cooperation_ppm[56] = 0
+    int arr effective_rivalry_ppm[56] = 0
+    int arr material_by_key[64] = 0
+    int arr social_by_key[64] = 0
+    int arr political_by_key[64] = 0
+    int arr resource_rivalry_by_key[64] = 0
+    int arr political_rivalry_by_key[64] = 0
+
+    fn initialize() int {
+        initialized = 0  last_error = 0  rows = 0  last_tick = 0
+        int i = 0
+        while i < 56 {
+            from_group[i] = 0  to_group[i] = 0  exposure_ppm[i] = 0
+            row_key[i] = 0
+            affinity_ppm[i] = 0  common_threat_ppm[i] = 0
+            conflict_memory_ppm[i] = 0  extraction_ppm[i] = 0
+            from_stress_ppm[i] = 0  to_stress_ppm[i] = 0
+            material_cooperation_ppm[i] = 0  social_cooperation_ppm[i] = 0
+            political_cooperation_ppm[i] = 0  resource_rivalry_ppm[i] = 0
+            political_rivalry_ppm[i] = 0  effective_cooperation_ppm[i] = 0
+            effective_rivalry_ppm[i] = 0  i = i + 1
+        }
+        i = 0
+        while i < 64 {
+            material_by_key[i] = 0  social_by_key[i] = 0
+            political_by_key[i] = 0  resource_rivalry_by_key[i] = 0
+            political_rivalry_by_key[i] = 0  i = i + 1
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn best_access_to_group(int cell, int target) int {
+        if fk_simulation.Groups.cell_group_population(cell, target) > 0 {
+            return 1000000
+        }
+        int best = 0  int other = 0
+        while other < fk_world.World.cell_count() {
+            if fk_simulation.Groups.cell_group_population(other, target) > 0 {
+                int access = Relations.direct_accessibility(cell, other)
+                if access > best { best = access }
+            }
+            other = other + 1
+        }
+        return best
+    }
+
+    fn directed_exposure(int source, int target) int {
+        int source_total = fk_simulation.Groups.group_total_population(source)
+        if source_total <= 0 { return 0 }
+        float weighted = 0.0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            int people = fk_simulation.Groups.cell_group_population(cell, source)
+            if people > 0 {
+                int access = best_access_to_group(cell, target)
+                weighted = weighted + math.to_float(people) * math.to_float(access)
+            }
+            cell = cell + 1
+        }
+        return math.to_int(math.round(weighted / math.to_float(source_total)))
+    }
+
+    fn group_food_stress(int group) int {
+        int total = fk_simulation.Groups.group_total_population(group)
+        if total <= 0 { return 0 }
+        float weighted = 0.0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            int people = fk_simulation.Groups.cell_group_population(cell, group)
+            int adequacy = fk_simulation.Simulation.food_adequacy_ppm(cell)
+            if adequacy > 1000000 { adequacy = 1000000 }
+            int stress = 1000000 - adequacy
+            weighted = weighted + math.to_float(people) * math.to_float(stress)
+            cell = cell + 1
+        }
+        return math.to_int(math.round(weighted / math.to_float(total)))
+    }
+
+    fn context(int source, int target, int field) int {
+        int source_id = fk_simulation.Groups.group_origin_cell(source)
+        int target_id = fk_simulation.Groups.group_origin_cell(target)
+        if source_id == target_id {
+            if field >= 2 && field <= 6 { return 1000000 }
+            return 0
+        }
+        return fk_world.World.relation_context_for_cells(source_id, target_id, field)
+    }
+
+    fn update_context(int row, int source, int target) nil {
+        from_group[row] = source  to_group[row] = target
+        row_key[row] = source * 8 + target
+        exposure_ppm[row] = directed_exposure(source, target)
+        affinity_ppm[row] = (context(source, target, 2)
+            + context(source, target, 3) + context(source, target, 4)
+            + context(source, target, 5) + context(source, target, 6)) / 5
+        common_threat_ppm[row] = context(source, target, 7)
+        conflict_memory_ppm[row] = context(source, target, 8)
+        extraction_ppm[row] = context(source, target, 9)
+        from_stress_ppm[row] = group_food_stress(source)
+        to_stress_ppm[row] = group_food_stress(target)
+    }
+
+    fn update_stock(int previous, int target) int {
+        int retention = fk_parameters.Parameters.group_relation_memory_retention_ppm()
+        int retained = fk_math.MathContract.multiply_ppm(previous, retention)
+        int learned = fk_math.MathContract.multiply_ppm(target, 1000000 - retention)
+        return retained + learned
+    }
+
+    fn update_relations(int row) nil {
+        int exposure = exposure_ppm[row]
+        int key = row_key[row]
+        int shared_stress = (from_stress_ppm[row] + to_stress_ppm[row]) / 2
+        int material_target = fk_math.MathContract.multiply_ppm(exposure,
+            (common_threat_ppm[row] + shared_stress
+                + (1000000 - extraction_ppm[row])) / 3)
+        int social_target = fk_math.MathContract.multiply_ppm(exposure,
+            fk_math.MathContract.multiply_ppm(affinity_ppm[row],
+                1000000 - conflict_memory_ppm[row]))
+        int political_target = fk_math.MathContract.multiply_ppm(exposure,
+            fk_math.MathContract.multiply_ppm(common_threat_ppm[row],
+                1000000 - extraction_ppm[row]))
+        int resource_target = fk_math.MathContract.multiply_ppm(exposure,
+            (shared_stress + extraction_ppm[row]) / 2)
+        int political_rival_target = fk_math.MathContract.multiply_ppm(exposure,
+            (conflict_memory_ppm[row] + extraction_ppm[row]) / 2)
+        material_cooperation_ppm[row] = update_stock(
+            material_by_key[key], material_target)
+        social_cooperation_ppm[row] = update_stock(
+            social_by_key[key], social_target)
+        political_cooperation_ppm[row] = update_stock(
+            political_by_key[key], political_target)
+        resource_rivalry_ppm[row] = update_stock(
+            resource_rivalry_by_key[key], resource_target)
+        political_rivalry_ppm[row] = update_stock(
+            political_rivalry_by_key[key], political_rival_target)
+        material_by_key[key] = material_cooperation_ppm[row]
+        social_by_key[key] = social_cooperation_ppm[row]
+        political_by_key[key] = political_cooperation_ppm[row]
+        resource_rivalry_by_key[key] = resource_rivalry_ppm[row]
+        political_rivalry_by_key[key] = political_rivalry_ppm[row]
+        effective_cooperation_ppm[row] = (material_cooperation_ppm[row]
+            + social_cooperation_ppm[row] + political_cooperation_ppm[row]) / 3
+        effective_rivalry_ppm[row] = (resource_rivalry_ppm[row]
+            + political_rivalry_ppm[row]) / 2
+    }
+
+    fn effective_cooperation(int row) int {
+        return effective_cooperation_ppm[row]
+    }
+
+    fn effective_rivalry(int row) int {
+        return effective_rivalry_ppm[row]
+    }
+
+    fn publish_row(int row) nil {
+        if consumers_enabled == 0 { return }
+        int source = from_group[row]
+        int source_total = fk_simulation.Groups.group_total_population(source)
+        if source_total <= 0 { return }
+        int feedback = fk_parameters.Parameters.group_relation_feedback_weight_ppm()
+        int cooperation = fk_math.MathContract.multiply_ppm(
+            effective_cooperation(row), feedback)
+        int rivalry = fk_math.MathContract.multiply_ppm(
+            effective_rivalry(row), feedback)
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            int people = fk_simulation.Groups.cell_group_population(cell, source)
+            if people > 0 {
+                int share = fk_math.MathContract.ratio_ppm(people, source_total)
+                int local_cooperation = fk_math.MathContract.multiply_ppm(cooperation, share)
+                int local_rivalry = fk_math.MathContract.multiply_ppm(rivalry, share)
+                fk_relation_bus.RelationBus.publish(cell, local_cooperation, local_rivalry)
+            }
+            cell = cell + 1
+        }
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 14001 return 0 }
+        rows = 0  int source = 0
+        while source < fk_simulation.Groups.group_count() {
+            if fk_simulation.Groups.group_total_population(source) > 0 {
+                int target = 0
+                while target < fk_simulation.Groups.group_count() {
+                    if target != source
+                        && fk_simulation.Groups.group_total_population(target) > 0 {
+                        if rows >= 56 { last_error = 14002 return 0 }
+                        update_context(rows, source, target)
+                        update_relations(rows)
+                        publish_row(rows)
+                        rows = rows + 1
+                    }
+                    target = target + 1
+                }
+            }
+            source = source + 1
+        }
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn relation_count() int { return rows }
+    fn field(int row, int column) int {
+        if column == 0 { return row + 1 }
+        if column == 1 { return fk_simulation.Groups.group_identifier(from_group[row]) }
+        if column == 2 { return fk_simulation.Groups.group_identifier(to_group[row]) }
+        if column == 3 { return fk_simulation.Groups.group_total_population(from_group[row]) }
+        if column == 4 { return fk_simulation.Groups.group_total_population(to_group[row]) }
+        if column == 5 { return exposure_ppm[row] }
+        if column == 6 { return affinity_ppm[row] }
+        if column == 7 { return common_threat_ppm[row] }
+        if column == 8 { return conflict_memory_ppm[row] }
+        if column == 9 { return extraction_ppm[row] }
+        if column == 10 { return from_stress_ppm[row] }
+        if column == 11 { return to_stress_ppm[row] }
+        if column == 12 { return material_cooperation_ppm[row] }
+        if column == 13 { return social_cooperation_ppm[row] }
+        if column == 14 { return political_cooperation_ppm[row] }
+        if column == 15 { return resource_rivalry_ppm[row] }
+        if column == 16 { return political_rivalry_ppm[row] }
+        if column == 17 { return effective_cooperation_ppm[row] }
+        if column == 18 { return effective_rivalry_ppm[row] }
+        if column == 19 { if exposure_ppm[row] > 0 { return 1 } return 0 }
+        if column == 20 {
+            if fk_simulation.Groups.group_origin_cell(from_group[row])
+                == fk_simulation.Groups.group_origin_cell(to_group[row]) { return 1 }
+            return 0
+        }
+        return 0
+    }
+    fn maximum_cooperation() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            int value = effective_cooperation(row)
+            if value > maximum { maximum = value }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn maximum_rivalry() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            int value = effective_rivalry(row)
+            if value > maximum { maximum = value }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn consumers_are_enabled() int { return consumers_enabled }
+    fn causal_checksum() int {
+        int checksum = rows + last_tick  int row = 0
+        while row < rows {
+            int field = 0
+            while field <= 20 {
+                int value = GroupRelations.field(row, field) % 65521
+                checksum = (checksum * 75 + value + 74) % 65521
+                field = field + 1
+            }
+            row = row + 1
+        }
+        return checksum
+    }
+}
+
 // M8 distributed settlement influence. It observes material contribution,
 // practiced capabilities, institutions, and relation support. It does not name
 // a ruler or create a polity.

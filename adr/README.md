@@ -31,6 +31,7 @@ supersedes an old one instead of silently rewriting it.
 | [0023](0023-state-authority-and-plural-influence.md) | State authority and plural group influence | Accepted |
 | [0024](0024-landscape-transformation-and-regional-productivity.md) | Landscape transformation and regional productivity | Accepted |
 | [0025](0025-geophysical-envelope-and-material-access.md) | Geophysical envelope and material access | Accepted |
+| [0026](0026-m9-directed-multigroup-causal-relations.md) | Directed multigroup causal relations | Accepted |
 
 ## Template
 

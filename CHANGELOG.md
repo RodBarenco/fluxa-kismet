@@ -36,17 +36,29 @@ implementation milestones.
 - Establish geophysical availability, conserved material stocks, renewal,
   accessibility, conversion, transport, loss, and waste as hard bounds that
   technology can exploit but never override.
+- Add directed relation rows for every living ordered group pair, with physical
+  exposure, contextual observations, food stress, and independent persistent
+  material/social/political cooperation and resource/political rivalry stocks.
+- Feed multigroup cooperation and rivalry into the one-tick physical relation
+  bus with a same-seed consumer ablation proving effects on population,
+  production, and mortality without changing the initial observed state.
+- Expose multigroup relations through snapshot aggregates and C ABI operation
+  43, with structural, boundedness, coexistence, replay, and ABI tests.
+- Record ADR 0026 and the implemented M9.1 formulas, parameters, limits, and
+  geophysical causal ordering.
 
 ### Changed
 
-- Advance the engine to `0.13.0`, protocol to `0.14.0`, and formula/profile
-  identities to the M9 conserved-group legitimacy contract.
+- Advance the engine to `0.14.0`, protocol to `0.15.0`, and formula/profile
+  identities to the M9.1 directed-multigroup contract.
+- Raise the configured resolver scope reserve to 1024 for the enlarged imported
+  runtime/dispatcher surface; the 256-node function/method limit is unchanged.
 - Split the central Babylonia-inspired fixture population into two synthetic
   provenance rows without changing its 6,400-person initial total.
 
 ### Planned
 
-- Add multigroup relations and coalition alignment, then mobilization,
+- Add episode-relative stance and coalition alignment, then mobilization,
   organization, and conserved faction membership before rebellion, coercion,
   territorial claims, or polity persistence.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
