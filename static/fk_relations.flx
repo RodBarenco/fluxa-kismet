@@ -284,3 +284,263 @@ Block Relations {
         return state
     }
 }
+
+// M8 distributed settlement influence. It observes material contribution,
+// practiced capabilities, institutions, and relation support. It does not name
+// a ruler or create a polity.
+Block Leadership {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    int centralization_ppm = 0
+    int previous_centralization_ppm = 0
+    int dominant_settlement = -1
+    int arr evidence_ppm[16] = 0
+    int arr evidence_weight[16] = 0
+    int arr influence_ppm[16] = 0
+    int arr population_share_ppm[16] = 0
+    int arr export_share_ppm[16] = 0
+    int arr coordination_ppm[16] = 0
+    int arr information_ppm[16] = 0
+    int arr administration_ppm[16] = 0
+    int arr institution_ppm[16] = 0
+    int arr network_support_ppm[16] = 0
+
+    fn initialize() int {
+        initialized = 1  last_error = 0  rows = 0  last_tick = 0
+        centralization_ppm = 0  previous_centralization_ppm = 0
+        dominant_settlement = -1
+        int i = 0
+        while i < 16 {
+            evidence_ppm[i] = 0  evidence_weight[i] = 0  influence_ppm[i] = 0
+            population_share_ppm[i] = 0  export_share_ppm[i] = 0
+            coordination_ppm[i] = 0  information_ppm[i] = 0
+            administration_ppm[i] = 0  institution_ppm[i] = 0
+            network_support_ppm[i] = 0
+            i = i + 1
+        }
+        return 1
+    }
+
+    fn institution_support(int settlement) int {
+        int maximum = 0
+        int definition = 0
+        while definition < fk_world.World.institution_definition_count() {
+            int row = settlement * fk_world.World.institution_definition_count() + definition
+            if row < fk_knowledge.Knowledge.institution_state_count()
+                && fk_knowledge.Knowledge.institution_state_active(row) == 1 {
+                int capacity = fk_knowledge.Knowledge.institution_state_capacity(row)
+                if capacity > maximum { maximum = capacity }
+            }
+            definition = definition + 1
+        }
+        return maximum
+    }
+
+    fn relation_average(int settlement, int field) int {
+        int total = 0  int count = 0  int row = 0
+        while row < Relations.relation_count() {
+            int a = Relations.relation_field(row, 0)
+            int b = Relations.relation_field(row, 1)
+            if a == settlement || b == settlement {
+                total = total + Relations.relation_field(row, field)
+                count = count + 1
+            }
+            row = row + 1
+        }
+        if count == 0 { return 0 }
+        return total / count
+    }
+
+    fn relation_between(int settlement, int other, int field) int {
+        if settlement == other {
+            if field == 11 { return 1000000 }
+            return relation_average(settlement, field)
+        }
+        int row = 0
+        while row < Relations.relation_count() {
+            int a = Relations.relation_field(row, 0)
+            int b = Relations.relation_field(row, 1)
+            if (a == settlement && b == other) || (a == other && b == settlement) {
+                return Relations.relation_field(row, field)
+            }
+            row = row + 1
+        }
+        return 0
+    }
+
+    fn sharpen_evidence(int value) int {
+        if value <= 0 { return 1 }
+        float normalized = math.to_float(value) / 1000000.0
+        float exponent = fk_parameters.Parameters.influence_evidence_exponent()
+        float sharpened = math.pow(normalized, exponent) * 1000000.0
+        int result = math.to_int(math.round(sharpened))
+        if result < 1 { return 1 }
+        return result
+    }
+
+    fn calculate_evidence(int settlement, int total_population, int total_exports) nil {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        int population = fk_simulation.Simulation.settlement_population(settlement)
+        population_share_ppm[settlement] = fk_math.MathContract.ratio_ppm(
+            population, total_population)
+        int exported = fk_simulation.Simulation.food_exported(cell)
+        export_share_ppm[settlement] = fk_math.MathContract.ratio_ppm(exported, total_exports)
+        coordination_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 3)
+        information_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 4)
+        administration_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 5)
+        institution_ppm[settlement] = institution_support(settlement)
+        network_support_ppm[settlement] = relation_average(settlement, 11)
+        int combined = population_share_ppm[settlement] + export_share_ppm[settlement]
+            + coordination_ppm[settlement] + information_ppm[settlement]
+            + administration_ppm[settlement] + institution_ppm[settlement]
+            + network_support_ppm[settlement]
+        evidence_ppm[settlement] = combined / 7
+        evidence_weight[settlement] = sharpen_evidence(evidence_ppm[settlement])
+    }
+
+    fn update_distribution() nil {
+        int total_weight = 0  int settlement = 0
+        while settlement < rows {
+            total_weight = total_weight + evidence_weight[settlement]
+            settlement = settlement + 1
+        }
+        int retention = fk_parameters.Parameters.influence_memory_retention_ppm()
+        int innovation = 1000000 - retention
+        int provisional_total = 0
+        settlement = 0
+        while settlement < rows {
+            int target = fk_math.MathContract.ratio_ppm(
+                evidence_weight[settlement], total_weight)
+            int retained = fk_math.MathContract.multiply_ppm(
+                influence_ppm[settlement], retention)
+            int learned = fk_math.MathContract.multiply_ppm(target, innovation)
+            influence_ppm[settlement] = retained + learned
+            provisional_total = provisional_total + influence_ppm[settlement]
+            settlement = settlement + 1
+        }
+        settlement = 0
+        while settlement < rows {
+            influence_ppm[settlement] = fk_math.MathContract.ratio_ppm(
+                influence_ppm[settlement], provisional_total)
+            settlement = settlement + 1
+        }
+    }
+
+    fn calculate_centralization() nil {
+        previous_centralization_ppm = centralization_ppm
+        centralization_ppm = 0  dominant_settlement = -1
+        if rows <= 0 { return }
+        int total = 0  int maximum = -1  int settlement = 0
+        while settlement < rows {
+            total = total + influence_ppm[settlement]
+            if influence_ppm[settlement] > maximum {
+                maximum = influence_ppm[settlement]
+                dominant_settlement = settlement
+            }
+            settlement = settlement + 1
+        }
+        if rows == 1 || total <= 0 { return }
+        float entropy = 0.0
+        settlement = 0
+        while settlement < rows {
+            if influence_ppm[settlement] > 0 {
+                float share = math.to_float(influence_ppm[settlement]) / math.to_float(total)
+                entropy = entropy - share * math.log(share)
+            }
+            settlement = settlement + 1
+        }
+        float normalized = entropy / math.log(math.to_float(rows))
+        int concentration = math.to_int(math.round((1.0 - normalized) * 1000000.0))
+        if concentration < 0 { concentration = 0 }
+        if concentration > 1000000 { concentration = 1000000 }
+        centralization_ppm = concentration
+    }
+
+    fn publish_effects() nil {
+        if rows <= 1 || dominant_settlement < 0 { return }
+        int leader_coordination = coordination_ppm[dominant_settlement]
+        int leader_administration = administration_ppm[dominant_settlement]
+        int speed = centralization_ppm - previous_centralization_ppm
+        if speed < 0 { speed = 0 - speed }
+        int settlement = 0
+        while settlement < rows {
+            int alignment = relation_between(settlement, dominant_settlement, 11)
+            int tension = relation_between(settlement, dominant_settlement, 10)
+            int extraction = relation_between(settlement, dominant_settlement, 19)
+            int burden = (tension + extraction) / 2
+            int coordination = fk_math.MathContract.multiply_ppm(
+                centralization_ppm, leader_coordination)
+            coordination = fk_math.MathContract.multiply_ppm(coordination, alignment)
+            int pressure = fk_math.MathContract.multiply_ppm(
+                centralization_ppm, leader_administration)
+            pressure = fk_math.MathContract.multiply_ppm(pressure, burden)
+            int transition_pressure = fk_math.MathContract.multiply_ppm(speed, burden)
+            pressure = pressure + fk_math.MathContract.multiply_ppm(
+                1000000 - pressure, transition_pressure)
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            fk_relation_bus.RelationBus.publish_political(cell, coordination, pressure)
+            settlement = settlement + 1
+        }
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 11001 return 0 }
+        rows = fk_simulation.Simulation.active_settlement_count()
+        int total_population = 0  int total_exports = 0  int settlement = 0
+        while settlement < rows {
+            total_population = total_population
+                + fk_simulation.Simulation.settlement_population(settlement)
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            total_exports = total_exports + fk_simulation.Simulation.food_exported(cell)
+            settlement = settlement + 1
+        }
+        settlement = 0
+        while settlement < rows {
+            calculate_evidence(settlement, total_population, total_exports)
+            settlement = settlement + 1
+        }
+        if rows > 0 { update_distribution() }
+        calculate_centralization()
+        publish_effects()
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn source_count() int { return rows }
+    fn centralization() int { return centralization_ppm }
+    fn dominant_source() int {
+        if dominant_settlement < 0 { return 0 }
+        return dominant_settlement + 1
+    }
+    fn source_field(int row, int field) int {
+        if field == 0 { return row + 1 }
+        if field == 1 { return evidence_ppm[row] }
+        if field == 2 { return influence_ppm[row] }
+        if field == 3 { return population_share_ppm[row] }
+        if field == 4 { return export_share_ppm[row] }
+        if field == 5 { return coordination_ppm[row] }
+        if field == 6 { return information_ppm[row] }
+        if field == 7 { return administration_ppm[row] }
+        if field == 8 { return institution_ppm[row] }
+        if field == 9 { return network_support_ppm[row] }
+        return 0
+    }
+    fn causal_checksum() int {
+        int checksum = centralization_ppm % 65521
+        int row = 0
+        while row < rows {
+            int field = 0
+            while field <= 9 {
+                int value = source_field(row, field) % 65521
+                checksum = (checksum * 75 + value + 74) % 65521
+                field = field + 1
+            }
+            row = row + 1
+        }
+        return checksum
+    }
+}

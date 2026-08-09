@@ -1,4 +1,4 @@
-// Fluxa Kismet M6 contextual-capability C ABI dispatcher.
+// Fluxa Kismet M8 distributed-influence C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -106,6 +106,40 @@ fn write_social_causal_inputs() nil {
         cabi.write_int(cell_id)
         cabi.write_int(cooperation)
         cabi.write_int(insecurity)
+        cell = cell + 1
+    }
+}
+
+fn write_influence_state() nil {
+    int revision = fk_session.Session.rev()
+    int sources = fk_relations.Leadership.source_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(sources)
+    cabi.write_int(fk_relations.Leadership.centralization())
+    cabi.write_int(fk_relations.Leadership.dominant_source())
+    int row = 0
+    while row < sources {
+        int field = 0
+        while field <= 9 {
+            cabi.write_int(fk_relations.Leadership.source_field(row, field))
+            field = field + 1
+        }
+        row = row + 1
+    }
+}
+
+fn write_political_causal_inputs() nil {
+    int revision = fk_session.Session.rev()
+    int cells = fk_world.World.cell_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(cells)
+    int cell = 0
+    while cell < cells {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_relation_bus.RelationBus.political_coordination(cell))
+        cabi.write_int(fk_relation_bus.RelationBus.imposition_pressure(cell))
         cell = cell + 1
     }
 }
@@ -759,6 +793,28 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 10001 }
         response_begin(ok, error_code)
         write_social_causal_inputs()
+        return 0
+    }
+
+    // 38: INFLUENCE_STATE_BUFFER v1, ten fields per settlement source plus
+    // network centralization and the dominant source identifier.
+    if operation == 38 {
+        int ok = fk_relations.Leadership.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 11001 }
+        response_begin(ok, error_code)
+        write_influence_state()
+        return 0
+    }
+
+    // 39: POLITICAL_CAUSAL_INPUT_BUFFER v1
+    // [cell_id, coordination, imposition_pressure].
+    if operation == 39 {
+        int ok = fk_relations.Leadership.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 11001 }
+        response_begin(ok, error_code)
+        write_political_causal_inputs()
         return 0
     }
 

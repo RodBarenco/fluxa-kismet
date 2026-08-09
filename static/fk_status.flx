@@ -31,6 +31,9 @@ Block Status {
         if code == 8001 { return "knowledge_not_initialized" }
         if code == 9001 { return "capabilities_not_initialized" }
         if code == 9002 { return "capability_state_capacity_exceeded" }
+        if code == 10001 { return "relations_not_initialized" }
+        if code == 10002 { return "relation_state_capacity_exceeded" }
+        if code == 11001 { return "influence_not_initialized" }
         return "unknown_error"
     }
 }

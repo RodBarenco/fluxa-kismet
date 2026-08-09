@@ -281,6 +281,14 @@ Block Simulation {
         int insecurity_weight = fk_parameters.Parameters.social_insecurity_productivity_weight_ppm()
         int gain = fk_math.MathContract.multiply_ppm(cooperation, cooperation_weight)
         int loss = fk_math.MathContract.multiply_ppm(insecurity, insecurity_weight)
+        int political_coordination = fk_relation_bus.RelationBus.political_coordination(supply_cell)
+        int imposition_pressure = fk_relation_bus.RelationBus.imposition_pressure(supply_cell)
+        int political_gain_weight = fk_parameters.Parameters.political_coordination_productivity_weight_ppm()
+        int political_loss_weight = fk_parameters.Parameters.political_imposition_productivity_weight_ppm()
+        gain = gain + fk_math.MathContract.multiply_ppm(
+            political_coordination, political_gain_weight)
+        loss = loss + fk_math.MathContract.multiply_ppm(
+            imposition_pressure, political_loss_weight)
         int multiplier = 1000000 + gain - loss
         if multiplier < 250000 { multiplier = 250000 }
         if multiplier > 2000000 { multiplier = 2000000 }
@@ -292,8 +300,14 @@ Block Simulation {
         int insecurity = fk_relation_bus.RelationBus.insecurity(cell)
         float cooperation_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
         float insecurity_beta = fk_parameters.Parameters.social_insecurity_mortality_beta()
-        return fk_math.MathContract.relation_adjusted_hazard(base_hazard, cooperation,
+        float social_hazard = fk_math.MathContract.relation_adjusted_hazard(base_hazard, cooperation,
             insecurity, cooperation_beta, insecurity_beta)
+        int political_coordination = fk_relation_bus.RelationBus.political_coordination(cell)
+        int imposition_pressure = fk_relation_bus.RelationBus.imposition_pressure(cell)
+        float coordination_beta = fk_parameters.Parameters.political_coordination_mortality_beta()
+        float imposition_beta = fk_parameters.Parameters.political_imposition_mortality_beta()
+        return fk_math.MathContract.relation_adjusted_hazard(social_hazard,
+            political_coordination, imposition_pressure, coordination_beta, imposition_beta)
     }
 
     fn capability_route_capacity(int origin_cell) int {

@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m7: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m8: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 10, "server protocol minor");
+    CHECK(response_int(&response, 3) == 11, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -464,6 +464,32 @@ int main(void) {
     CHECK(has_social_cooperation, "cooperation reaches physical consumers");
     CHECK(has_social_insecurity, "insecurity reaches physical consumers");
 
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 38) == FLUXA_CABI_OK, "influence state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "influence state response");
+    CHECK(response_int(&response, 2) == 1, "influence state layout");
+    CHECK(response_int(&response, 4) == 2, "influence source count");
+    CHECK(response_int(&response, 5) > 0, "influence centralization observed");
+    CHECK(response_int(&response, 6) >= 1, "dominant influence source observed");
+    CHECK(response_int(&response, 9) + response_int(&response, 19) >= 999999,
+          "influence distribution normalized");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 39) == FLUXA_CABI_OK, "political causal input op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "political causal input response");
+    CHECK(response_int(&response, 2) == 1, "political causal input layout");
+    CHECK(response_int(&response, 4) == 6, "political causal input cell count");
+    int has_political_coordination = 0;
+    int has_imposition_pressure = 0;
+    for (int row = 0; row < 6; ++row) {
+        if (response_int(&response, 6 + row * 3) > 0) has_political_coordination = 1;
+        if (response_int(&response, 7 + row * 3) > 0) has_imposition_pressure = 1;
+    }
+    CHECK(has_political_coordination, "political coordination reaches consumers");
+    CHECK(has_imposition_pressure, "imposition pressure reaches consumers");
+
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
     int32_t second_draw = 0;
@@ -503,9 +529,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m7 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m8 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m7 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m8 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

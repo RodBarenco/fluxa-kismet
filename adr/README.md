@@ -21,6 +21,7 @@ supersedes an old one instead of silently rewriting it.
 | [0013](0013-m7-data-driven-social-context.md) | M7 data-driven social and symbolic relation context | Accepted |
 | [0014](0014-m7-social-causal-feedback.md) | M7 causal feedback from relations to physical history | Accepted |
 | [0015](0015-relational-family-k-and-babylonia-slice.md) | Relational-family K and synthetic Babylonia-inspired slice | Accepted |
+| [0016](0016-m8-distributed-influence-and-centralization.md) | Distributed influence and causal centralization | Accepted |
 
 ## Template
 

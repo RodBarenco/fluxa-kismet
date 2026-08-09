@@ -1,0 +1,66 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+int started = fk_session.Session.start()
+if started != 1 { int start_failure = 1 / 0 }
+int advanced = fk_session.Session.advance(300)
+if advanced != 1 { int advance_failure = 1 / 0 }
+
+int sources = fk_relations.Leadership.source_count()
+int centralization = fk_relations.Leadership.centralization()
+int dominant = fk_relations.Leadership.dominant_source()
+int influence_sum = 0
+int row = 0
+while row < sources {
+    int field = 1
+    while field <= 9 {
+        int value = fk_relations.Leadership.source_field(row, field)
+        if value < 0 || value > 1000000 { int source_bounds_failure = 1 / 0 }
+        field = field + 1
+    }
+    influence_sum = influence_sum + fk_relations.Leadership.source_field(row, 2)
+    row = row + 1
+}
+int coordination = fk_relation_bus.RelationBus.maximum_political_coordination()
+int pressure = fk_relation_bus.RelationBus.maximum_imposition_pressure()
+print(sources)
+print(centralization)
+print(dominant)
+print(influence_sum)
+print(coordination)
+print(pressure)
+if sources < 3 { int source_count_failure = 1 / 0 }
+if centralization <= 0 || centralization > 1000000 { int concentration_failure = 1 / 0 }
+if dominant < 1 || dominant > sources { int dominant_failure = 1 / 0 }
+if influence_sum < 999990 || influence_sum > 1000010 { int normalization_failure = 1 / 0 }
+if coordination <= 0 { int coordination_failure = 1 / 0 }
+if pressure <= 0 { int pressure_failure = 1 / 0 }
+if fk_relations.Leadership.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+if fk_world.World.polity_count() != 0 { int hardcoded_polity_failure = 1 / 0 }
+print("PASS m8_influence_foundation")

@@ -129,6 +129,37 @@ Block Parameters {
         return bounded_effective_ppm(base_ppm, relation_k, 0.5)
     }
 
+    fn influence_memory_retention_base_ppm() int { return 900000 }
+    fn influence_memory_retention_ppm() int {
+        return bounded_effective_ppm(influence_memory_retention_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn influence_evidence_exponent_base() float { return 3.0 }
+    fn influence_evidence_exponent() float {
+        return positive_effective(influence_evidence_exponent_base(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn political_coordination_productivity_weight_base_ppm() int { return 350000 }
+    fn political_coordination_productivity_weight_ppm() int {
+        return bounded_effective_ppm(political_coordination_productivity_weight_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn political_imposition_productivity_weight_base_ppm() int { return 300000 }
+    fn political_imposition_productivity_weight_ppm() int {
+        return bounded_effective_ppm(political_imposition_productivity_weight_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn political_coordination_mortality_beta_base() float { return 0.300000 }
+    fn political_coordination_mortality_beta() float {
+        return positive_effective(political_coordination_mortality_beta_base(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn political_imposition_mortality_beta_base() float { return 0.250000 }
+    fn political_imposition_mortality_beta() float {
+        return positive_effective(political_imposition_mortality_beta_base(),
+            kcal_state_ppm(), 0.5)
+    }
+
     fn route_capacity_kcal_thousands_base() int { return 100000 }
     fn route_capacity_kcal_thousands() int {
         float effective = positive_effective(math.to_float(route_capacity_kcal_thousands_base()),

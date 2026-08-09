@@ -116,7 +116,7 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 19);
     request_int(&request, 1);
-    if (!run_case(runtime, &request, "WORLD_DELTA_M7")) goto done;
+    if (!run_case(runtime, &request, "WORLD_DELTA")) goto done;
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 21);
@@ -185,6 +185,14 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 37);
     if (!run_case(runtime, &request, "SOCIAL_CAUSAL_INPUT")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 38);
+    if (!run_case(runtime, &request, "INFLUENCE_STATE")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 39);
+    if (!run_case(runtime, &request, "POLITICAL_INPUT")) goto done;
 
     puts("PASS cabi_bench");
     exit_code = 0;

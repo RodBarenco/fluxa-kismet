@@ -19,6 +19,7 @@ if math.approx(identity_hazard, base_hazard) == false { int positive_identity_fa
 if upper_hazard <= identity_hazard { int positive_upper_failure = 1 / 0 }
 
 if fk_parameters.Parameters.kcal_relations_ppm() != 1000000 { int global_identity_failure = 1 / 0 }
+if fk_parameters.Parameters.kcal_state_ppm() != 1000000 { int state_identity_failure = 1 / 0 }
 int family_signal = fk_parameters.Parameters.social_relation_signal_ppm(base_signal)
 if family_signal != base_signal {
     int family_signal_identity_failure = 1 / 0
@@ -27,6 +28,13 @@ float family_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
 float family_beta_base = fk_parameters.Parameters.social_cooperation_mortality_beta_base()
 if math.approx(family_beta, family_beta_base) == false {
     int family_beta_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.influence_memory_retention_ppm() != 900000 {
+    int influence_memory_identity_failure = 1 / 0
+}
+float influence_exponent = fk_parameters.Parameters.influence_evidence_exponent()
+if math.approx(influence_exponent, 3.0) == false {
+    int influence_exponent_identity_failure = 1 / 0
 }
 print(lower_signal)
 print(identity_signal)

@@ -1,14 +1,19 @@
 // One-tick-lag causal boundary from pre-political relations to physical systems.
 Block RelationBus {
     int enabled = 1
+    int political_enabled = 1
     int arr cooperation_ppm[16] = 0
     int arr insecurity_ppm[16] = 0
+    int arr political_coordination_ppm[16] = 0
+    int arr imposition_pressure_ppm[16] = 0
 
     fn clear() nil {
         int cell = 0
         while cell < 16 {
             cooperation_ppm[cell] = 0
             insecurity_ppm[cell] = 0
+            political_coordination_ppm[cell] = 0
+            imposition_pressure_ppm[cell] = 0
             cell = cell + 1
         }
     }
@@ -27,8 +32,18 @@ Block RelationBus {
         insecurity_ppm[cell] = combine(insecurity_ppm[cell], insecurity)
     }
 
+    fn publish_political(int cell, int coordination, int pressure) nil {
+        if political_enabled == 0 { return }
+        political_coordination_ppm[cell] = combine(
+            political_coordination_ppm[cell], coordination)
+        imposition_pressure_ppm[cell] = combine(
+            imposition_pressure_ppm[cell], pressure)
+    }
+
     fn cooperation(int cell) int { return cooperation_ppm[cell] }
     fn insecurity(int cell) int { return insecurity_ppm[cell] }
+    fn political_coordination(int cell) int { return political_coordination_ppm[cell] }
+    fn imposition_pressure(int cell) int { return imposition_pressure_ppm[cell] }
     fn maximum_cooperation() int {
         int maximum = 0  int cell = 0
         while cell < 16 {
@@ -45,10 +60,41 @@ Block RelationBus {
         }
         return maximum
     }
+    fn maximum_political_coordination() int {
+        int maximum = 0  int cell = 0
+        while cell < 16 {
+            if political_coordination_ppm[cell] > maximum {
+                maximum = political_coordination_ppm[cell]
+            }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn maximum_imposition_pressure() int {
+        int maximum = 0  int cell = 0
+        while cell < 16 {
+            if imposition_pressure_ppm[cell] > maximum {
+                maximum = imposition_pressure_ppm[cell]
+            }
+            cell = cell + 1
+        }
+        return maximum
+    }
     fn set_enabled(int value) nil {
         enabled = 0
         if value != 0 { enabled = 1 }
         clear()
     }
     fn is_enabled() int { return enabled }
+    fn set_political_enabled(int value) nil {
+        political_enabled = 0
+        if value != 0 { political_enabled = 1 }
+        int cell = 0
+        while cell < 16 {
+            political_coordination_ppm[cell] = 0
+            imposition_pressure_ppm[cell] = 0
+            cell = cell + 1
+        }
+    }
+    fn political_is_enabled() int { return political_enabled }
 }

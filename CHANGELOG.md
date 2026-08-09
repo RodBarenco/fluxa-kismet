@@ -8,6 +8,15 @@ implementation milestones.
 
 ## Unreleased
 
+### Planned
+
+- Add per-group legitimacy, explicit inequality and autonomy loss before fiscal
+  extraction, coercion, rebellion, territorial claims, or polity persistence.
+- Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
+- Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.10.0 - 2026-08-09
+
 ### Added
 
 - A single relational-family `K_rel` with bounded-logit and positive-power
@@ -18,13 +27,17 @@ implementation milestones.
 - A 600-year deterministic slice test and a 300-year same-seed social ablation
   proving that relations change population, production, and mortality history
   in the less-minimal world.
+- Persistent distributed influence built from demographic, productive,
+  technological, institutional, and relational evidence.
+- Entropy-derived centralization with separate one-tick political coordination
+  and imposition-pressure channels affecting productivity and mortality.
+- Typed influence and political-input ABI buffers, snapshot observability, a
+  causal-closure register, and same-seed political ablation coverage.
 
-### Planned
+### Changed
 
-- Add distributed influence, centralization, per-group legitimacy, and tension
-  feedback without predefined government types.
-- Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
-- Replace the control/debug JSON adapter when the production data plane is defined.
+- Advanced the engine to `0.10.0`, protocol to `0.11.0`, simulation profile to
+  M8 causal distributed influence, and the project identity to M8.0.
 
 ## 0.9.0 - 2026-08-09
 

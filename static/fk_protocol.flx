@@ -103,6 +103,7 @@ Block Protocol {
         if fk_world.World.error_code() != 0 { return fk_world.World.error_code() }
         if fk_simulation.Simulation.error_code() != 0 { return fk_simulation.Simulation.error_code() }
         if fk_capabilities.Capabilities.error_code() != 0 { return fk_capabilities.Capabilities.error_code() }
+        if fk_relations.Leadership.error_code() != 0 { return fk_relations.Leadership.error_code() }
         return fk_session.Session.error_code()
     }
 

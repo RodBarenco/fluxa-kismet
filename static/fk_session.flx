@@ -44,6 +44,12 @@ Block Session {
             last_error = 10001
             return 0
         }
+        if fk_relations.Leadership.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = 11001
+            return 0
+        }
         last_error = 0
         return session_id
     }
@@ -115,6 +121,7 @@ Block Session {
             if fk_simulation.Simulation.ready() == 0 { last_error = 7002 return 0 }
             if fk_capabilities.Capabilities.ready() == 0 { last_error = 9001 return 0 }
             if fk_relations.Relations.ready() == 0 { last_error = 10001 return 0 }
+            if fk_relations.Leadership.ready() == 0 { last_error = 11001 return 0 }
             prepare_capability_inputs()
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
@@ -130,6 +137,10 @@ Block Session {
             }
             if fk_relations.Relations.step(next_tick) == 0 {
                 last_error = 10001
+                return 0
+            }
+            if fk_relations.Leadership.step(next_tick) == 0 {
+                last_error = 11001
                 return 0
             }
             tick = next_tick
