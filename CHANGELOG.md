@@ -21,6 +21,9 @@ implementation milestones.
   legitimacy ABI to its explicit 22-field layout 2.
 - Record the grievance-to-mobilization-to-fission boundary in ADR 0020: current
   resistance does not automatically create rebels, factions, or population.
+- Record directed, domain-specific multigroup cooperation, rivalry, and
+  observable neutrality as the relational prerequisite to coalition and
+  mobilization state.
 
 ### Changed
 
@@ -31,8 +34,9 @@ implementation milestones.
 
 ### Planned
 
-- Add mobilization, organization, and conserved faction membership before
-  rebellion, coercion, territorial claims, or polity persistence.
+- Add multigroup relations and coalition alignment, then mobilization,
+  organization, and conserved faction membership before rebellion, coercion,
+  territorial claims, or polity persistence.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 

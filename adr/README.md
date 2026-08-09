@@ -26,6 +26,7 @@ supersedes an old one instead of silently rewriting it.
 | [0018](0018-m8-local-constituency-legitimacy.md) | Local constituency legitimacy and political tension | Accepted |
 | [0019](0019-m9-conserved-provenance-groups.md) | Conserved provenance groups and group-specific legitimacy | Accepted |
 | [0020](0020-grievance-mobilization-and-fission-boundary.md) | Grievance, mobilization, and faction fission boundary | Accepted |
+| [0021](0021-multigroup-cooperation-rivalry-and-neutrality.md) | Multigroup cooperation, rivalry, and neutrality | Accepted |
 
 ## Template
 

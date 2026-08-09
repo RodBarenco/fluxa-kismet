@@ -479,7 +479,9 @@ O feedback de todos os grupos de um assentamento é agregado pela população
 antes de alcançar o barramento político. Nenhum valor ou limiar cria Estado,
 governo, religião, povo, líder, facção ou rebelião. ADR 0020 reserva uma cadeia
 posterior de agravo, preferência expressa, mobilização, organização, cisão e
-transferência conservada de membros.
+transferência conservada de membros. ADR 0021 exige antes uma camada dirigida
+e multidomínio de cooperação, rivalidade e neutralidade entre grupos, seguida
+por alinhamentos de coalizão multigrupo.
 
 ## 12. Ordem causal anual
 
