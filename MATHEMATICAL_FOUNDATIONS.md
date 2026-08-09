@@ -169,6 +169,27 @@ Sem mercado, agricultura recebe `0,85` do trabalho disponível. Com mercado,
 recebe `0,70`; mercado e conhecimento recebem `0,10` cada, administração
 `0,05`, e o restante fica em outras atividades.
 
+Esse é um contrato temporário, não uma definição histórica de população ativa.
+Ele omite trabalho de crianças e idosos, cuidado, trabalho doméstico, variação
+por tarefa e curso de vida, saúde, sexo, gênero, estação e aprendizagem. O ADR
+0029 reserva sua substituição por perfis específicos de população:
+
+```text
+L_d = sum(g,a,s,r,q,
+  P[g,a,s,r] * participation[g,a,s,r,d,q]
+  * time_share[g,a,s,r,d,q] * health[g,a,s,d]
+  * skill[g,a,s,r,d] * tool_access[g,a,s,r,d])
+
+sum_d(time_share[g,a,s,r,d,q]) + recovery_share <= 1
+```
+
+`s` registra sexo quando conhecido; `r` registra organização social de papéis,
+inclusive gênero, sem confundir um com o outro. As curvas serão entradas
+calibráveis do World Pack, não constantes universais. Trabalho de cuidado,
+doméstico e de subsistência participa do orçamento mesmo quando não passa por
+mercado. Até essa migração, `0,70` permanece classe D e não deve ser interpretado
+como estimativa de nenhuma sociedade real.
+
 ### 6.2 Rotas e perdas
 
 Classe A para conservação e B/C para sobrevivência exponencial:

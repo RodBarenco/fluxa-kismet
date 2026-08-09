@@ -59,6 +59,9 @@ implementation milestones.
 - Record ADR 0027 for implemented capacity capital and ADR 0028 reserving
   population-conserved tracked persons, impact, recognition, memory, and
   Sentinel interpretation.
+- Record ADR 0029 and its research basis for replacing fixed adult labor
+  participation with population-specific life-course, task, care, sex, gender,
+  health, skill, tool, and seasonal time-budget profiles.
 
 ### Changed
 
@@ -77,6 +80,9 @@ implementation milestones.
 - Add group/institution surplus-control claims and discretionary allocation,
   followed by population-conserved tracked persons and separate impact,
   recognition, and historical-memory state.
+- Replace `adults * 0.70` with conserved age/sex/role population ledgers and
+  task-specific time budgets, including care and domestic work, before using
+  historical labor participation profiles.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 

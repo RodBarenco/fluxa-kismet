@@ -435,6 +435,60 @@ decisão exata que transformou pesquisa em software.
     <https://doi.org/10.1007/s11192-015-1761-9>. Apoia posição de rede e
     recombinação como mecanismos distintos de uma habilidade individual fixa.
 
+## Curso de vida, trabalho, sexo e gênero — fronteira futura
+
+91. **A/R — Koster, J. M. et al. (2020).** “The Life History of Human
+    Foraging: Cross-Cultural and Individual Variation.” *Science Advances*,
+    6(26), eaax9070. <https://doi.org/10.1126/sciadv.aax9070>. Cerca de 23 mil
+    registros de caça de mais de 1.800 pessoas em 40 locais mostram pico médio
+    entre 30 e 35 anos, manutenção de habilidade por boa parte da vida adulta e
+    grande heterogeneidade individual e local; sustenta curvas de tarefa, não
+    uma faixa ativa universal.
+92. **A/R — Gurven, M.; Kaplan, H.; Gutierrez, M. (2006).** “How Long Does It
+    Take to Become a Proficient Hunter? Implications for the Evolution of
+    Extended Development and Long Life Span.” *Journal of Human Evolution*,
+    51(5), 454–470. <https://doi.org/10.1016/j.jhevol.2006.05.003>. Distingue
+    maturidade corporal de competência aprendida e impede usar idade ou força
+    como proxy único de produtividade.
+93. **A/R — Lew-Levy, S. et al. (2022).** “Socioecology Shapes Child and
+    Adolescent Time Allocation in Twelve Hunter-Gatherer and Mixed-Subsistence
+    Forager Societies.” *Scientific Reports*, 12, 8054.
+    <https://doi.org/10.1038/s41598-022-12217-1>. Base comparativa de 690 jovens
+    de 3–18 anos para cuidado, produção de alimento, trabalho doméstico e
+    brincadeira; evidencia variação ecológica e cultural da contribuição jovem.
+94. **A/R — Froehle, A. W. et al. (2019).** “Physical Activity and Time
+    Budgets of Hadza Forager Children: Implications for Self-Provisioning and
+    the Ontogeny of the Sexual Division of Labor.” *American Journal of Human
+    Biology*, 31(1), e23209. <https://doi.org/10.1002/ajhb.23209>. Quantifica
+    mudanças por idade, sexo, atividade dentro/fora do acampamento e retorno
+    energético; não é perfil transferível automaticamente a agricultores.
+95. **A/R — Gurven, M.; Jaeggi, A. V.; Kaplan, H.; Cummings, D. (2013).**
+    “Physical Activity and Modernization among Bolivian Amerindians.” *PLOS
+    ONE*, 8(1), e55679. <https://doi.org/10.1371/journal.pone.0055679>. Registra
+    orçamento de atividades Tsimane por idade, sexo, estação, produção direta,
+    cuidado e processamento doméstico, mostrando que atividade e tipo de tarefa
+    mudam ao longo da vida.
+96. **A/R — Codding, B. F.; Bliege Bird, R.; Bird, D. W. (2011).**
+    “Provisioning Offspring and Others: Risk–Energy Trade-offs and Gender
+    Differences in Hunter–Gatherer Foraging Strategies.” *Proceedings of the
+    Royal Society B*, 278(1717), 2502–2509.
+    <https://doi.org/10.1098/rspb.2010.2403>. Apoia representar cuidado,
+    cooperação, risco e retorno energético como mecanismos de escolha de tarefa,
+    não como incapacidade fixa de um gênero.
+97. **A/R — Anderson, A. et al. (2023; correção 2024).** “The Myth of Man the
+    Hunter: Women’s Contribution to the Hunt across Ethnographic Contexts.”
+    *PLOS ONE*, 18(6), e0287101.
+    <https://doi.org/10.1371/journal.pone.0287101>; correção metodológica:
+    <https://doi.org/10.1371/journal.pone.0309543>. Evidência e controvérsia
+    metodológica reforçam que o motor não pode codificar “homem caça/mulher
+    coleta” como lei universal.
+98. **A/R — Humphries, J.; Sarasúa, C. (2012).** “Off the Record: Reconstructing
+    Women’s Labor Force Participation in the European Past.” *Feminist
+    Economics*, 18(4), 39–67.
+    <https://doi.org/10.1080/13545701.2012.746465>. Reserva metodológica para
+    sub-registro histórico de trabalho feminino, familiar, informal e doméstico;
+    ausência documental não equivale a inatividade.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

@@ -34,6 +34,7 @@ supersedes an old one instead of silently rewriting it.
 | [0026](0026-m9-directed-multigroup-causal-relations.md) | Directed multigroup causal relations | Accepted |
 | [0027](0027-m9-surplus-supported-capacity-capital.md) | Surplus-supported capacity capital | Accepted |
 | [0028](0028-tracked-person-impact-recognition-and-memory.md) | Tracked-person impact, recognition, and memory | Accepted boundary |
+| [0029](0029-population-specific-labor-life-course-and-gender.md) | Population-specific labor life course, sex, and gender | Accepted boundary |
 
 ## Template
 
