@@ -24,6 +24,14 @@ int family_signal = fk_parameters.Parameters.social_relation_signal_ppm(base_sig
 if family_signal != base_signal {
     int family_signal_identity_failure = 1 / 0
 }
+int contact_signal = fk_parameters.Parameters.interaction_contact_effective_ppm(base_signal)
+if contact_signal != base_signal { int contact_identity_failure = 1 / 0 }
+if fk_parameters.Parameters.trust_memory_retention_ppm() != 900000 {
+    int trust_retention_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.trust_learning_rate_ppm() != 100000 {
+    int trust_learning_identity_failure = 1 / 0
+}
 float family_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
 float family_beta_base = fk_parameters.Parameters.social_cooperation_mortality_beta_base()
 if math.approx(family_beta, family_beta_base) == false {

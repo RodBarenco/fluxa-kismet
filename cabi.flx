@@ -76,19 +76,37 @@ fn write_capability_application_state() nil {
 fn write_settlement_relations() nil {
     int revision = fk_session.Session.rev()
     int relation_count = fk_relations.Relations.relation_count()
-    cabi.write_int(1)
+    cabi.write_int(2)
     cabi.write_int(revision)
     cabi.write_int(relation_count)
     int row = 0
     while row < relation_count {
         int field = 0
-        while field <= 19 {
+        while field <= 21 {
             int value = fk_relations.Relations.relation_field(row, field)
             if field < 2 { value = value + 1 }
             cabi.write_int(value)
             field = field + 1
         }
         row = row + 1
+    }
+}
+
+fn write_settlement_interactions() nil {
+    int revision = fk_session.Session.rev()
+    int settlements = fk_simulation.Simulation.active_settlement_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(settlements)
+    int settlement = 0
+    while settlement < settlements {
+        int field = 0
+        while field <= 6 {
+            cabi.write_int(fk_relations.Relations.settlement_interaction_field(
+                settlement, field))
+            field = field + 1
+        }
+        settlement = settlement + 1
     }
 }
 
@@ -776,7 +794,7 @@ fn cabi_dispatch() int {
         return 0
     }
 
-    // 36: SETTLEMENT_RELATION_STATE_BUFFER v1, twenty fields per row.
+    // 36: SETTLEMENT_RELATION_STATE_BUFFER v2, twenty-two fields per row.
     if operation == 36 {
         int ok = fk_relations.Relations.ready()
         int error_code = 0
@@ -815,6 +833,17 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 11001 }
         response_begin(ok, error_code)
         write_political_causal_inputs()
+        return 0
+    }
+
+    // 40: SETTLEMENT_INTERACTION_STATE_BUFFER v1
+    // [settlement, population, area, density, reach, intensity, pace].
+    if operation == 40 {
+        int ok = fk_relations.Relations.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 10001 }
+        response_begin(ok, error_code)
+        write_settlement_interactions()
         return 0
     }
 

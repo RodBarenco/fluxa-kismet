@@ -187,6 +187,35 @@ Block Parameters {
             kcal_urban_ppm(), 1.0)
         return math.to_int(math.round(effective))
     }
+    fn urban_scaling_reference_population() int { return 1000 }
+    fn urban_area_scaling_exponent_base() float { return 0.666666667 }
+    fn urban_area_scaling_exponent() float {
+        return positive_effective(urban_area_scaling_exponent_base(),
+            kcal_urban_ppm(), 0.5)
+    }
+    fn urban_pace_scaling_exponent_base() float { return 0.166666667 }
+    fn urban_pace_scaling_exponent() float {
+        return positive_effective(urban_pace_scaling_exponent_base(),
+            kcal_urban_ppm(), 0.5)
+    }
+    fn urban_pace_minimum_ppm() int { return 250000 }
+    fn urban_pace_maximum_ppm() int { return 4000000 }
+    fn interaction_local_floor_ppm() int { return 250000 }
+    fn interaction_movement_floor_ppm() int { return 500000 }
+    fn interaction_half_saturation_ppm() int { return 50000 }
+    fn interaction_contact_effective_ppm(int base_ppm) int {
+        return bounded_effective_ppm(base_ppm, kcal_relations_ppm(), 0.5)
+    }
+    fn trust_memory_retention_base_ppm() int { return 900000 }
+    fn trust_memory_retention_ppm() int {
+        return bounded_effective_ppm(trust_memory_retention_base_ppm(),
+            kcal_relations_ppm(), 0.5)
+    }
+    fn trust_learning_rate_base_ppm() int { return 100000 }
+    fn trust_learning_rate_ppm() int {
+        return bounded_effective_ppm(trust_learning_rate_base_ppm(),
+            kcal_relations_ppm(), 0.5)
+    }
 
     fn discovery_specialist_weight_ppm() int { return 5000 }
     fn discovery_initial_adoption_ppm() int { return 100000 }

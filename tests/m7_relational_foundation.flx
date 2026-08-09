@@ -58,6 +58,8 @@ int knowledge_overlap = fk_relations.Relations.relation_field(0, 7)
 int agglutination = fk_relations.Relations.relation_field(0, 11)
 int symbolic_affinity = fk_relations.Relations.relation_field(0, 15)
 int conflict_memory = fk_relations.Relations.relation_field(0, 18)
+int interaction_contact = fk_relations.Relations.relation_field(0, 20)
+int interaction_pace = fk_relations.Relations.relation_field(0, 21)
 print(settlements)
 print(relations)
 print(accessibility)
@@ -65,9 +67,13 @@ print(knowledge_overlap)
 print(agglutination)
 print(symbolic_affinity)
 print(conflict_memory)
+print(interaction_contact)
+print(interaction_pace)
 if accessibility <= 0 { int accessibility_failure = 1 / 0 }
 if agglutination <= 0 { int agglutination_failure = 1 / 0 }
 if symbolic_affinity != 550000 { int symbolic_context_failure = 1 / 0 }
 if conflict_memory != 200000 { int conflict_context_failure = 1 / 0 }
+if interaction_contact <= 0 || interaction_contact > 1000000 { int interaction_contact_failure = 1 / 0 }
+if interaction_pace < 250000 || interaction_pace > 4000000 { int interaction_pace_failure = 1 / 0 }
 if fk_relations.Relations.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
 print("PASS m7_relational_foundation")

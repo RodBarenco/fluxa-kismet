@@ -1,0 +1,78 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+int started = fk_session.Session.start()
+if started != 1 { int start_failure = 1 / 0 }
+int advanced = fk_session.Session.advance(300)
+if advanced != 1 { int advance_failure = 1 / 0 }
+
+int settlements = fk_simulation.Simulation.active_settlement_count()
+int minimum_pace = 4000000
+int maximum_pace = 0
+int nonlinear_area_rows = 0
+int settlement = 0
+while settlement < settlements {
+    int population = fk_relations.Relations.settlement_interaction_field(settlement, 1)
+    int area = fk_relations.Relations.settlement_interaction_field(settlement, 2)
+    int density = fk_relations.Relations.settlement_interaction_field(settlement, 3)
+    int reach = fk_relations.Relations.settlement_interaction_field(settlement, 4)
+    int intensity = fk_relations.Relations.settlement_interaction_field(settlement, 5)
+    int pace = fk_relations.Relations.settlement_interaction_field(settlement, 6)
+    if population <= 0 || area <= 0 { int settlement_state_failure = 1 / 0 }
+    if density < 0 || density > 1000000 { int density_bounds_failure = 1 / 0 }
+    if reach < 0 || reach > 1000000 { int reach_bounds_failure = 1 / 0 }
+    if intensity < 0 || intensity > 1000000 { int intensity_bounds_failure = 1 / 0 }
+    if pace < 250000 || pace > 4000000 { int pace_bounds_failure = 1 / 0 }
+    int linear_area = population
+    if area != linear_area { nonlinear_area_rows = nonlinear_area_rows + 1 }
+    if pace < minimum_pace { minimum_pace = pace }
+    if pace > maximum_pace { maximum_pace = pace }
+    settlement = settlement + 1
+}
+
+int maximum_contact = 0
+int relation = 0
+while relation < fk_relations.Relations.relation_count() {
+    int contact = fk_relations.Relations.relation_field(relation, 20)
+    int pace = fk_relations.Relations.relation_field(relation, 21)
+    if contact < 0 || contact > 1000000 { int contact_bounds_failure = 1 / 0 }
+    if pace < 250000 || pace > 4000000 { int pair_pace_bounds_failure = 1 / 0 }
+    if contact > maximum_contact { maximum_contact = contact }
+    relation = relation + 1
+}
+print(settlements)
+print(minimum_pace)
+print(maximum_pace)
+print(maximum_contact)
+print(nonlinear_area_rows)
+if settlements < 3 { int settlement_count_failure = 1 / 0 }
+if maximum_pace <= minimum_pace { int pace_variation_failure = 1 / 0 }
+if maximum_contact <= 0 { int contact_failure = 1 / 0 }
+if nonlinear_area_rows <= 0 { int area_scaling_failure = 1 / 0 }
+print("PASS m8_interaction_scaling")

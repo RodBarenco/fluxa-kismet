@@ -19,6 +19,7 @@ causal path and have an ablation or invariant test.
 | Institution definitions/state | Institutional process | Capability context and influence evidence | M5/M6/M8 tests |
 | Capability effects/state/applications | Capability process | Production, storage, routes, transport, retention | M6 causal ablation |
 | Settlement relations | Relation process | Cooperation, insecurity, influence support | M7 social ablation |
+| Settlement interaction state | Urban interaction process | Trust, knowledge pace, social exposure, influence support | M8.1 interaction ablation |
 | Influence state | Leadership process | Coordination and imposition pressure | M8 political ablation |
 | Social/political causal inputs | One-tick buses | Productivity and mortality hazards | M7/M8 causal ablations |
 

@@ -642,7 +642,14 @@ Block Simulation {
     fn area_for_population(int population) int {
         int density = fk_parameters.Parameters.settlement_density_people_per_km2()
         if population <= 0 || density <= 0 { return 0 }
-        int area = (population * 1000) / density
+        int reference_population = fk_parameters.Parameters.urban_scaling_reference_population()
+        float reference_area = (math.to_float(reference_population) * 1000.0)
+            / math.to_float(density)
+        float population_ratio = math.to_float(population)
+            / math.to_float(reference_population)
+        float exponent = fk_parameters.Parameters.urban_area_scaling_exponent()
+        int area = math.to_int(math.round(reference_area
+            * math.pow(population_ratio, exponent)))
         if area < 1 { area = 1 }
         return area
     }

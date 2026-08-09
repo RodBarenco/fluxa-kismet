@@ -5,6 +5,7 @@ Block Relations {
     int last_error = 0
     int rows = 0
     int last_tick = 0
+    int interaction_consumers_enabled = 1
     int arr settlement_a[64] = 0
     int arr settlement_b[64] = 0
     int arr accessibility_ppm[64] = 0
@@ -25,6 +26,12 @@ Block Relations {
     int arr common_threat_ppm[64] = 0
     int arr conflict_memory_ppm[64] = 0
     int arr expected_extraction_ppm[64] = 0
+    int arr interaction_contact_ppm[64] = 0
+    int arr interaction_pace_ppm[64] = 0
+    int arr settlement_density_ppm[16] = 0
+    int arr settlement_reach_ppm[16] = 0
+    int arr settlement_interaction_ppm[16] = 0
+    int arr settlement_pace_ppm[16] = 0
 
     fn clear_rows() nil {
         int i = 0
@@ -39,6 +46,13 @@ Block Relations {
             custom_overlap_ppm[i] = 0  symbolic_affinity_ppm[i] = 0
             ritual_contact_ppm[i] = 0  common_threat_ppm[i] = 0
             conflict_memory_ppm[i] = 0  expected_extraction_ppm[i] = 0
+            interaction_contact_ppm[i] = 0  interaction_pace_ppm[i] = 0
+            i = i + 1
+        }
+        i = 0
+        while i < 16 {
+            settlement_density_ppm[i] = 0  settlement_reach_ppm[i] = 0
+            settlement_interaction_ppm[i] = 0  settlement_pace_ppm[i] = 0
             i = i + 1
         }
     }
@@ -154,6 +168,70 @@ Block Relations {
         return second
     }
 
+    fn geometric_mean_ppm(int a, int b) int {
+        if a <= 0 || b <= 0 { return 0 }
+        float product = math.to_float(a) * math.to_float(b)
+        int result = math.to_int(math.round(math.sqrt(product)))
+        if result > 1000000 { return 1000000 }
+        return result
+    }
+
+    fn calculate_settlement_interaction(int settlement, int count) nil {
+        int population = fk_simulation.Simulation.settlement_population(settlement)
+        int area_milli = fk_simulation.Simulation.settlement_area(settlement)
+        int density = 0
+        if area_milli > 0 { density = (population * 1000) / area_milli }
+        int reference_density = fk_parameters.Parameters.settlement_density_people_per_km2()
+        settlement_density_ppm[settlement] = fk_math.MathContract.ratio_ppm(
+            density, density + reference_density)
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        int reach = 0  int peers = 0  int other = 0
+        while other < count {
+            if other != settlement {
+                int other_cell = fk_simulation.Simulation.settlement_anchor_slot(other)
+                reach = reach + direct_accessibility(cell, other_cell)
+                peers = peers + 1
+            }
+            other = other + 1
+        }
+        if peers > 0 { reach = reach / peers }
+        settlement_reach_ppm[settlement] = reach
+        int local_floor = fk_parameters.Parameters.interaction_local_floor_ppm()
+        int reach_gain = fk_math.MathContract.multiply_ppm(
+            1000000 - local_floor, reach)
+        int interaction_factor = local_floor + reach_gain
+        settlement_interaction_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            settlement_density_ppm[settlement], interaction_factor)
+        int reference_population = fk_parameters.Parameters.urban_scaling_reference_population()
+        float ratio = math.to_float(population) / math.to_float(reference_population)
+        float exponent = fk_parameters.Parameters.urban_pace_scaling_exponent()
+        int pace = math.to_int(math.round(math.pow(ratio, exponent) * 1000000.0))
+        int minimum = fk_parameters.Parameters.urban_pace_minimum_ppm()
+        int maximum = fk_parameters.Parameters.urban_pace_maximum_ppm()
+        if pace < minimum { pace = minimum }
+        if pace > maximum { pace = maximum }
+        settlement_pace_ppm[settlement] = pace
+    }
+
+    fn calculate_pair_interaction(int row, int a, int b) nil {
+        int local = geometric_mean_ppm(
+            settlement_interaction_ppm[a], settlement_interaction_ppm[b])
+        int raw = fk_math.MathContract.multiply_ppm(local, accessibility_ppm[row])
+        int movement = trade_interdependence_ppm[row] + migration_contact_ppm[row]
+        movement = movement - fk_math.MathContract.multiply_ppm(
+            trade_interdependence_ppm[row], migration_contact_ppm[row])
+        if movement > 1000000 { movement = 1000000 }
+        int movement_floor = fk_parameters.Parameters.interaction_movement_floor_ppm()
+        int movement_gain = fk_math.MathContract.multiply_ppm(
+            1000000 - movement_floor, movement)
+        raw = fk_math.MathContract.multiply_ppm(raw, movement_floor + movement_gain)
+        int half_saturation = fk_parameters.Parameters.interaction_half_saturation_ppm()
+        interaction_contact_ppm[row] = fk_math.MathContract.ratio_ppm(
+            raw, raw + half_saturation)
+        interaction_pace_ppm[row] = geometric_mean_ppm(
+            settlement_pace_ppm[a], settlement_pace_ppm[b])
+    }
+
     fn update_row(int row, int a, int b) nil {
         int cell_a = fk_simulation.Simulation.settlement_anchor_slot(a)
         int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
@@ -179,13 +257,25 @@ Block Relations {
         common_threat_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 7)
         conflict_memory_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 8)
         expected_extraction_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 9)
+        calculate_pair_interaction(row, a, b)
     }
 
     fn update_memory(int row) nil {
         int contact = trade_interdependence_ppm[row] + migration_contact_ppm[row]
         if contact > 1000000 { contact = 1000000 }
-        int retained = fk_math.MathContract.multiply_ppm(trust_memory_ppm[row], 900000)
-        int learned = fk_math.MathContract.multiply_ppm(contact, 100000)
+        int effective_contact = fk_parameters.Parameters.interaction_contact_effective_ppm(
+            interaction_contact_ppm[row])
+        int effective_pace = interaction_pace_ppm[row]
+        if interaction_consumers_enabled == 0 {
+            effective_contact = 1000000  effective_pace = 1000000
+        }
+        contact = fk_math.MathContract.multiply_ppm(contact, effective_contact)
+        int learning_rate = fk_parameters.Parameters.trust_learning_rate_ppm()
+        learning_rate = fk_math.MathContract.multiply_ppm(learning_rate, effective_pace)
+        if learning_rate > 1000000 { learning_rate = 1000000 }
+        int retention = fk_parameters.Parameters.trust_memory_retention_ppm()
+        int retained = fk_math.MathContract.multiply_ppm(trust_memory_ppm[row], retention)
+        int learned = fk_math.MathContract.multiply_ppm(contact, learning_rate)
         trust_memory_ppm[row] = retained + learned
         int distance_tension = 1000000 - accessibility_ppm[row]
         int price_tension = 1000000 - price_convergence_ppm[row]
@@ -214,8 +304,15 @@ Block Relations {
         int raw_insecurity = (conflict_memory_ppm[row] + expected_extraction_ppm[row]) / 2
         int remaining_trust = 1000000 - trust_memory_ppm[row]
         int raw_effective_insecurity = fk_math.MathContract.multiply_ppm(raw_insecurity, remaining_trust)
+        int effective_contact = fk_parameters.Parameters.interaction_contact_effective_ppm(
+            interaction_contact_ppm[row])
+        if interaction_consumers_enabled == 0 { effective_contact = 1000000 }
+        raw_effective_insecurity = fk_math.MathContract.multiply_ppm(
+            raw_effective_insecurity, effective_contact)
+        int raw_cooperation = fk_math.MathContract.multiply_ppm(
+            agglutination_ppm[row], effective_contact)
         int insecurity = fk_parameters.Parameters.social_relation_signal_ppm(raw_effective_insecurity)
-        int cooperation = fk_parameters.Parameters.social_relation_signal_ppm(agglutination_ppm[row])
+        int cooperation = fk_parameters.Parameters.social_relation_signal_ppm(raw_cooperation)
         fk_relation_bus.RelationBus.publish(cell_a, cooperation, insecurity)
         fk_relation_bus.RelationBus.publish(cell_b, cooperation, insecurity)
     }
@@ -226,6 +323,15 @@ Block Relations {
         rows = 0
         int count = fk_simulation.Simulation.active_settlement_count()
         int a = 0
+        while a < count {
+            calculate_settlement_interaction(a, count)
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(a)
+            int pace = settlement_pace_ppm[a]
+            if interaction_consumers_enabled == 0 { pace = 1000000 }
+            fk_relation_bus.RelationBus.publish_interaction_pace(cell, pace)
+            a = a + 1
+        }
+        a = 0
         while a < count {
             int b = a + 1
             while b < count {
@@ -266,20 +372,78 @@ Block Relations {
         if field == 17 { return common_threat_ppm[row] }
         if field == 18 { return conflict_memory_ppm[row] }
         if field == 19 { return expected_extraction_ppm[row] }
+        if field == 20 { return interaction_contact_ppm[row] }
+        if field == 21 { return interaction_pace_ppm[row] }
+        if field == 22 {
+            if interaction_consumers_enabled == 0 { return 1000000 }
+            return fk_parameters.Parameters.interaction_contact_effective_ppm(
+                interaction_contact_ppm[row])
+        }
         return 0
     }
+    fn settlement_interaction_field(int settlement, int field) int {
+        if field == 0 { return settlement + 1 }
+        if field == 1 { return fk_simulation.Simulation.settlement_population(settlement) }
+        if field == 2 { return fk_simulation.Simulation.settlement_area(settlement) }
+        if field == 3 { return settlement_density_ppm[settlement] }
+        if field == 4 { return settlement_reach_ppm[settlement] }
+        if field == 5 { return settlement_interaction_ppm[settlement] }
+        if field == 6 { return settlement_pace_ppm[settlement] }
+        return 0
+    }
+    fn settlement_pace(int settlement) int {
+        if interaction_consumers_enabled == 0 { return 1000000 }
+        if settlement < 0 || settlement >= 16 { return 1000000 }
+        if settlement_pace_ppm[settlement] <= 0 { return 1000000 }
+        return settlement_pace_ppm[settlement]
+    }
+    fn maximum_interaction_contact() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            if interaction_contact_ppm[row] > maximum {
+                maximum = interaction_contact_ppm[row]
+            }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn maximum_interaction_pace() int {
+        int maximum = 0  int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            if settlement_pace_ppm[settlement] > maximum {
+                maximum = settlement_pace_ppm[settlement]
+            }
+            settlement = settlement + 1
+        }
+        return maximum
+    }
+    fn set_interaction_consumers_enabled(int value) nil {
+        interaction_consumers_enabled = 0
+        if value != 0 { interaction_consumers_enabled = 1 }
+    }
+    fn interaction_consumers_are_enabled() int { return interaction_consumers_enabled }
     fn causal_checksum() int {
         int state = rows + last_tick
         int row = 0
         while row < rows {
             int field = 0
-            while field <= 19 {
+            while field <= 21 {
                 int value = relation_field(row, field) % 65521
                 if value < 0 { value = value + 65521 }
                 state = (state * 75 + value + 74) % 65521
                 field = field + 1
             }
             row = row + 1
+        }
+        int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            int field = 1
+            while field <= 6 {
+                int value = settlement_interaction_field(settlement, field) % 65521
+                state = (state * 75 + value + 74) % 65521
+                field = field + 1
+            }
+            settlement = settlement + 1
         }
         return state
     }
@@ -370,6 +534,23 @@ Block Leadership {
         return 0
     }
 
+    fn interaction_weighted_support(int settlement) int {
+        int total = 0  int count = 0  int row = 0
+        while row < Relations.relation_count() {
+            int a = Relations.relation_field(row, 0)
+            int b = Relations.relation_field(row, 1)
+            if a == settlement || b == settlement {
+                int support = Relations.relation_field(row, 11)
+                int contact = Relations.relation_field(row, 22)
+                total = total + fk_math.MathContract.multiply_ppm(support, contact)
+                count = count + 1
+            }
+            row = row + 1
+        }
+        if count == 0 { return 0 }
+        return total / count
+    }
+
     fn sharpen_evidence(int value) int {
         if value <= 0 { return 1 }
         float normalized = math.to_float(value) / 1000000.0
@@ -391,7 +572,7 @@ Block Leadership {
         information_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 4)
         administration_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 5)
         institution_ppm[settlement] = institution_support(settlement)
-        network_support_ppm[settlement] = relation_average(settlement, 11)
+        network_support_ppm[settlement] = interaction_weighted_support(settlement)
         int combined = population_share_ppm[settlement] + export_share_ppm[settlement]
             + coordination_ppm[settlement] + information_ppm[settlement]
             + administration_ppm[settlement] + institution_ppm[settlement]

@@ -180,7 +180,7 @@ int main(void) {
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 36);
-    if (!run_case(runtime, &request, "SETTLEMENT_RELATIONS")) goto done;
+    if (!run_case(runtime, &request, "SETTLEMENT_RELATIONS_V2")) goto done;
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 37);
@@ -193,6 +193,10 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 39);
     if (!run_case(runtime, &request, "POLITICAL_INPUT")) goto done;
+
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 40);
+    if (!run_case(runtime, &request, "INTERACTION_STATE")) goto done;
 
     puts("PASS cabi_bench");
     exit_code = 0;

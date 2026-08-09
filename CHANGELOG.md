@@ -15,6 +15,25 @@ implementation milestones.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
+## 0.11.0 - 2026-08-09
+
+### Added
+
+- Sublinear settlement-area scaling, bounded local interaction intensity,
+  pairwise realized contact, and population-dependent social pace.
+- Causal contact consumers in trust learning, knowledge adoption, cooperation,
+  insecurity, and distributed influence without a direct mortality modifier.
+- Settlement interaction C ABI buffer, relation layout v2 contact/pace fields,
+  snapshot maxima, property coverage, and a same-seed multidomain ablation.
+- ADR 0017 documenting the urban-scaling evidence, formulas, historical limits,
+  and the explicit boundary before pathogen-based mortality.
+
+### Changed
+
+- Advanced the engine to `0.11.0`, protocol to `0.12.0`, simulation profile to
+  M8.1 interaction-paced relations, and raised only the transient AST reserve
+  required by the expanded dispatcher.
+
 ## 0.10.0 - 2026-08-09
 
 ### Added

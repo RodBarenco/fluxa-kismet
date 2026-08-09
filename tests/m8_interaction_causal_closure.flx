@@ -1,0 +1,107 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+Block InteractionCounterfactual {
+    int arr population[2] = 0
+    int arr production[2] = 0
+    int arr deaths[2] = 0
+    int arr knowledge[2] = 0
+    int arr influence[2] = 0
+    int arr cooperation[2] = 0
+
+    fn run(int slot, int consumers_enabled) nil {
+        int created = fk_protocol.Protocol.create_session(189400)
+        if created <= 0 { int create_failure = 1 / 0 }
+        fk_relations.Relations.set_interaction_consumers_enabled(consumers_enabled)
+        int started = fk_session.Session.start()
+        if started != 1 { int start_failure = 1 / 0 }
+        int year = 0
+        while year < 300 {
+            int advanced = fk_session.Session.advance(1)
+            if advanced != 1 { int advance_failure = 1 / 0 }
+            int cell = 0
+            while cell < fk_world.World.cell_count() {
+                production[slot] = production[slot] + fk_simulation.Simulation.produced(cell)
+                deaths[slot] = deaths[slot] + fk_simulation.Simulation.death_count(cell)
+                int support = fk_relation_bus.RelationBus.cooperation(cell)
+                if support > cooperation[slot] { cooperation[slot] = support }
+                cell = cell + 1
+            }
+            year = year + 1
+        }
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        knowledge[slot] = fk_knowledge.Knowledge.causal_checksum()
+        influence[slot] = fk_relations.Leadership.causal_checksum()
+        int closed = fk_session.Session.close()
+        if closed != 1 { int close_failure = 1 / 0 }
+    }
+
+    fn metric(int code, int slot) int {
+        if code == 1 { return population[slot] }
+        if code == 2 { return production[slot] }
+        if code == 3 { return deaths[slot] }
+        if code == 4 { return knowledge[slot] }
+        if code == 5 { return influence[slot] }
+        if code == 6 { return cooperation[slot] }
+        return 0
+    }
+}
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+InteractionCounterfactual.run(0, 1)
+InteractionCounterfactual.run(1, 0)
+int active_population = InteractionCounterfactual.metric(1, 0)
+int neutral_population = InteractionCounterfactual.metric(1, 1)
+int active_production = InteractionCounterfactual.metric(2, 0)
+int neutral_production = InteractionCounterfactual.metric(2, 1)
+int active_deaths = InteractionCounterfactual.metric(3, 0)
+int neutral_deaths = InteractionCounterfactual.metric(3, 1)
+int active_knowledge = InteractionCounterfactual.metric(4, 0)
+int neutral_knowledge = InteractionCounterfactual.metric(4, 1)
+int active_influence = InteractionCounterfactual.metric(5, 0)
+int neutral_influence = InteractionCounterfactual.metric(5, 1)
+int active_cooperation = InteractionCounterfactual.metric(6, 0)
+int neutral_cooperation = InteractionCounterfactual.metric(6, 1)
+print(active_population)
+print(neutral_population)
+print(active_production)
+print(neutral_production)
+print(active_deaths)
+print(neutral_deaths)
+print(active_knowledge)
+print(neutral_knowledge)
+print(active_influence)
+print(neutral_influence)
+print(active_cooperation)
+print(neutral_cooperation)
+if active_population == neutral_population { int population_closure_failure = 1 / 0 }
+if active_production == neutral_production { int production_closure_failure = 1 / 0 }
+if active_deaths == neutral_deaths { int mortality_history_failure = 1 / 0 }
+if active_knowledge == neutral_knowledge { int knowledge_closure_failure = 1 / 0 }
+if active_influence == neutral_influence { int influence_closure_failure = 1 / 0 }
+if active_cooperation == neutral_cooperation { int relation_closure_failure = 1 / 0 }
+if active_population <= 0 || neutral_population <= 0 { int extinction_failure = 1 / 0 }
+print("PASS m8_interaction_causal_closure")

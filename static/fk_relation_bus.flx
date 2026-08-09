@@ -6,6 +6,7 @@ Block RelationBus {
     int arr insecurity_ppm[16] = 0
     int arr political_coordination_ppm[16] = 0
     int arr imposition_pressure_ppm[16] = 0
+    int arr interaction_pace_ppm[16] = 0
 
     fn clear() nil {
         int cell = 0
@@ -14,6 +15,7 @@ Block RelationBus {
             insecurity_ppm[cell] = 0
             political_coordination_ppm[cell] = 0
             imposition_pressure_ppm[cell] = 0
+            interaction_pace_ppm[cell] = 0
             cell = cell + 1
         }
     }
@@ -40,10 +42,18 @@ Block RelationBus {
             imposition_pressure_ppm[cell], pressure)
     }
 
+    fn publish_interaction_pace(int cell, int pace) nil {
+        interaction_pace_ppm[cell] = pace
+    }
+
     fn cooperation(int cell) int { return cooperation_ppm[cell] }
     fn insecurity(int cell) int { return insecurity_ppm[cell] }
     fn political_coordination(int cell) int { return political_coordination_ppm[cell] }
     fn imposition_pressure(int cell) int { return imposition_pressure_ppm[cell] }
+    fn interaction_pace(int cell) int {
+        if interaction_pace_ppm[cell] <= 0 { return 1000000 }
+        return interaction_pace_ppm[cell]
+    }
     fn maximum_cooperation() int {
         int maximum = 0  int cell = 0
         while cell < 16 {

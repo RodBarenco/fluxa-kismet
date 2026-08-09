@@ -222,6 +222,9 @@ Block Knowledge {
         }
         int adoption_rate = innovation + imitation
         if adoption_rate > 1000000 { adoption_rate = 1000000 }
+        int interaction_pace = fk_relation_bus.RelationBus.interaction_pace(anchor_cell)
+        adoption_rate = fk_math.MathContract.multiply_ppm(adoption_rate, interaction_pace)
+        if adoption_rate > 1000000 { adoption_rate = 1000000 }
         int gain = fk_math.MathContract.multiply_ppm(1000000 - adoption_ppm[row], adoption_rate)
         next_adoption_ppm[row] = adoption_ppm[row] + gain
         if exposure == 1 { last_diffusion_gain_ppm[row] = gain }
