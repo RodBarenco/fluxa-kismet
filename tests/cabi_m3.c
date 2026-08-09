@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 15, "server protocol minor");
+    CHECK(response_int(&response, 3) == 16, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -548,6 +548,26 @@ int main(void) {
           "effective cooperation bounded");
     CHECK(response_int(&response, 23) >= 0 && response_int(&response, 23) <= 1000000,
           "effective rivalry bounded");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 44) == FLUXA_CABI_OK, "surplus capital state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "surplus capital state response");
+    CHECK(response_int(&response, 2) == 1, "surplus capital layout");
+    CHECK(response_int(&response, 4) == 2, "surplus capital row count");
+    CHECK(response_int(&response, 5) == 1, "first capital settlement");
+    CHECK(response_int(&response, 6) > 0, "capital anchor cell observed");
+    CHECK(response_int(&response, 11) >= 0, "net surplus observed");
+    CHECK(response_int(&response, 13) <= response_int(&response, 12),
+          "food-supported labor bounded by nonagricultural labor");
+    CHECK(response_int(&response, 15) <= response_int(&response, 13),
+          "invested labor bounded by food support");
+    CHECK(response_int(&response, 16) + response_int(&response, 17)
+          + response_int(&response, 18) + response_int(&response, 19)
+          + response_int(&response, 20) == response_int(&response, 15),
+          "worker-year allocation conserved");
+    CHECK(response_int(&response, 26) >= 0 && response_int(&response, 26) <= 1000000,
+          "productive capital effect bounded");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;

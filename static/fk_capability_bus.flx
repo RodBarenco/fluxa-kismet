@@ -33,3 +33,27 @@ Block CapabilityBus {
     fn is_enabled() int { return enabled }
     fn capacity() int { return mechanism_capacity }
 }
+
+// One-tick support from surplus-backed organizational capacity. These signals
+// do not contain matter, people, knowledge, or infrastructure.
+Block CapitalBus {
+    int arr knowledge_support_ppm[16] = 0
+    int arr administration_support_ppm[16] = 0
+
+    fn clear() nil {
+        int i = 0
+        while i < 16 {
+            knowledge_support_ppm[i] = 0
+            administration_support_ppm[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn publish(int cell, int knowledge, int administration) nil {
+        knowledge_support_ppm[cell] = knowledge
+        administration_support_ppm[cell] = administration
+    }
+
+    fn knowledge(int cell) int { return knowledge_support_ppm[cell] }
+    fn administration(int cell) int { return administration_support_ppm[cell] }
+}

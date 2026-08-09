@@ -20,6 +20,7 @@ if upper_hazard <= identity_hazard { int positive_upper_failure = 1 / 0 }
 
 if fk_parameters.Parameters.kcal_relations_ppm() != 1000000 { int global_identity_failure = 1 / 0 }
 if fk_parameters.Parameters.kcal_state_ppm() != 1000000 { int state_identity_failure = 1 / 0 }
+if fk_parameters.Parameters.kcal_capital_ppm() != 1000000 { int capital_identity_failure = 1 / 0 }
 int family_signal = fk_parameters.Parameters.social_relation_signal_ppm(base_signal)
 if family_signal != base_signal {
     int family_signal_identity_failure = 1 / 0
@@ -52,6 +53,12 @@ if fk_parameters.Parameters.legitimate_coordination_floor_ppm() != 500000 {
 }
 if fk_parameters.Parameters.resistance_feedback_weight_ppm() != 250000 {
     int resistance_weight_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.capital_memory_retention_ppm() != 900000 {
+    int capital_memory_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.capital_maximum_effect_ppm(150000) != 150000 {
+    int capital_effect_identity_failure = 1 / 0
 }
 print(lower_signal)
 print(identity_signal)

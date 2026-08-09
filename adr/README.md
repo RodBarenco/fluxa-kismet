@@ -32,6 +32,8 @@ supersedes an old one instead of silently rewriting it.
 | [0024](0024-landscape-transformation-and-regional-productivity.md) | Landscape transformation and regional productivity | Accepted |
 | [0025](0025-geophysical-envelope-and-material-access.md) | Geophysical envelope and material access | Accepted |
 | [0026](0026-m9-directed-multigroup-causal-relations.md) | Directed multigroup causal relations | Accepted |
+| [0027](0027-m9-surplus-supported-capacity-capital.md) | Surplus-supported capacity capital | Accepted |
+| [0028](0028-tracked-person-impact-recognition-and-memory.md) | Tracked-person impact, recognition, and memory | Accepted boundary |
 
 ## Template
 

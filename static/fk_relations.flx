@@ -865,6 +865,10 @@ Block Leadership {
         coordination_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 3)
         information_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 4)
         administration_ppm[settlement] = fk_capabilities.Capabilities.capability_value(settlement, 5)
+        int capital_administration = fk_capability_bus.CapitalBus.administration(cell)
+        administration_ppm[settlement] = administration_ppm[settlement]
+            + fk_math.MathContract.multiply_ppm(
+                1000000 - administration_ppm[settlement], capital_administration)
         institution_ppm[settlement] = institution_support(settlement)
         network_support_ppm[settlement] = interaction_weighted_support(settlement)
         int combined = population_share_ppm[settlement] + export_share_ppm[settlement]
@@ -1347,6 +1351,297 @@ Block Legitimacy {
             int column = 0
             while column <= 21 {
                 int value = field(row, column) % 65521
+                checksum = (checksum * 75 + value + 74) % 65521
+                column = column + 1
+            }
+            row = row + 1
+        }
+        return checksum
+    }
+}
+
+// M9.2 current-flow surplus and surplus-supported capacity. Stocks are
+// worker-years of organized activity, not undeclared physical materials.
+Block SurplusCapital {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    int consumers_enabled = 1
+    int arr net_surplus_kcal_thousands[16] = 0
+    int arr nonagricultural_labor[16] = 0
+    int arr food_supportable_labor[16] = 0
+    int arr realization_ppm[16] = 0
+    int arr invested_worker_years[16] = 0
+    int arr productive_allocation[16] = 0
+    int arr preservation_allocation[16] = 0
+    int arr exchange_allocation[16] = 0
+    int arr knowledge_allocation[16] = 0
+    int arr administration_allocation[16] = 0
+    int arr productive_stock[16] = 0
+    int arr preservation_stock[16] = 0
+    int arr exchange_stock[16] = 0
+    int arr knowledge_stock[16] = 0
+    int arr administration_stock[16] = 0
+    int arr productive_effect_ppm[16] = 0
+    int arr preservation_effect_ppm[16] = 0
+    int arr exchange_effect_ppm[16] = 0
+    int arr transport_effect_ppm[16] = 0
+    int arr knowledge_effect_ppm[16] = 0
+    int arr administration_effect_ppm[16] = 0
+    int arr allocation_inclusion_ppm[16] = 0
+    int arr control_concentration_ppm[16] = 0
+
+    fn initialize() int {
+        initialized = 0  last_error = 0  rows = 0  last_tick = 0
+        fk_capability_bus.CapitalBus.clear()
+        int i = 0
+        while i < 16 {
+            net_surplus_kcal_thousands[i] = 0  nonagricultural_labor[i] = 0
+            food_supportable_labor[i] = 0  realization_ppm[i] = 0
+            invested_worker_years[i] = 0  productive_allocation[i] = 0
+            preservation_allocation[i] = 0  exchange_allocation[i] = 0
+            knowledge_allocation[i] = 0  administration_allocation[i] = 0
+            productive_stock[i] = 0  preservation_stock[i] = 0
+            exchange_stock[i] = 0  knowledge_stock[i] = 0
+            administration_stock[i] = 0  productive_effect_ppm[i] = 0
+            preservation_effect_ppm[i] = 0  exchange_effect_ppm[i] = 0
+            transport_effect_ppm[i] = 0  knowledge_effect_ppm[i] = 0
+            administration_effect_ppm[i] = 0  allocation_inclusion_ppm[i] = 0
+            control_concentration_ppm[i] = 0  i = i + 1
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn local_legitimacy_average(int settlement, int column) int {
+        int people = 0  float weighted = 0.0  int row = 0
+        while row < Legitimacy.constituency_count() {
+            if Legitimacy.field(row, 1) == settlement + 1 {
+                int population = Legitimacy.field(row, 3)
+                people = people + population
+                weighted = weighted + math.to_float(Legitimacy.field(row, column))
+                    * math.to_float(population)
+            }
+            row = row + 1
+        }
+        if people <= 0 { return 0 }
+        return math.to_int(math.round(weighted / math.to_float(people)))
+    }
+
+    fn calculate_flow(int settlement) nil {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        int inflow = fk_simulation.Simulation.food_imported(cell)
+        int outflow = fk_simulation.Simulation.food_exported(cell)
+        int flow = fk_simulation.Simulation.produced(cell) + inflow - outflow
+            - fk_simulation.Simulation.required(cell)
+        if flow < 0 { flow = 0 }
+        net_surplus_kcal_thousands[settlement] = flow
+        int nonagricultural = fk_simulation.Simulation.labor_market(cell)
+            + fk_simulation.Simulation.labor_knowledge(cell)
+            + fk_simulation.Simulation.labor_administration(cell)
+            + fk_simulation.Simulation.labor_other(cell)
+        nonagricultural_labor[settlement] = nonagricultural
+        int annual_support = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
+        int supportable = 0
+        if annual_support > 0 { supportable = flow / annual_support }
+        if supportable > nonagricultural { supportable = nonagricultural }
+        food_supportable_labor[settlement] = supportable
+    }
+
+    fn calculate_realization(int settlement) nil {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        int cooperation = fk_relation_bus.RelationBus.cooperation(cell)
+        int coordination = fk_relation_bus.RelationBus.political_coordination(cell)
+        int compliance = local_legitimacy_average(settlement, 15)
+        int resistance = local_legitimacy_average(settlement, 16)
+        int enabling = (cooperation + coordination + compliance
+            + (1000000 - resistance)) / 4
+        realization_ppm[settlement] = 500000
+            + fk_math.MathContract.multiply_ppm(500000, enabling)
+        allocation_inclusion_ppm[settlement] = local_legitimacy_average(settlement, 6)
+        int influence = Leadership.source_field(settlement, 2)
+        control_concentration_ppm[settlement] = (Leadership.centralization()
+            + influence + administration_effect_ppm[settlement]) / 3
+    }
+
+    fn allocate_labor(int settlement) nil {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        int pool = fk_math.MathContract.multiply_ppm(
+            food_supportable_labor[settlement], realization_ppm[settlement])
+        int nonagricultural = nonagricultural_labor[settlement]
+        invested_worker_years[settlement] = pool
+        productive_allocation[settlement] = 0
+        preservation_allocation[settlement] = 0
+        exchange_allocation[settlement] = 0
+        knowledge_allocation[settlement] = 0
+        administration_allocation[settlement] = 0
+        if pool <= 0 || nonagricultural <= 0 { return }
+        int other = fk_simulation.Simulation.labor_other(cell)
+        int productive_raw = fk_math.MathContract.multiply_ppm(other,
+            fk_parameters.Parameters.capital_other_productive_share_ppm())
+        int preservation_raw = other - productive_raw
+        productive_allocation[settlement] = (pool * productive_raw) / nonagricultural
+        preservation_allocation[settlement] = (pool * preservation_raw) / nonagricultural
+        exchange_allocation[settlement] = (pool
+            * fk_simulation.Simulation.labor_market(cell)) / nonagricultural
+        knowledge_allocation[settlement] = (pool
+            * fk_simulation.Simulation.labor_knowledge(cell)) / nonagricultural
+        administration_allocation[settlement] = (pool
+            * fk_simulation.Simulation.labor_administration(cell)) / nonagricultural
+        int assigned = productive_allocation[settlement]
+            + preservation_allocation[settlement] + exchange_allocation[settlement]
+            + knowledge_allocation[settlement] + administration_allocation[settlement]
+        productive_allocation[settlement] = productive_allocation[settlement]
+            + pool - assigned
+    }
+
+    fn update_stocks(int settlement) nil {
+        int retention = fk_parameters.Parameters.capital_memory_retention_ppm()
+        productive_stock[settlement] = fk_math.MathContract.multiply_ppm(
+            productive_stock[settlement], retention) + productive_allocation[settlement]
+        preservation_stock[settlement] = fk_math.MathContract.multiply_ppm(
+            preservation_stock[settlement], retention) + preservation_allocation[settlement]
+        exchange_stock[settlement] = fk_math.MathContract.multiply_ppm(
+            exchange_stock[settlement], retention) + exchange_allocation[settlement]
+        knowledge_stock[settlement] = fk_math.MathContract.multiply_ppm(
+            knowledge_stock[settlement], retention) + knowledge_allocation[settlement]
+        administration_stock[settlement] = fk_math.MathContract.multiply_ppm(
+            administration_stock[settlement], retention) + administration_allocation[settlement]
+    }
+
+    fn effect_for(int stock, int base_maximum) int {
+        int half = fk_parameters.Parameters.capital_half_saturation_worker_years()
+        if half < 1 { half = 1 }
+        int saturation = fk_math.MathContract.ratio_ppm(stock, stock + half)
+        int maximum = fk_parameters.Parameters.capital_maximum_effect_ppm(base_maximum)
+        return fk_math.MathContract.multiply_ppm(saturation, maximum)
+    }
+
+    fn calculate_effects(int settlement) nil {
+        productive_effect_ppm[settlement] = effect_for(productive_stock[settlement],
+            fk_parameters.Parameters.productive_capital_maximum_effect_base_ppm())
+        preservation_effect_ppm[settlement] = effect_for(preservation_stock[settlement],
+            fk_parameters.Parameters.preservation_capital_maximum_effect_base_ppm())
+        exchange_effect_ppm[settlement] = effect_for(exchange_stock[settlement],
+            fk_parameters.Parameters.exchange_capital_maximum_effect_base_ppm())
+        transport_effect_ppm[settlement] = effect_for(exchange_stock[settlement],
+            fk_parameters.Parameters.transport_capital_maximum_effect_base_ppm())
+        knowledge_effect_ppm[settlement] = effect_for(knowledge_stock[settlement],
+            fk_parameters.Parameters.knowledge_capital_maximum_effect_base_ppm())
+        administration_effect_ppm[settlement] = effect_for(administration_stock[settlement],
+            fk_parameters.Parameters.administration_capital_maximum_effect_base_ppm())
+    }
+
+    fn publish_capability(int cell, int mechanism, int effect) nil {
+        int current = fk_capability_bus.CapabilityBus.read(cell, mechanism)
+        int combined = current + fk_math.MathContract.multiply_ppm(
+            1000000 - current, effect)
+        fk_capability_bus.CapabilityBus.publish(cell, mechanism, combined)
+    }
+
+    fn publish_support() nil {
+        fk_capability_bus.CapitalBus.clear()
+        if consumers_enabled == 0 { return }
+        int settlement = 0
+        while settlement < rows {
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            publish_capability(cell, 1, productive_effect_ppm[settlement])
+            publish_capability(cell, 2, preservation_effect_ppm[settlement])
+            publish_capability(cell, 3, exchange_effect_ppm[settlement])
+            publish_capability(cell, 4, transport_effect_ppm[settlement])
+            fk_capability_bus.CapitalBus.publish(cell,
+                knowledge_effect_ppm[settlement], administration_effect_ppm[settlement])
+            settlement = settlement + 1
+        }
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 15001 return 0 }
+        rows = fk_simulation.Simulation.active_settlement_count()
+        int settlement = 0
+        while settlement < rows {
+            calculate_flow(settlement)
+            calculate_realization(settlement)
+            allocate_labor(settlement)
+            update_stocks(settlement)
+            calculate_effects(settlement)
+            settlement = settlement + 1
+        }
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn row_count() int { return rows }
+    fn field(int row, int column) int {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(row)
+        if column == 0 { return row + 1 }
+        if column == 1 { return fk_world.World.cell_identifier(cell) }
+        if column == 2 { return fk_simulation.Simulation.produced(cell) }
+        if column == 3 { return fk_simulation.Simulation.food_imported(cell) }
+        if column == 4 { return fk_simulation.Simulation.food_exported(cell) }
+        if column == 5 { return fk_simulation.Simulation.required(cell) }
+        if column == 6 { return net_surplus_kcal_thousands[row] }
+        if column == 7 { return nonagricultural_labor[row] }
+        if column == 8 { return food_supportable_labor[row] }
+        if column == 9 { return realization_ppm[row] }
+        if column == 10 { return invested_worker_years[row] }
+        if column == 11 { return productive_allocation[row] }
+        if column == 12 { return preservation_allocation[row] }
+        if column == 13 { return exchange_allocation[row] }
+        if column == 14 { return knowledge_allocation[row] }
+        if column == 15 { return administration_allocation[row] }
+        if column == 16 { return productive_stock[row] }
+        if column == 17 { return preservation_stock[row] }
+        if column == 18 { return exchange_stock[row] }
+        if column == 19 { return knowledge_stock[row] }
+        if column == 20 { return administration_stock[row] }
+        if column == 21 { return productive_effect_ppm[row] }
+        if column == 22 { return preservation_effect_ppm[row] }
+        if column == 23 { return exchange_effect_ppm[row] }
+        if column == 24 { return transport_effect_ppm[row] }
+        if column == 25 { return knowledge_effect_ppm[row] }
+        if column == 26 { return administration_effect_ppm[row] }
+        if column == 27 { return allocation_inclusion_ppm[row] }
+        if column == 28 { return control_concentration_ppm[row] }
+        if column == 29 { return fk_simulation.Simulation.stock(cell) }
+        if column == 30 {
+            if Leadership.dominant_source() == row + 1 { return 1 }
+            return 0
+        }
+        return 0
+    }
+    fn total_surplus() int {
+        int total = 0  int row = 0
+        while row < rows { total = total + net_surplus_kcal_thousands[row] row = row + 1 }
+        return total
+    }
+    fn total_invested_worker_years() int {
+        int total = 0  int row = 0
+        while row < rows { total = total + invested_worker_years[row] row = row + 1 }
+        return total
+    }
+    fn maximum_productive_effect() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            if productive_effect_ppm[row] > maximum { maximum = productive_effect_ppm[row] }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn consumers_are_enabled() int { return consumers_enabled }
+    fn causal_checksum() int {
+        int checksum = rows + last_tick  int row = 0
+        while row < rows {
+            int column = 0
+            while column <= 30 {
+                int value = SurplusCapital.field(row, column) % 65521
                 checksum = (checksum * 75 + value + 74) % 65521
                 column = column + 1
             }

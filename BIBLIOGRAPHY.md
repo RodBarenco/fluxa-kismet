@@ -407,6 +407,34 @@ decisão exata que transformou pesquisa em software.
     hiper-aridez e heterogeneidade de precipitação como condições geofísicas,
     não como parâmetros anuláveis por tecnologia.
 
+## Excedente, capital, especialização e memória individual
+
+85. **I/A — Solow, R. M. (1956).** “A Contribution to the Theory of Economic
+    Growth.” *Quarterly Journal of Economics*, 70(1), 65–94.
+    <https://doi.org/10.2307/1884513>. Referência para acumulação com
+    depreciação e retornos decrescentes; não calibra economias antigas.
+86. **A/R — Testart, A. et al. (1982).** “The Significance of Food Storage
+    Among Hunter-Gatherers: Residence Patterns, Population Densities, and
+    Social Inequalities.” *Current Anthropology*, 23(5), 523–537.
+    <https://doi.org/10.1086/202894>. Sustenta separar produção, acumulação e
+    consequências distributivas, sem tornar armazenamento causa única.
+87. **H/A — Kuijt, I.; Finlayson, B. (2009).** “Evidence for Food Storage and
+    Predomestication Granaries 11,000 Years Ago in the Jordan Valley.” *PNAS*,
+    106(27), 10966–10970. <https://doi.org/10.1073/pnas.0812764106>.
+88. **A/R — Merton, R. K. (1968).** “The Matthew Effect in Science.”
+    *Science*, 159(3810), 56–63.
+    <https://doi.org/10.1126/science.159.3810.56>. Base para separar impacto,
+    reconhecimento e vantagem cumulativa.
+89. **A/R — Bol, T.; de Vaan, M.; van de Rijt, A. (2018).** “The Matthew
+    Effect in Science Funding.” *PNAS*, 115(19), 4887–4890.
+    <https://doi.org/10.1073/pnas.1719557115>. Evidência causal moderna de
+    reconhecimento inicial alterando acesso posterior a recursos; não fornece
+    parâmetros históricos.
+90. **A/R — Liu, X. et al. (2015).** “Modeling Knowledge Diffusion in
+    Scientific Innovation Networks.” *Scientometrics*, 105, 1953–1984.
+    <https://doi.org/10.1007/s11192-015-1761-9>. Apoia posição de rede e
+    recombinação como mecanismos distintos de uma habilidade individual fixa.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

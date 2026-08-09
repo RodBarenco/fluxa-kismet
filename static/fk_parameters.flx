@@ -12,6 +12,7 @@ Block Parameters {
     fn kcal_transport_ppm() int { return 1000000 }
     fn kcal_knowledge_ppm() int { return 1000000 }
     fn kcal_state_ppm() int { return 1000000 }
+    fn kcal_capital_ppm() int { return 1000000 }
     // Single meta-calibration control for the entire social-relation family.
     fn kcal_relations_ppm() int { return 1000000 }
 
@@ -240,6 +241,29 @@ Block Parameters {
     fn group_relation_feedback_weight_ppm() int {
         return bounded_effective_ppm(group_relation_feedback_weight_base_ppm(),
             kcal_relations_ppm(), 0.5)
+    }
+
+    fn capital_memory_retention_base_ppm() int { return 900000 }
+    fn capital_memory_retention_ppm() int {
+        return bounded_effective_ppm(capital_memory_retention_base_ppm(),
+            kcal_capital_ppm(), 0.5)
+    }
+    fn capital_other_productive_share_ppm() int { return 600000 }
+    fn capital_half_saturation_worker_years_base() int { return 100 }
+    fn capital_half_saturation_worker_years() int {
+        float value = positive_effective(
+            math.to_float(capital_half_saturation_worker_years_base()),
+            kcal_capital_ppm(), 0.5)
+        return math.to_int(math.round(value))
+    }
+    fn productive_capital_maximum_effect_base_ppm() int { return 150000 }
+    fn preservation_capital_maximum_effect_base_ppm() int { return 200000 }
+    fn exchange_capital_maximum_effect_base_ppm() int { return 200000 }
+    fn transport_capital_maximum_effect_base_ppm() int { return 150000 }
+    fn knowledge_capital_maximum_effect_base_ppm() int { return 250000 }
+    fn administration_capital_maximum_effect_base_ppm() int { return 200000 }
+    fn capital_maximum_effect_ppm(int base_ppm) int {
+        return bounded_effective_ppm(base_ppm, kcal_capital_ppm(), 0.5)
     }
 
     fn discovery_specialist_weight_ppm() int { return 5000 }

@@ -68,6 +68,12 @@ Block Session {
             last_error = 12001
             return 0
         }
+        if fk_relations.SurplusCapital.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_relations.SurplusCapital.error_code()
+            return 0
+        }
         last_error = 0
         return session_id
     }
@@ -122,6 +128,7 @@ Block Session {
             fk_capability_bus.CapabilityBus.publish(cell, 5, preservation_effect)
             settlement = settlement + 1
         }
+        fk_relations.SurplusCapital.publish_support()
     }
 
     fn advance(int steps) int {
@@ -143,6 +150,7 @@ Block Session {
             if fk_relations.GroupRelations.ready() == 0 { last_error = 14001 return 0 }
             if fk_relations.Leadership.ready() == 0 { last_error = 11001 return 0 }
             if fk_relations.Legitimacy.ready() == 0 { last_error = 12001 return 0 }
+            if fk_relations.SurplusCapital.ready() == 0 { last_error = 15001 return 0 }
             prepare_capability_inputs()
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
@@ -174,6 +182,10 @@ Block Session {
             }
             if fk_relations.Legitimacy.step(next_tick) == 0 {
                 last_error = fk_relations.Legitimacy.error_code()
+                return 0
+            }
+            if fk_relations.SurplusCapital.step(next_tick) == 0 {
+                last_error = fk_relations.SurplusCapital.error_code()
                 return 0
             }
             tick = next_tick

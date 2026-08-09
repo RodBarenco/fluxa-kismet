@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.14.0` (M9.1), protocolo
-`0.15.0` e fórmula `fk-formulas-m9-multigroup-relations/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.15.0` (M9.2), protocolo
+`0.16.0` e fórmula `fk-formulas-m9-surplus-capital/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -132,7 +132,7 @@ production = managed * labor_factor
 
 O baseline usa fração de colheita `0,70` e produção plena de `15.000
 kcal_thousands` por trabalhador. A capacidade ambiental é entrada do World
-Pack; ela não é população máxima. No M9.1, o efeito tecnológico direto aumenta
+Pack; ela não é população máxima. No M9.2, o efeito tecnológico direto aumenta
 o potencial manejado, mas é limitado ao potencial físico estático. Assim, com
 trabalho suficiente, seu ganho máximo sobre o manejo sem capacidade é
 `1/0,70 - 1 = 42,86%`. Esse teto é uma decisão de engenharia atual, não
@@ -521,6 +521,53 @@ ocupadas pelo grupo-fonte. Ele entra no barramento relacional e afeta trabalho
 e mortalidade no tick seguinte. Potencial ambiental, alimento conservado e
 rotas físicas continuam sendo tetos anteriores ao efeito social.
 
+### 11.3 Excedente corrente e capital de capacidade
+
+Classe A/D para os balanços e D para alocação, saturação e coeficientes. Como o
+motor ainda não possui madeira, argila, metal, moeda, crédito ou tesouro, o
+estoque implementado mede trabalhador-anos de capacidade organizada. Não é
+capital físico genérico.
+
+```text
+F_s = max(0, production_s + delivered_imports_s
+             - exports_s - annual_food_need_s)
+
+L_nonag = labor_market + labor_knowledge
+           + labor_administration + labor_other
+L_food = min(L_nonag, floor(F_s/adult_annual_food_need))
+
+enabling = mean(cooperation, political_coordination,
+                local_compliance, 1-local_resistance)
+realization = 0.50 + 0.50*enabling
+I_total = floor(L_food*realization)
+```
+
+A necessidade anual já alimenta todos os trabalhadores. `F_s` apenas prova que
+o fluxo corrente consegue sustentar especialização; ele não é consumido outra
+vez nem convertido em materiais. O estoque alimentar físico permanece no
+balanço M3. `I_total` é repartido exatamente conforme o trabalho não agrícola:
+mercado, conhecimento e administração seguem suas alocações; `other` é dividido
+em `0,60` produtivo e `0,40` preservação.
+
+```text
+sum_d I_d = I_total
+K_d(t+1) = floor(0.90*K_d(t)) + I_d
+effect_d = maximum_d * K_d/(K_d + 100)
+```
+
+Os máximos são `0,15` produtivo, `0,20` preservação, `0,20` capacidade de rota,
+`0,15` retenção no transporte, `0,25` conhecimento e `0,20` administração. Os
+quatro primeiros compõem por complemento as capacidades já existentes.
+Produção continua limitada pelo potencial ambiental; intercâmbio continua
+limitado às rotas declaradas; conhecimento desconhecido continua impossível;
+instituição continua exigindo conhecimento e administradores reais.
+
+Participação local e concentração de influência são expostas como evidência de
+inclusão e concentração na alocação, mas ainda não constituem propriedade,
+tributação ou direito decisório. ADR 0027 exige uma matriz futura de controle
+por grupo/instituição. ADR 0028 reserva pessoas rastreadas, impacto,
+reconhecimento e memória, sempre conservando população.
+
 ## 12. Ordem causal anual
 
 O estado usa atrasos explícitos para evitar ciclos algébricos. A ordem atual é:
@@ -536,6 +583,8 @@ capability applications from t-1
 -> distributed influence and centralization
 -> conserved group composition
 -> group-specific legitimacy, compliance and resistance
+-> current-flow surplus, exact worker-year allocation and capital stocks
+-> capital support published for t+1
 -> commit/snapshot
 ```
 
@@ -543,7 +592,7 @@ Uma capacidade ou relação precisa existir antes de produzir efeito físico no
 tick seguinte. Testes de ablação desligam consumidores sem apagar observações,
 permitindo verificar fechamento causal.
 
-## 13. Parâmetros globais do baseline M9.1
+## 13. Parâmetros globais do baseline M9.2
 
 | Família | Parâmetro | Valor inicial |
 |---|---|---:|
@@ -573,6 +622,11 @@ permitindo verificar fechamento causal.
 | resistência | peso do feedback causal | 0,25 |
 | relações multigrupo | retenção de memória | 0,90 |
 | relações multigrupo | peso do feedback causal | 0,25 |
+| capital de capacidade | retenção anual | 0,90 |
+| capital de capacidade | meia-saturação | 100 trabalhador-anos |
+| capital de capacidade | divisão produtivo/preservação de `other` | 0,60 / 0,40 |
+| capital de capacidade | efeitos máximos prod./preserv./rota/transporte | 0,15 / 0,20 / 0,20 / 0,15 |
+| capital de capacidade | efeitos máximos conhecimento/administração | 0,25 / 0,20 |
 
 Pesos sociais e políticos aparecem junto das fórmulas correspondentes. Valores
 específicos de conhecimentos, instituições, capacidades, células, recursos e
@@ -617,7 +671,7 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 A bibliografia geral, incluindo referências reservadas para etapas futuras e o
 estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
-seção mantém apenas o subconjunto diretamente ligado ao motor M9.1.
+seção mantém apenas o subconjunto diretamente ligado ao motor M9.2.
 
 ### Demografia, hazard e sobrevivência
 
@@ -686,7 +740,7 @@ Cobb-Douglas, CES, Leontief, curva de Wright, structural gravity, Gini, Palma,
 SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, mobilização, organização,
 cisão de facções, rebelião e Lanchester.
 
-Eles são candidatos, não dependências silenciosas do M9.1. Só devem migrar para
+Eles são candidatos, não dependências silenciosas do M9.2. Só devem migrar para
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
@@ -822,6 +876,8 @@ da renovação é depleção de estoque, não produtividade renovável.
   [`benchmarks/M9_0_BASELINE.md`](benchmarks/M9_0_BASELINE.md).
 - Resultado M9.1, relações multigrupo dirigidas e ablação causal:
   [`benchmarks/M9_1_BASELINE.md`](benchmarks/M9_1_BASELINE.md).
+- Resultado M9.2, excedente, alocação de trabalhador-anos e capital causal:
+  [`benchmarks/M9_2_BASELINE.md`](benchmarks/M9_2_BASELINE.md).
 
 Uma fórmula só é considerada integrada quando muda o estado por uma cadeia
 causal explícita, preserva os invariantes aplicáveis, participa de determinismo

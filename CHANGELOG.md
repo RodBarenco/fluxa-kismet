@@ -46,11 +46,24 @@ implementation milestones.
   43, with structural, boundedness, coexistence, replay, and ABI tests.
 - Record ADR 0026 and the implemented M9.1 formulas, parameters, limits, and
   geophysical causal ordering.
+- Add current-flow food-surplus observation and an exact allocation of
+  surplus-supported nonagricultural worker-years across productive,
+  preservation, exchange, knowledge, and administration capacity.
+- Accumulate depreciating, diminishing-return capacity stocks without treating
+  food as undeclared construction material or consuming population twice.
+- Feed capacity into existing production, preservation, route, transport,
+  knowledge, administration, and influence paths under their physical and
+  prerequisite bounds, with a same-seed consumer ablation.
+- Expose surplus/capital state through snapshot aggregates and C ABI operation
+  44, with allocation-conservation, boundedness, replay, and causal tests.
+- Record ADR 0027 for implemented capacity capital and ADR 0028 reserving
+  population-conserved tracked persons, impact, recognition, memory, and
+  Sentinel interpretation.
 
 ### Changed
 
-- Advance the engine to `0.14.0`, protocol to `0.15.0`, and formula/profile
-  identities to the M9.1 directed-multigroup contract.
+- Advance the engine to `0.15.0`, protocol to `0.16.0`, and formula/profile
+  identities to the M9.2 surplus-supported-capital contract.
 - Raise the configured resolver scope reserve to 1024 for the enlarged imported
   runtime/dispatcher surface; the 256-node function/method limit is unchanged.
 - Split the central Babylonia-inspired fixture population into two synthetic
@@ -61,6 +74,9 @@ implementation milestones.
 - Add episode-relative stance and coalition alignment, then mobilization,
   organization, and conserved faction membership before rebellion, coercion,
   territorial claims, or polity persistence.
+- Add group/institution surplus-control claims and discretionary allocation,
+  followed by population-conserved tracked persons and separate impact,
+  recognition, and historical-memory state.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 

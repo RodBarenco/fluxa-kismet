@@ -224,6 +224,9 @@ Block Knowledge {
         if adoption_rate > 1000000 { adoption_rate = 1000000 }
         int interaction_pace = fk_relation_bus.RelationBus.interaction_pace(anchor_cell)
         adoption_rate = fk_math.MathContract.multiply_ppm(adoption_rate, interaction_pace)
+        int capital_support = fk_capability_bus.CapitalBus.knowledge(anchor_cell)
+        adoption_rate = adoption_rate + fk_math.MathContract.multiply_ppm(
+            adoption_rate, capital_support)
         if adoption_rate > 1000000 { adoption_rate = 1000000 }
         int gain = fk_math.MathContract.multiply_ppm(1000000 - adoption_ppm[row], adoption_rate)
         next_adoption_ppm[row] = adoption_ppm[row] + gain
@@ -279,6 +282,12 @@ Block Knowledge {
             if admin_ratio > 1000000 { admin_ratio = 1000000 }
             int capacity = next_adoption_ppm[knowledge_row]
             if admin_ratio < capacity { capacity = admin_ratio }
+            int capital_support = fk_capability_bus.CapitalBus.administration(anchor_cell)
+            capacity = capacity + fk_math.MathContract.multiply_ppm(
+                1000000 - capacity, capital_support)
+            if capacity > next_adoption_ppm[knowledge_row] {
+                capacity = next_adoption_ppm[knowledge_row]
+            }
             next_institution_capacity_ppm[row] = capacity
             if persistence >= 2 {
                 next_institution_active[row] = 1

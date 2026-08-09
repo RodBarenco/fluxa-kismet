@@ -1,4 +1,4 @@
-// Fluxa Kismet M9.1 directed-multigroup C ABI dispatcher.
+// Fluxa Kismet M9.2 surplus-supported-capital C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -160,6 +160,24 @@ fn write_group_relations() nil {
         int field = 0
         while field <= 20 {
             int value = fk_relations.GroupRelations.field(row, field)
+            cabi.write_int(value)
+            field = field + 1
+        }
+        row = row + 1
+    }
+}
+
+fn write_surplus_capital() nil {
+    int revision = fk_session.Session.rev()
+    int rows = fk_relations.SurplusCapital.row_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(rows)
+    int row = 0
+    while row < rows {
+        int field = 0
+        while field <= 30 {
+            int value = fk_relations.SurplusCapital.field(row, field)
             cabi.write_int(value)
             field = field + 1
         }
@@ -943,6 +961,22 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 14001 }
         response_begin(ok, error_code)
         write_group_relations()
+        return 0
+    }
+
+    // 44: SURPLUS_CAPITAL_STATE_BUFFER v1, thirty-one fields per settlement.
+    // [settlement, cell, production, imports, exports, required, net_surplus,
+    // nonagricultural_labor, food_supportable_labor, realization,
+    // invested_worker_years, five allocations, five stocks, productive_effect,
+    // preservation_effect, exchange_effect, transport_effect, knowledge_effect,
+    // administration_effect, allocation_inclusion, control_concentration,
+    // physical_food_stock, dominant_settlement_flag].
+    if operation == 44 {
+        int ok = fk_relations.SurplusCapital.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 15001 }
+        response_begin(ok, error_code)
+        write_surplus_capital()
         return 0
     }
 

@@ -1,0 +1,80 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+if fk_world.World.load("packs/babylonia-inspired") != 1 { int load_failure = 1 / 0 }
+if fk_protocol.Protocol.create_session(189400) <= 0 { int create_failure = 1 / 0 }
+if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+if fk_session.Session.advance(300) != 1 { int advance_failure = 1 / 0 }
+
+int rows = fk_relations.SurplusCapital.row_count()
+int positive_surplus_rows = 0  int positive_capital_rows = 0  int row = 0
+while row < rows {
+    int surplus = fk_relations.SurplusCapital.field(row, 6)
+    int nonagricultural = fk_relations.SurplusCapital.field(row, 7)
+    int supportable = fk_relations.SurplusCapital.field(row, 8)
+    int invested = fk_relations.SurplusCapital.field(row, 10)
+    int allocated = 0  int column = 11
+    while column <= 15 {
+        int value = fk_relations.SurplusCapital.field(row, column)
+        if value < 0 { int negative_allocation_failure = 1 / 0 }
+        allocated = allocated + value  column = column + 1
+    }
+    if surplus < 0 { int negative_surplus_failure = 1 / 0 }
+    if supportable > nonagricultural { int labor_support_failure = 1 / 0 }
+    if invested > supportable { int investment_support_failure = 1 / 0 }
+    if allocated != invested { int allocation_conservation_failure = 1 / 0 }
+    column = 16
+    while column <= 20 {
+        if fk_relations.SurplusCapital.field(row, column) < 0 {
+            int negative_stock_failure = 1 / 0
+        }
+        column = column + 1
+    }
+    column = 21
+    while column <= 28 {
+        int value = fk_relations.SurplusCapital.field(row, column)
+        if value < 0 || value > 1000000 { int bounded_effect_failure = 1 / 0 }
+        column = column + 1
+    }
+    if surplus > 0 { positive_surplus_rows = positive_surplus_rows + 1 }
+    if fk_relations.SurplusCapital.field(row, 16) > 0 {
+        positive_capital_rows = positive_capital_rows + 1
+    }
+    row = row + 1
+}
+print(rows)
+print(positive_surplus_rows)
+print(positive_capital_rows)
+print(fk_relations.SurplusCapital.total_surplus())
+print(fk_relations.SurplusCapital.total_invested_worker_years())
+print(fk_relations.SurplusCapital.maximum_productive_effect())
+if rows <= 0 { int missing_rows_failure = 1 / 0 }
+if positive_surplus_rows <= 0 { int missing_surplus_failure = 1 / 0 }
+if positive_capital_rows <= 0 { int missing_capital_failure = 1 / 0 }
+if fk_relations.SurplusCapital.total_invested_worker_years() <= 0 {
+    int missing_investment_failure = 1 / 0
+}
+if fk_relations.SurplusCapital.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+print("PASS m9_surplus_capital")

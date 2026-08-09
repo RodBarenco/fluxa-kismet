@@ -1,14 +1,14 @@
 // Reproducibility identity for every response and artifact.
 Block Versions {
     fn protocol_major() int { return 0 }
-    fn protocol_minor() int { return 15 }
-    fn engine() str { return "0.14.0" }
-    fn protocol() str { return "0.15.0" }
+    fn protocol_minor() int { return 16 }
+    fn engine() str { return "0.15.0" }
+    fn protocol() str { return "0.16.0" }
     fn world_pack() str { return "8.0.0" }
     fn dataset() str { return "6.0.0" }
-    fn formula() str { return "fk-formulas-m9-multigroup-relations/1.0.0" }
-    fn simulation_profile() str { return "m9-directed-multigroup-relations/1.0.0" }
-    fn scenario() str { return "synthetic-multigroup-relations/1.0.0" }
-    fn parameter_set() str { return "m9-multigroup-relations-k1/1.0.0" }
+    fn formula() str { return "fk-formulas-m9-surplus-capital/1.0.0" }
+    fn simulation_profile() str { return "m9-surplus-supported-capital/1.0.0" }
+    fn scenario() str { return "synthetic-surplus-allocation/1.0.0" }
+    fn parameter_set() str { return "m9-surplus-capital-k1/1.0.0" }
     fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }
 }
