@@ -1,4 +1,4 @@
-// Fluxa Kismet M6.1 — deterministic causal capabilities demonstration.
+// Fluxa Kismet M7.1 — multidomain pre-political relations demonstration.
 import std math
 import std json
 import std json2
@@ -23,7 +23,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 8)
+int compatible = fk_protocol.Protocol.handshake(0, 9)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

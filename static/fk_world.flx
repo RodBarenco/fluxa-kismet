@@ -9,6 +9,7 @@ Block World {
     int max_knowledge_definitions = 8
     int max_institution_definitions = 8
     int max_initial_knowledge = 16
+    int max_relation_contexts = 32
 
     int is_loaded = 0
     int last_error = 0
@@ -33,6 +34,7 @@ Block World {
     int initial_knowledge_states = 0
     int settlements = 0
     int polities = 0
+    int relation_contexts = 0
 
     int arr cell_id[16] = 0
     int arr cell_x[16] = 0
@@ -92,6 +94,9 @@ Block World {
 
     // Flat rows: cell id, knowledge id, adoption, institutionalized flag.
     int arr initial_knowledge_data[64] = 0
+    // Rows: cell A, cell B, kinship, language, custom, symbolic, ritual,
+    // common threat, conflict memory, expected extraction.
+    int arr relation_context_data[320] = 0
 
     fn reset() nil {
         is_loaded = 0
@@ -119,6 +124,7 @@ Block World {
         initial_knowledge_states = 0
         settlements = 0
         polities = 0
+        relation_contexts = 0
     }
 
     fn fail(int code) int {
@@ -231,6 +237,56 @@ Block World {
         return ok
     }
 
+    fn parse_relation_contexts(dyn data, int ok) int {
+        int row = 0
+        while row < relation_contexts && ok == 1 {
+            str base = strings.concat("relation_contexts[", strings.from_int(row), "]")
+            str arr paths[10] = ""
+            paths[0] = strings.concat(base, ".cell_a_id")
+            paths[1] = strings.concat(base, ".cell_b_id")
+            paths[2] = strings.concat(base, ".kinship_overlap_ppm")
+            paths[3] = strings.concat(base, ".language_overlap_ppm")
+            paths[4] = strings.concat(base, ".custom_overlap_ppm")
+            paths[5] = strings.concat(base, ".symbolic_affinity_ppm")
+            paths[6] = strings.concat(base, ".ritual_contact_ppm")
+            paths[7] = strings.concat(base, ".common_threat_ppm")
+            paths[8] = strings.concat(base, ".conflict_memory_ppm")
+            paths[9] = strings.concat(base, ".expected_extraction_ppm")
+            int field = 0
+            while field < 10 {
+                if json2.type(data, paths[field]) != "int" { ok = 0 }
+                if ok == 1 { relation_context_data[row * 10 + field] = json2.get_int(data, paths[field]) }
+                field = field + 1
+            }
+            if ok == 1 {
+                int offset = row * 10
+                if cell_slot(relation_context_data[offset]) < 0 { ok = 0 }
+                if cell_slot(relation_context_data[offset + 1]) < 0 { ok = 0 }
+                if relation_context_data[offset] == relation_context_data[offset + 1] { ok = 0 }
+                if relation_context_data[offset] > relation_context_data[offset + 1] {
+                    int swap = relation_context_data[offset]
+                    relation_context_data[offset] = relation_context_data[offset + 1]
+                    relation_context_data[offset + 1] = swap
+                }
+                field = 2
+                while field < 10 {
+                    int value = relation_context_data[offset + field]
+                    if value < 0 || value > 1000000 { ok = 0 }
+                    field = field + 1
+                }
+                int previous = 0
+                while previous < row {
+                    int prior = previous * 10
+                    if relation_context_data[prior] == relation_context_data[offset]
+                        && relation_context_data[prior + 1] == relation_context_data[offset + 1] { ok = 0 }
+                    previous = previous + 1
+                }
+            }
+            row = row + 1
+        }
+        return ok
+    }
+
     fn load(str root) int {
         reset()
         if root == "" { return fail(6004) }
@@ -252,6 +308,7 @@ Block World {
         int expected_knowledge_definitions = 0
         int expected_institution_definitions = 0
         int expected_capability_effects = 0
+        int expected_relation_contexts = 0
         int expected_initial_knowledge = 0
         int expected_settlements = 0
         int expected_polities = 0
@@ -279,13 +336,14 @@ Block World {
                 expected_institution_definitions = json2.get_int(manifest, "budget.institution_definition_count")
                 expected_capability_effects = json2.get_int(manifest, "budget.capability_effect_count")
                 capability_effect_data[159] = json2.get_int(manifest, "budget.capability_application_count")
+                expected_relation_contexts = json2.get_int(manifest, "budget.relation_context_count")
                 expected_initial_knowledge = json2.get_int(manifest, "budget.initial_knowledge_state_count")
                 expected_settlements = json2.get_int(manifest, "budget.initial_settlement_count")
                 expected_polities = json2.get_int(manifest, "budget.initial_polity_count")
 
-                if json2.get(manifest, "minimum_fk_engine_version") != "0.7.0" { manifest_ok = 0 }
-                if json2.get(manifest, "minimum_fk_protocol_version") != "0.8.0" { manifest_ok = 0 }
-                if schema_version != "5.0.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_engine_version") != "0.8.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_protocol_version") != "0.9.0" { manifest_ok = 0 }
+                if schema_version != "6.0.0" { manifest_ok = 0 }
                 if json2.get(manifest, "data_hash_algorithm") != "blake2b-256" { manifest_ok = 0 }
                 if json2.get(manifest, "world_pack_name") == "" { manifest_ok = 0 }
                 if json2.get(manifest, "calendar_model") == "" { manifest_ok = 0 }
@@ -304,6 +362,7 @@ Block World {
                 if json2.type(manifest, "budget.institution_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.capability_effect_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.capability_application_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.relation_context_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_knowledge_state_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_settlement_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_polity_count") != "int" { manifest_ok = 0 }
@@ -328,6 +387,7 @@ Block World {
         if expected_institution_definitions < 0 || expected_institution_definitions > max_institution_definitions { return fail(6003) }
         if expected_capability_effects < 0 || expected_capability_effects > 32 { return fail(6003) }
         if capability_effect_data[159] < 0 || capability_effect_data[159] > 20 { return fail(6003) }
+        if expected_relation_contexts < 0 || expected_relation_contexts > max_relation_contexts { return fail(6003) }
         if expected_initial_knowledge < 0 || expected_initial_knowledge > max_initial_knowledge { return fail(6003) }
         if expected_settlements != 0 || expected_polities != 0 { return fail(6003) }
         if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
@@ -354,6 +414,7 @@ Block World {
                 institution_definitions = json2.length(data, "institution_definitions")
                 capability_effect_data[0] = json2.length(data, "capability_effects")
                 capability_effect_data[160] = json2.length(data, "capability_applications")
+                relation_contexts = json2.length(data, "relation_contexts")
                 initial_knowledge_states = json2.length(data, "initial_knowledge")
                 settlements = json2.length(data, "settlements")
                 polities = json2.length(data, "polities")
@@ -366,6 +427,7 @@ Block World {
                 if institution_definitions != expected_institution_definitions { data_ok = 0 }
                 if capability_effect_data[0] != expected_capability_effects { data_ok = 0 }
                 if capability_effect_data[160] != capability_effect_data[159] { data_ok = 0 }
+                if relation_contexts != expected_relation_contexts { data_ok = 0 }
                 if initial_knowledge_states != expected_initial_knowledge { data_ok = 0 }
                 if settlements != expected_settlements { data_ok = 0 }
                 if polities != expected_polities { data_ok = 0 }
@@ -694,6 +756,7 @@ Block World {
             if capability_families > 8 { data_ok = 0 }
 
             data_ok = parse_capability_applications(data, data_ok)
+            data_ok = parse_relation_contexts(data, data_ok)
 
             i = 0
             while i < initial_knowledge_states && data_ok == 1 {
@@ -816,6 +879,23 @@ Block World {
         if row < 0 { return capability_effect_data[160] }
         return capability_effect_data[97 + row * 3 + field]
     }
+    fn relation_context_count() int { return relation_contexts }
+    fn relation_context_field(int row, int field) int {
+        return relation_context_data[row * 10 + field]
+    }
+    fn relation_context_for_cells(int first_id, int second_id, int field) int {
+        int a = first_id  int b = second_id
+        if a > b { int swap = a  a = b  b = swap }
+        int row = 0
+        while row < relation_contexts {
+            int offset = row * 10
+            if relation_context_data[offset] == a && relation_context_data[offset + 1] == b {
+                return relation_context_data[offset + field]
+            }
+            row = row + 1
+        }
+        return 0
+    }
     fn initial_knowledge_cell(int i) int { return initial_knowledge_data[i * 4] }
     fn initial_knowledge_identifier(int i) int { return initial_knowledge_data[i * 4 + 1] }
     fn initial_knowledge_adoption(int i) int { return initial_knowledge_data[i * 4 + 2] }
@@ -913,6 +993,21 @@ Block World {
             state = hash_value(state, capability_effect_data[offset])
             state = hash_value(state, capability_effect_data[offset + 1])
             state = hash_value(state, capability_effect_data[offset + 2])
+            i = i + 1
+        }
+        i = 0
+        while i < relation_contexts {
+            int offset = i * 10
+            int first_slot = cell_slot(relation_context_data[offset])
+            int second_slot = cell_slot(relation_context_data[offset + 1])
+            if first_slot > second_slot { int swap = first_slot  first_slot = second_slot  second_slot = swap }
+            state = hash_value(state, first_slot)
+            state = hash_value(state, second_slot)
+            int field = 2
+            while field < 10 {
+                state = hash_value(state, relation_context_data[offset + field])
+                field = field + 1
+            }
             i = i + 1
         }
         i = 0

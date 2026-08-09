@@ -55,6 +55,9 @@
     {"capability_code":4,"mechanism_code":4,"maximum_effect_ppm":600000},
     {"capability_code":2,"mechanism_code":5,"maximum_effect_ppm":800000}
   ],
+  "relation_contexts": [
+    {"cell_a_id":504,"cell_b_id":502,"kinship_overlap_ppm":450000,"language_overlap_ppm":650000,"custom_overlap_ppm":600000,"symbolic_affinity_ppm":550000,"ritual_contact_ppm":400000,"common_threat_ppm":250000,"conflict_memory_ppm":200000,"expected_extraction_ppm":350000}
+  ],
   "initial_knowledge": [
     {"cell_id":502,"knowledge_id":801,"adoption_ppm":800000,"institutionalized_flag":1}
   ],

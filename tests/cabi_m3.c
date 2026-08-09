@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m6: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m7: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 8, "server protocol minor");
+    CHECK(response_int(&response, 3) == 9, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "dd4b51ef2a9a8d2867640ade0b52d6146903ea1684d6e4e234c0df90a135abf5"),
+    CHECK(view_contains(&snapshot, "ffc3d22dad5d0a71526db4f3eb53beb3be1fe29cdd85b8524e184d35eaed29e4"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "8677ca112bbeb64950f8316ae8fc9ed2200f102eb423cd7728c274825fd4f6a0"),
+    CHECK(view_contains(&snapshot, "6de0865aaeb4fcbe7e55ddb0dfebe104ba8d6084bf3662ae50d219ce6a9da493"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -439,6 +439,16 @@ int main(void) {
     }
     CHECK(has_applied_causal_effect, "at least one applied causal effect");
 
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 36) == FLUXA_CABI_OK, "settlement relation state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "settlement relation state response");
+    CHECK(response_int(&response, 2) == 1, "settlement relation layout");
+    CHECK(response_int(&response, 4) == 1, "settlement relation row count");
+    CHECK(response_int(&response, 5) == 1, "first relation settlement");
+    CHECK(response_int(&response, 6) == 2, "second relation settlement");
+    CHECK(response_int(&response, 20) == 550000, "symbolic affinity remains explicit");
+
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
     int32_t second_draw = 0;
@@ -478,9 +488,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m6 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m7 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m6 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m7 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

@@ -8,6 +8,15 @@ implementation milestones.
 
 ## Unreleased
 
+### Planned
+
+- Add distributed influence, centralization, per-group legitimacy, and tension
+  feedback without predefined government types.
+- Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
+- Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.8.0 - 2026-08-08
+
 ### Added
 
 - M7 pre-political settlement-relation state with separate geographic,
@@ -19,6 +28,16 @@ implementation milestones.
 - ADR 0012 reserving explicit future channels for cultural/symbolic affinity,
   ritual ties, common threats, conflict memory, coercion, and extraction rather
   than treating absent domains as hidden constants.
+- World Pack schema 6 relation-context rows for kinship, language, custom,
+  symbolic affinity, ritual contact, common threat, conflict memory, and
+  expected extraction, with arbitrary-ID equivalence and strict validation.
+- Settlement-relation C ABI buffer v1 and ADR 0013 superseding the previously
+  reserved social channels with explicit data-driven state.
+
+### Changed
+
+- Advanced the engine to `0.8.0`, protocol to `0.9.0`, World Pack to `8.0.0`,
+  dataset schema to `6.0.0`, and formula/profile identities to M7 social context.
 
 ### Fixed
 
@@ -31,13 +50,6 @@ implementation milestones.
   production, storage, transport, and knowledge retention while converging to
   the same long-horizon population; M7 must not treat surplus as a demographic
   multiplier.
-
-### Planned
-
-- Add emergent settlement/group agglutination, distributed influence,
-  centralization, legitimacy, and tension without predefined government types.
-- Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
-- Replace the control/debug JSON adapter when the production data plane is defined.
 
 ## 0.7.0 - 2026-08-08
 

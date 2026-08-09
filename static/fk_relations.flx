@@ -17,6 +17,14 @@ Block Relations {
     int arr trust_memory_ppm[64] = 0
     int arr tension_ppm[64] = 0
     int arr agglutination_ppm[64] = 0
+    int arr kinship_overlap_ppm[64] = 0
+    int arr language_overlap_ppm[64] = 0
+    int arr custom_overlap_ppm[64] = 0
+    int arr symbolic_affinity_ppm[64] = 0
+    int arr ritual_contact_ppm[64] = 0
+    int arr common_threat_ppm[64] = 0
+    int arr conflict_memory_ppm[64] = 0
+    int arr expected_extraction_ppm[64] = 0
 
     fn clear_rows() nil {
         int i = 0
@@ -27,6 +35,10 @@ Block Relations {
             price_convergence_ppm[i] = 0  knowledge_overlap_ppm[i] = 0
             coordination_overlap_ppm[i] = 0  trust_memory_ppm[i] = 0
             tension_ppm[i] = 0  agglutination_ppm[i] = 0
+            kinship_overlap_ppm[i] = 0  language_overlap_ppm[i] = 0
+            custom_overlap_ppm[i] = 0  symbolic_affinity_ppm[i] = 0
+            ritual_contact_ppm[i] = 0  common_threat_ppm[i] = 0
+            conflict_memory_ppm[i] = 0  expected_extraction_ppm[i] = 0
             i = i + 1
         }
     }
@@ -156,6 +168,16 @@ Block Relations {
         price_convergence_ppm[row] = similarity(price_a, price_b, 4000)
         knowledge_overlap_ppm[row] = pair_knowledge_overlap(a, b)
         coordination_overlap_ppm[row] = pair_coordination_overlap(a, b)
+        int id_a = fk_world.World.cell_identifier(cell_a)
+        int id_b = fk_world.World.cell_identifier(cell_b)
+        kinship_overlap_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 2)
+        language_overlap_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 3)
+        custom_overlap_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 4)
+        symbolic_affinity_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 5)
+        ritual_contact_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 6)
+        common_threat_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 7)
+        conflict_memory_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 8)
+        expected_extraction_ppm[row] = fk_world.World.relation_context_for_cells(id_a, id_b, 9)
     }
 
     fn update_memory(int row) nil {
@@ -166,7 +188,8 @@ Block Relations {
         trust_memory_ppm[row] = retained + learned
         int distance_tension = 1000000 - accessibility_ppm[row]
         int price_tension = 1000000 - price_convergence_ppm[row]
-        tension_ppm[row] = (distance_tension + price_tension) / 2
+        tension_ppm[row] = (distance_tension + price_tension
+            + conflict_memory_ppm[row] + expected_extraction_ppm[row]) / 4
     }
 
     fn update_agglutination(int row) nil {
@@ -174,7 +197,10 @@ Block Relations {
             + migration_contact_ppm[row] + food_security_similarity_ppm[row]
             + price_convergence_ppm[row] + knowledge_overlap_ppm[row]
             + coordination_overlap_ppm[row] + trust_memory_ppm[row]
-        positive = positive / 8
+            + kinship_overlap_ppm[row] + language_overlap_ppm[row]
+            + custom_overlap_ppm[row] + symbolic_affinity_ppm[row]
+            + ritual_contact_ppm[row] + common_threat_ppm[row]
+        positive = positive / 14
         agglutination_ppm[row] = fk_math.MathContract.multiply_ppm(positive,
             1000000 - tension_ppm[row])
     }
@@ -215,6 +241,14 @@ Block Relations {
         if field == 9 { return trust_memory_ppm[row] }
         if field == 10 { return tension_ppm[row] }
         if field == 11 { return agglutination_ppm[row] }
+        if field == 12 { return kinship_overlap_ppm[row] }
+        if field == 13 { return language_overlap_ppm[row] }
+        if field == 14 { return custom_overlap_ppm[row] }
+        if field == 15 { return symbolic_affinity_ppm[row] }
+        if field == 16 { return ritual_contact_ppm[row] }
+        if field == 17 { return common_threat_ppm[row] }
+        if field == 18 { return conflict_memory_ppm[row] }
+        if field == 19 { return expected_extraction_ppm[row] }
         return 0
     }
     fn causal_checksum() int {
@@ -222,7 +256,7 @@ Block Relations {
         int row = 0
         while row < rows {
             int field = 0
-            while field <= 11 {
+            while field <= 19 {
                 int value = relation_field(row, field) % 65521
                 if value < 0 { value = value + 65521 }
                 state = (state * 75 + value + 74) % 65521

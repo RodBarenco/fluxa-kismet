@@ -1,12 +1,13 @@
 # Fluxa Kismet
 
 Fluxa Kismet (FK) is a deterministic, dataset-agnostic historical simulation
-engine written in Fluxa-lang. The current implementation is M6.1: the versioned
+engine written in Fluxa-lang. The current implementation is M7.1: the versioned
 protocol plus a validated synthetic World Pack, prepared geography, annual food
 and cohort demography, conserved labor, explicit settlements, market prices,
 sparse-route trade, specialist labor, knowledge discovery/diffusion/loss,
 local administrative institutions, contextual knowledge capabilities with
 causal effects on production, storage, trade, transport, and knowledge loss,
+multidomain settlement relations, social/symbolic context, trust and tension,
 snapshots, deltas, and typed buffers.
 
 Project history is recorded in [CHANGELOG.md](CHANGELOG.md). Architectural
@@ -18,7 +19,7 @@ Run the headless protocol demonstration:
 ./fluxa run main.flx -proj .
 ```
 
-Run the M6.1 validation suite:
+Run the M7.1 validation suite:
 
 ```sh
 tests/run_all.sh
