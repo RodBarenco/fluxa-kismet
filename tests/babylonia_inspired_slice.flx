@@ -1,0 +1,87 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+if fk_world.World.cell_count() != 9 { int cell_fixture_failure = 1 / 0 }
+if fk_world.World.relation_context_count() != 10 { int context_fixture_failure = 1 / 0 }
+
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+int started = fk_session.Session.start()
+if started != 1 { int start_failure = 1 / 0 }
+int initial_population = fk_simulation.Simulation.total_population_all()
+if initial_population != 6400 { int population_fixture_failure = 1 / 0 }
+
+int peak_relations = 0
+int peak_cooperation = 0
+int peak_insecurity = 0
+int peak_agglutination = 0
+int year = 0
+while year < 600 {
+    int advanced = fk_session.Session.advance(1)
+    if advanced != 1 { int advance_failure = 1 / 0 }
+    int relation_count = fk_relations.Relations.relation_count()
+    if relation_count > peak_relations { peak_relations = relation_count }
+    int row = 0
+    while row < relation_count {
+        int agglutination = fk_relations.Relations.relation_field(row, 11)
+        if agglutination > peak_agglutination { peak_agglutination = agglutination }
+        row = row + 1
+    }
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        int cooperation = fk_relation_bus.RelationBus.cooperation(cell)
+        int insecurity = fk_relation_bus.RelationBus.insecurity(cell)
+        if cooperation > peak_cooperation { peak_cooperation = cooperation }
+        if insecurity > peak_insecurity { peak_insecurity = insecurity }
+        cell = cell + 1
+    }
+    year = year + 1
+}
+
+int final_population = fk_simulation.Simulation.total_population_all()
+int settlements = fk_simulation.Simulation.active_settlement_count()
+int adopted_knowledge = fk_knowledge.Knowledge.adopted_knowledge_count()
+int institutions = fk_knowledge.Knowledge.active_institution_count()
+print(initial_population)
+print(final_population)
+print(settlements)
+print(peak_relations)
+print(adopted_knowledge)
+print(institutions)
+print(peak_agglutination)
+print(peak_cooperation)
+print(peak_insecurity)
+if final_population <= 0 { int extinction_failure = 1 / 0 }
+if final_population == initial_population { int demographic_stasis_failure = 1 / 0 }
+if settlements < 3 { int settlement_failure = 1 / 0 }
+if peak_relations < 3 { int relation_failure = 1 / 0 }
+if adopted_knowledge <= 0 { int knowledge_failure = 1 / 0 }
+if institutions <= 0 { int institution_failure = 1 / 0 }
+if peak_agglutination <= 0 || peak_cooperation <= 0 { int cooperation_failure = 1 / 0 }
+if peak_insecurity <= 0 { int tension_failure = 1 / 0 }
+if fk_world.World.polity_count() != 0 { int hardcoded_polity_failure = 1 / 0 }
+print("PASS babylonia_inspired_slice")

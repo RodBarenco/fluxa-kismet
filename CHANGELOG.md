@@ -8,6 +8,17 @@ implementation milestones.
 
 ## Unreleased
 
+### Added
+
+- A single relational-family `K_rel` with bounded-logit and positive-power
+  transforms for cooperation, insecurity, productivity weights, and mortality
+  coefficients, including an exact-identity and monotonicity contract test.
+- A documented 3x3 Babylonia-inspired synthetic World Pack with unequal
+  alluvial productivity, waterways, knowledge, institutions, and pair context.
+- A 600-year deterministic slice test and a 300-year same-seed social ablation
+  proving that relations change population, production, and mortality history
+  in the less-minimal world.
+
 ### Planned
 
 - Add distributed influence, centralization, per-group legitimacy, and tension

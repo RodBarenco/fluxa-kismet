@@ -213,8 +213,9 @@ Block Relations {
         int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
         int raw_insecurity = (conflict_memory_ppm[row] + expected_extraction_ppm[row]) / 2
         int remaining_trust = 1000000 - trust_memory_ppm[row]
-        int insecurity = fk_math.MathContract.multiply_ppm(raw_insecurity, remaining_trust)
-        int cooperation = agglutination_ppm[row]
+        int raw_effective_insecurity = fk_math.MathContract.multiply_ppm(raw_insecurity, remaining_trust)
+        int insecurity = fk_parameters.Parameters.social_relation_signal_ppm(raw_effective_insecurity)
+        int cooperation = fk_parameters.Parameters.social_relation_signal_ppm(agglutination_ppm[row])
         fk_relation_bus.RelationBus.publish(cell_a, cooperation, insecurity)
         fk_relation_bus.RelationBus.publish(cell_b, cooperation, insecurity)
     }

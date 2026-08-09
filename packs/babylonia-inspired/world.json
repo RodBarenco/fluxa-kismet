@@ -1,0 +1,114 @@
+{
+  "cells": [
+    {"cell_id":1101,"grid_x":0,"grid_y":0,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":45,"slope_permille":4,"coast_flag":0,"river_class":0,"annual_precip_mm":180,"mean_temp_millic":23500,"temp_seasonality_millic":10500,"soil_fertility_milli":420,"cultivable_fraction_ppm":260000,"pasture_fraction_ppm":300000,"bioproductive_kcal_year":1800000000},
+    {"cell_id":1102,"grid_x":1,"grid_y":0,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":34,"slope_permille":2,"coast_flag":0,"river_class":2,"annual_precip_mm":170,"mean_temp_millic":24000,"temp_seasonality_millic":10000,"soil_fertility_milli":820,"cultivable_fraction_ppm":610000,"pasture_fraction_ppm":130000,"bioproductive_kcal_year":4300000000},
+    {"cell_id":1103,"grid_x":2,"grid_y":0,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":41,"slope_permille":3,"coast_flag":0,"river_class":0,"annual_precip_mm":160,"mean_temp_millic":24200,"temp_seasonality_millic":10300,"soil_fertility_milli":460,"cultivable_fraction_ppm":290000,"pasture_fraction_ppm":270000,"bioproductive_kcal_year":1900000000},
+    {"cell_id":1104,"grid_x":0,"grid_y":1,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":31,"slope_permille":2,"coast_flag":0,"river_class":1,"annual_precip_mm":150,"mean_temp_millic":24600,"temp_seasonality_millic":9600,"soil_fertility_milli":710,"cultivable_fraction_ppm":520000,"pasture_fraction_ppm":160000,"bioproductive_kcal_year":3400000000},
+    {"cell_id":1105,"grid_x":1,"grid_y":1,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":27,"slope_permille":1,"coast_flag":0,"river_class":3,"annual_precip_mm":145,"mean_temp_millic":24800,"temp_seasonality_millic":9400,"soil_fertility_milli":900,"cultivable_fraction_ppm":680000,"pasture_fraction_ppm":90000,"bioproductive_kcal_year":5200000000},
+    {"cell_id":1106,"grid_x":2,"grid_y":1,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":29,"slope_permille":2,"coast_flag":0,"river_class":1,"annual_precip_mm":140,"mean_temp_millic":25000,"temp_seasonality_millic":9500,"soil_fertility_milli":730,"cultivable_fraction_ppm":540000,"pasture_fraction_ppm":140000,"bioproductive_kcal_year":3600000000},
+    {"cell_id":1107,"grid_x":0,"grid_y":2,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":24,"slope_permille":2,"coast_flag":0,"river_class":0,"annual_precip_mm":130,"mean_temp_millic":25300,"temp_seasonality_millic":9000,"soil_fertility_milli":470,"cultivable_fraction_ppm":300000,"pasture_fraction_ppm":250000,"bioproductive_kcal_year":2000000000},
+    {"cell_id":1108,"grid_x":1,"grid_y":2,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":18,"slope_permille":1,"coast_flag":0,"river_class":2,"annual_precip_mm":125,"mean_temp_millic":25500,"temp_seasonality_millic":8800,"soil_fertility_milli":840,"cultivable_fraction_ppm":630000,"pasture_fraction_ppm":110000,"bioproductive_kcal_year":4500000000},
+    {"cell_id":1109,"grid_x":2,"grid_y":2,"area_hectares":50000,"land_fraction_ppm":1000000,"mean_elevation_m":21,"slope_permille":2,"coast_flag":0,"river_class":0,"annual_precip_mm":120,"mean_temp_millic":25700,"temp_seasonality_millic":8900,"soil_fertility_milli":440,"cultivable_fraction_ppm":270000,"pasture_fraction_ppm":260000,"bioproductive_kcal_year":1850000000}
+  ],
+  "mobility_edges": [
+    {"from_cell_id":1101,"to_cell_id":1102,"distance_m":30000,"travel_time_minutes":420,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":1102,"to_cell_id":1101,"distance_m":30000,"travel_time_minutes":420,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":1102,"to_cell_id":1103,"distance_m":30000,"travel_time_minutes":420,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":1103,"to_cell_id":1102,"distance_m":30000,"travel_time_minutes":420,"generalized_cost_milli":1500,"flags":1},
+    {"from_cell_id":1104,"to_cell_id":1105,"distance_m":28000,"travel_time_minutes":240,"generalized_cost_milli":700,"flags":3},
+    {"from_cell_id":1105,"to_cell_id":1104,"distance_m":28000,"travel_time_minutes":240,"generalized_cost_milli":700,"flags":3},
+    {"from_cell_id":1105,"to_cell_id":1106,"distance_m":28000,"travel_time_minutes":240,"generalized_cost_milli":700,"flags":3},
+    {"from_cell_id":1106,"to_cell_id":1105,"distance_m":28000,"travel_time_minutes":240,"generalized_cost_milli":700,"flags":3},
+    {"from_cell_id":1107,"to_cell_id":1108,"distance_m":32000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1108,"to_cell_id":1107,"distance_m":32000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1108,"to_cell_id":1109,"distance_m":32000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1109,"to_cell_id":1108,"distance_m":32000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1101,"to_cell_id":1104,"distance_m":30000,"travel_time_minutes":360,"generalized_cost_milli":1200,"flags":1},
+    {"from_cell_id":1104,"to_cell_id":1101,"distance_m":30000,"travel_time_minutes":360,"generalized_cost_milli":1200,"flags":1},
+    {"from_cell_id":1102,"to_cell_id":1105,"distance_m":30000,"travel_time_minutes":180,"generalized_cost_milli":500,"flags":3},
+    {"from_cell_id":1105,"to_cell_id":1102,"distance_m":30000,"travel_time_minutes":180,"generalized_cost_milli":500,"flags":3},
+    {"from_cell_id":1103,"to_cell_id":1106,"distance_m":30000,"travel_time_minutes":360,"generalized_cost_milli":1200,"flags":1},
+    {"from_cell_id":1106,"to_cell_id":1103,"distance_m":30000,"travel_time_minutes":360,"generalized_cost_milli":1200,"flags":1},
+    {"from_cell_id":1104,"to_cell_id":1107,"distance_m":30000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1107,"to_cell_id":1104,"distance_m":30000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1105,"to_cell_id":1108,"distance_m":30000,"travel_time_minutes":190,"generalized_cost_milli":550,"flags":3},
+    {"from_cell_id":1108,"to_cell_id":1105,"distance_m":30000,"travel_time_minutes":190,"generalized_cost_milli":550,"flags":3},
+    {"from_cell_id":1106,"to_cell_id":1109,"distance_m":30000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1},
+    {"from_cell_id":1109,"to_cell_id":1106,"distance_m":30000,"travel_time_minutes":390,"generalized_cost_milli":1300,"flags":1}
+  ],
+  "resources": [
+    {"resource_id":1201,"resource_class":1,"unit_code":1},
+    {"resource_id":1202,"resource_class":2,"unit_code":1},
+    {"resource_id":1203,"resource_class":3,"unit_code":1},
+    {"resource_id":1204,"resource_class":4,"unit_code":1}
+  ],
+  "resource_occurrences": [
+    {"cell_id":1102,"resource_id":1201,"amount_units":90},
+    {"cell_id":1104,"resource_id":1201,"amount_units":65},
+    {"cell_id":1105,"resource_id":1201,"amount_units":120},
+    {"cell_id":1106,"resource_id":1201,"amount_units":70},
+    {"cell_id":1108,"resource_id":1201,"amount_units":95},
+    {"cell_id":1104,"resource_id":1202,"amount_units":55},
+    {"cell_id":1105,"resource_id":1202,"amount_units":85},
+    {"cell_id":1108,"resource_id":1202,"amount_units":70},
+    {"cell_id":1101,"resource_id":1203,"amount_units":45},
+    {"cell_id":1103,"resource_id":1203,"amount_units":50},
+    {"cell_id":1106,"resource_id":1204,"amount_units":35},
+    {"cell_id":1109,"resource_id":1204,"amount_units":40}
+  ],
+  "populations": [
+    {"population_id":1301,"cell_id":1102,"people":1300},
+    {"population_id":1302,"cell_id":1104,"people":900},
+    {"population_id":1303,"cell_id":1105,"people":2400},
+    {"population_id":1304,"cell_id":1106,"people":700},
+    {"population_id":1305,"cell_id":1108,"people":1100}
+  ],
+  "knowledge_definitions": [
+    {"knowledge_id":1401,"domain_code":1,"required_knowledge_id":0,"discovery_hazard_ppm":18000,"diffusion_external_ppm":90000,"diffusion_imitation_ppm":260000,"adoption_threshold_ppm":520000,"loss_hazard_ppm":7000,"min_specialists":5},
+    {"knowledge_id":1402,"domain_code":2,"required_knowledge_id":1401,"discovery_hazard_ppm":12000,"diffusion_external_ppm":70000,"diffusion_imitation_ppm":240000,"adoption_threshold_ppm":580000,"loss_hazard_ppm":9000,"min_specialists":8},
+    {"knowledge_id":1403,"domain_code":3,"required_knowledge_id":1401,"discovery_hazard_ppm":9000,"diffusion_external_ppm":65000,"diffusion_imitation_ppm":220000,"adoption_threshold_ppm":620000,"loss_hazard_ppm":8000,"min_specialists":10}
+  ],
+  "institution_definitions": [
+    {"institution_id":1501,"family_code":1,"required_knowledge_id":1401,"min_adoption_ppm":540000,"min_administrators":6},
+    {"institution_id":1502,"family_code":2,"required_knowledge_id":1403,"min_adoption_ppm":640000,"min_administrators":10}
+  ],
+  "capability_effects": [
+    {"knowledge_id":1401,"capability_code":1,"base_effect_ppm":620000,"institution_weight_ppm":220000,"specialist_weight_ppm":280000},
+    {"knowledge_id":1401,"capability_code":3,"base_effect_ppm":520000,"institution_weight_ppm":260000,"specialist_weight_ppm":240000},
+    {"knowledge_id":1401,"capability_code":4,"base_effect_ppm":430000,"institution_weight_ppm":300000,"specialist_weight_ppm":200000},
+    {"knowledge_id":1402,"capability_code":1,"base_effect_ppm":760000,"institution_weight_ppm":280000,"specialist_weight_ppm":260000},
+    {"knowledge_id":1402,"capability_code":2,"base_effect_ppm":780000,"institution_weight_ppm":250000,"specialist_weight_ppm":300000},
+    {"knowledge_id":1402,"capability_code":5,"base_effect_ppm":540000,"institution_weight_ppm":240000,"specialist_weight_ppm":260000},
+    {"knowledge_id":1403,"capability_code":3,"base_effect_ppm":790000,"institution_weight_ppm":320000,"specialist_weight_ppm":220000},
+    {"knowledge_id":1403,"capability_code":4,"base_effect_ppm":720000,"institution_weight_ppm":340000,"specialist_weight_ppm":180000},
+    {"knowledge_id":1403,"capability_code":5,"base_effect_ppm":680000,"institution_weight_ppm":300000,"specialist_weight_ppm":220000}
+  ],
+  "capability_applications": [
+    {"capability_code":3,"mechanism_code":1,"maximum_effect_ppm":560000},
+    {"capability_code":1,"mechanism_code":2,"maximum_effect_ppm":520000},
+    {"capability_code":5,"mechanism_code":3,"maximum_effect_ppm":480000},
+    {"capability_code":4,"mechanism_code":4,"maximum_effect_ppm":600000},
+    {"capability_code":2,"mechanism_code":5,"maximum_effect_ppm":700000}
+  ],
+  "relation_contexts": [
+    {"cell_a_id":1102,"cell_b_id":1104,"kinship_overlap_ppm":430000,"language_overlap_ppm":700000,"custom_overlap_ppm":610000,"symbolic_affinity_ppm":580000,"ritual_contact_ppm":520000,"common_threat_ppm":350000,"conflict_memory_ppm":180000,"expected_extraction_ppm":250000},
+    {"cell_a_id":1102,"cell_b_id":1105,"kinship_overlap_ppm":520000,"language_overlap_ppm":790000,"custom_overlap_ppm":720000,"symbolic_affinity_ppm":680000,"ritual_contact_ppm":650000,"common_threat_ppm":420000,"conflict_memory_ppm":120000,"expected_extraction_ppm":300000},
+    {"cell_a_id":1102,"cell_b_id":1106,"kinship_overlap_ppm":310000,"language_overlap_ppm":610000,"custom_overlap_ppm":500000,"symbolic_affinity_ppm":470000,"ritual_contact_ppm":390000,"common_threat_ppm":460000,"conflict_memory_ppm":270000,"expected_extraction_ppm":390000},
+    {"cell_a_id":1102,"cell_b_id":1108,"kinship_overlap_ppm":400000,"language_overlap_ppm":680000,"custom_overlap_ppm":590000,"symbolic_affinity_ppm":600000,"ritual_contact_ppm":570000,"common_threat_ppm":400000,"conflict_memory_ppm":210000,"expected_extraction_ppm":330000},
+    {"cell_a_id":1104,"cell_b_id":1105,"kinship_overlap_ppm":480000,"language_overlap_ppm":730000,"custom_overlap_ppm":670000,"symbolic_affinity_ppm":620000,"ritual_contact_ppm":600000,"common_threat_ppm":390000,"conflict_memory_ppm":160000,"expected_extraction_ppm":280000},
+    {"cell_a_id":1104,"cell_b_id":1106,"kinship_overlap_ppm":350000,"language_overlap_ppm":630000,"custom_overlap_ppm":540000,"symbolic_affinity_ppm":500000,"ritual_contact_ppm":440000,"common_threat_ppm":440000,"conflict_memory_ppm":250000,"expected_extraction_ppm":360000},
+    {"cell_a_id":1104,"cell_b_id":1108,"kinship_overlap_ppm":370000,"language_overlap_ppm":650000,"custom_overlap_ppm":570000,"symbolic_affinity_ppm":550000,"ritual_contact_ppm":510000,"common_threat_ppm":370000,"conflict_memory_ppm":230000,"expected_extraction_ppm":340000},
+    {"cell_a_id":1105,"cell_b_id":1106,"kinship_overlap_ppm":450000,"language_overlap_ppm":710000,"custom_overlap_ppm":630000,"symbolic_affinity_ppm":590000,"ritual_contact_ppm":560000,"common_threat_ppm":500000,"conflict_memory_ppm":220000,"expected_extraction_ppm":410000},
+    {"cell_a_id":1105,"cell_b_id":1108,"kinship_overlap_ppm":550000,"language_overlap_ppm":800000,"custom_overlap_ppm":740000,"symbolic_affinity_ppm":710000,"ritual_contact_ppm":690000,"common_threat_ppm":450000,"conflict_memory_ppm":140000,"expected_extraction_ppm":320000},
+    {"cell_a_id":1106,"cell_b_id":1108,"kinship_overlap_ppm":330000,"language_overlap_ppm":620000,"custom_overlap_ppm":520000,"symbolic_affinity_ppm":510000,"ritual_contact_ppm":450000,"common_threat_ppm":520000,"conflict_memory_ppm":300000,"expected_extraction_ppm":430000}
+  ],
+  "initial_knowledge": [
+    {"cell_id":1105,"knowledge_id":1401,"adoption_ppm":860000,"institutionalized_flag":1},
+    {"cell_id":1105,"knowledge_id":1402,"adoption_ppm":710000,"institutionalized_flag":1},
+    {"cell_id":1105,"knowledge_id":1403,"adoption_ppm":760000,"institutionalized_flag":1},
+    {"cell_id":1102,"knowledge_id":1401,"adoption_ppm":650000,"institutionalized_flag":1},
+    {"cell_id":1108,"knowledge_id":1401,"adoption_ppm":590000,"institutionalized_flag":0}
+  ],
+  "settlements": [],
+  "polities": []
+}

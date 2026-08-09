@@ -1,0 +1,34 @@
+import std math
+import static fk_parameters
+
+int base_signal = 300000
+int lower_signal = fk_parameters.Parameters.bounded_effective_ppm(base_signal, 800000, 0.5)
+int identity_signal = fk_parameters.Parameters.bounded_effective_ppm(base_signal, 1000000, 0.5)
+int upper_signal = fk_parameters.Parameters.bounded_effective_ppm(base_signal, 1250000, 0.5)
+if lower_signal >= identity_signal { int lower_monotonicity_failure = 1 / 0 }
+if identity_signal != base_signal { int bounded_identity_failure = 1 / 0 }
+if upper_signal <= identity_signal { int upper_monotonicity_failure = 1 / 0 }
+if lower_signal < 0 || upper_signal > 1000000 { int bounded_domain_failure = 1 / 0 }
+
+float base_hazard = 0.2
+float lower_hazard = fk_parameters.Parameters.positive_effective(base_hazard, 800000, 0.5)
+float identity_hazard = fk_parameters.Parameters.positive_effective(base_hazard, 1000000, 0.5)
+float upper_hazard = fk_parameters.Parameters.positive_effective(base_hazard, 1250000, 0.5)
+if lower_hazard >= identity_hazard { int positive_lower_failure = 1 / 0 }
+if math.approx(identity_hazard, base_hazard) == false { int positive_identity_failure = 1 / 0 }
+if upper_hazard <= identity_hazard { int positive_upper_failure = 1 / 0 }
+
+if fk_parameters.Parameters.kcal_relations_ppm() != 1000000 { int global_identity_failure = 1 / 0 }
+int family_signal = fk_parameters.Parameters.social_relation_signal_ppm(base_signal)
+if family_signal != base_signal {
+    int family_signal_identity_failure = 1 / 0
+}
+float family_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
+float family_beta_base = fk_parameters.Parameters.social_cooperation_mortality_beta_base()
+if math.approx(family_beta, family_beta_base) == false {
+    int family_beta_identity_failure = 1 / 0
+}
+print(lower_signal)
+print(identity_signal)
+print(upper_signal)
+print("PASS relation_k_contract")

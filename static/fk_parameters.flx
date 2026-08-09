@@ -12,13 +12,20 @@ Block Parameters {
     fn kcal_transport_ppm() int { return 1000000 }
     fn kcal_knowledge_ppm() int { return 1000000 }
     fn kcal_state_ppm() int { return 1000000 }
+    // Single meta-calibration control for the entire social-relation family.
+    fn kcal_relations_ppm() int { return 1000000 }
 
     fn positive_effective(float base, int kcal_ppm, float weight) float {
+        if base <= 0.0 { return base }
+        if kcal_ppm <= 0 { return 0.0 }
         float kcal = math.to_float(kcal_ppm) / 1000000.0
         return base * math.pow(kcal, weight)
     }
 
     fn bounded_effective_ppm(int base_ppm, int kcal_ppm, float weight) int {
+        if base_ppm <= 0 { return 0 }
+        if base_ppm >= 1000000 { return 1000000 }
+        if kcal_ppm <= 0 { return 0 }
         if kcal_ppm == 1000000 { return base_ppm }
         float p = math.to_float(base_ppm) / 1000000.0
         float logit = math.log(p / (1.0 - p))
@@ -59,8 +66,18 @@ Block Parameters {
         return positive_effective(elder_mortality_hazard_base_year(), kcal_demography_ppm(), 1.0)
     }
     fn nutrition_mortality_beta() float { return 2.500000 }
-    fn social_insecurity_mortality_beta() float { return 0.200000 }
-    fn social_cooperation_mortality_beta() float { return 0.450000 }
+    fn social_insecurity_mortality_beta_base() float { return 0.200000 }
+    fn social_cooperation_mortality_beta_base() float { return 0.450000 }
+    fn social_insecurity_mortality_beta() float {
+        int relation_k = kcal_relations_ppm()
+        return positive_effective(social_insecurity_mortality_beta_base(),
+            relation_k, 0.5)
+    }
+    fn social_cooperation_mortality_beta() float {
+        int relation_k = kcal_relations_ppm()
+        return positive_effective(social_cooperation_mortality_beta_base(),
+            relation_k, 0.5)
+    }
     fn adult_asfr_base_year() float { return 0.080000 }
     fn adult_asfr_year() float {
         return positive_effective(adult_asfr_base_year(), kcal_demography_ppm(), 1.0)
@@ -95,8 +112,22 @@ Block Parameters {
             kcal_production_ppm(), 1.0)
         return math.to_int(math.round(effective))
     }
-    fn social_cooperation_productivity_weight_ppm() int { return 500000 }
-    fn social_insecurity_productivity_weight_ppm() int { return 250000 }
+    fn social_cooperation_productivity_weight_base_ppm() int { return 500000 }
+    fn social_insecurity_productivity_weight_base_ppm() int { return 250000 }
+    fn social_cooperation_productivity_weight_ppm() int {
+        int relation_k = kcal_relations_ppm()
+        return bounded_effective_ppm(social_cooperation_productivity_weight_base_ppm(),
+            relation_k, 0.5)
+    }
+    fn social_insecurity_productivity_weight_ppm() int {
+        int relation_k = kcal_relations_ppm()
+        return bounded_effective_ppm(social_insecurity_productivity_weight_base_ppm(),
+            relation_k, 0.5)
+    }
+    fn social_relation_signal_ppm(int base_ppm) int {
+        int relation_k = kcal_relations_ppm()
+        return bounded_effective_ppm(base_ppm, relation_k, 0.5)
+    }
 
     fn route_capacity_kcal_thousands_base() int { return 100000 }
     fn route_capacity_kcal_thousands() int {
