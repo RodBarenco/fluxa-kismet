@@ -113,17 +113,39 @@ fn write_settlement_interactions() nil {
 fn write_legitimacy_state() nil {
     int revision = fk_session.Session.rev()
     int rows = fk_relations.Legitimacy.constituency_count()
-    cabi.write_int(1)
+    cabi.write_int(2)
     cabi.write_int(revision)
     cabi.write_int(rows)
     int row = 0
     while row < rows {
         int field = 0
-        while field <= 19 {
+        while field <= 21 {
             cabi.write_int(fk_relations.Legitimacy.field(row, field))
             field = field + 1
         }
         row = row + 1
+    }
+}
+
+fn write_group_population_state() nil {
+    int revision = fk_session.Session.rev()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(fk_simulation.Groups.active_cell_group_count())
+    int group = 0
+    while group < fk_simulation.Groups.group_count() {
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            int people = fk_simulation.Groups.cell_group_population(cell, group)
+            if people > 0 {
+                cabi.write_int(fk_simulation.Groups.group_identifier(group))
+                cabi.write_int(fk_simulation.Groups.group_origin_cell(group))
+                cabi.write_int(fk_world.World.cell_identifier(cell))
+                cabi.write_int(people)
+            }
+            cell = cell + 1
+        }
+        group = group + 1
     }
 }
 
@@ -864,13 +886,29 @@ fn cabi_dispatch() int {
         return 0
     }
 
-    // 41: LOCAL_CONSTITUENCY_LEGITIMACY_BUFFER v1, twenty fields per row.
+    // 41: LOCAL_CONSTITUENCY_LEGITIMACY_BUFFER v2.
+    // [constituency_id, settlement_id, group_id, population, performance,
+    // procedure, participation, symbolic_alignment, burden, autonomy_loss,
+    // political_inequality, rule_change, target_legitimacy, legitimacy,
+    // grievance, compliance, resistance, raw_coordination, raw_pressure,
+    // effective_coordination, effective_pressure, dominant_settlement_flag].
     if operation == 41 {
         int ok = fk_relations.Legitimacy.ready()
         int error_code = 0
         if ok == 0 { error_code = 12001 }
         response_begin(ok, error_code)
         write_legitimacy_state()
+        return 0
+    }
+
+    // 42: GROUP_POPULATION_STATE_BUFFER v1.
+    // [group_id, origin_cell_id, current_cell_id, people].
+    if operation == 42 {
+        int ok = fk_simulation.Groups.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 13001 }
+        response_begin(ok, error_code)
+        write_group_population_state()
         return 0
     }
 

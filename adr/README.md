@@ -24,6 +24,8 @@ supersedes an old one instead of silently rewriting it.
 | [0016](0016-m8-distributed-influence-and-centralization.md) | Distributed influence and causal centralization | Accepted |
 | [0017](0017-m8-interaction-scaling-and-urban-pace.md) | Interaction scaling and urban pace | Accepted |
 | [0018](0018-m8-local-constituency-legitimacy.md) | Local constituency legitimacy and political tension | Accepted |
+| [0019](0019-m9-conserved-provenance-groups.md) | Conserved provenance groups and group-specific legitimacy | Accepted |
+| [0020](0020-grievance-mobilization-and-fission-boundary.md) | Grievance, mobilization, and faction fission boundary | Accepted |
 
 ## Template
 

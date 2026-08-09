@@ -1,12 +1,12 @@
 [project]
 name = "fluxa-kismet"
 id = "org.fluxa.kismet"
-version = "0.12.0"
+version = "0.13.0"
 entry = "main.flx"
 type = "headless"
 
 [runtime]
-scope_cap = 512
+scope_cap = 768
 module_cap = 32
 gc_cap = 1024
 prst_cap = 64

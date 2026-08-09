@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.12.0` (M8.2), protocolo
-`0.13.0` e fórmula `fk-formulas-m8-constituency-legitimacy/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.13.0` (M9.0), protocolo
+`0.14.0` e fórmula `fk-formulas-m9-conserved-group-legitimacy/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -420,23 +420,37 @@ polity. Para cada assentamento, centralização, alinhamento, capacidade do polo
 tensão, extração esperada e velocidade de concentração produzem dois sinais
 independentes: coordenação política e pressão de imposição.
 
-### 11.1 Legitimidade por constituinte local
+### 11.1 Composição conservada e legitimidade por grupo local
 
-Classe D, informada por estudos de legitimidade e justiça procedimental. No
-M8.2 existe uma constituência local por assentamento; isso ainda não representa
-múltiplos grupos internos persistentes.
+Cada linha populacional inicial define um grupo de proveniência estável. O
+identificador não implica etnia, religião, classe, nação ou facção. Nascimentos
+e mortes agregados são repartidos proporcionalmente; a migração transfere a
+mesma quantidade entre origem e destino. O resto inteiro vai deterministicamente
+ao último grupo presente, preservando exatamente:
+
+```text
+sum_g population(g,c,t) = aggregate_population(c,t)
+sum_c,g population(g,c,t) = aggregate_population_world(t)
+```
+
+Classe D, informada por estudos de legitimidade e justiça procedimental. Cada
+constituinte `i=(s,g)` une um assentamento `s` a um grupo presente `g`:
 
 ```text
 performance_i = mean(raw_coordination_i, food_adequacy_i, cooperation_i)
-participation_i = min(1, influence_i/equal_influence_share)
-procedure_i = mean(participation_i, trust_i,
+local_share_i = group_population_i/settlement_population_s
+political_share_i = settlement_influence_s*local_share_i
+population_share_g = group_population_world_g/population_world
+participation_i = min(1, political_share_i/population_share_g)
+procedure_i = mean(participation_i, trust_to_dominant_s,
                    1-expected_extraction_i, 1-centralization_change)
-symbolic_i = mean(symbolic_affinity_i, ritual_contact_i)
+symbolic_i = mean(origin_affinity_to_dominant_g,
+                  origin_ritual_contact_to_dominant_g)
 burden_i = mean(raw_pressure_i, expected_extraction_i, tension_i)
 
 autonomy_loss_i = centralization*(1-participation_i)
 political_inequality_i = centralization
-                         * max(0, dominant_influence-influence_i)
+                         * max(0, population_share_g-political_share_i)
 
 positive_i = mean(performance_i, procedure_i,
                   participation_i, symbolic_i)
@@ -461,7 +475,11 @@ effective_pressure_i = complement(raw_pressure_i, 0.25*resistance_i)
 
 Legitimidade não apaga a carga objetiva. Ela regula a realização dos benefícios
 de coordenação, enquanto agravo sob concentração gera resistência adicional.
-Nenhum valor ou limiar cria Estado, governo, religião, povo ou líder.
+O feedback de todos os grupos de um assentamento é agregado pela população
+antes de alcançar o barramento político. Nenhum valor ou limiar cria Estado,
+governo, religião, povo, líder, facção ou rebelião. ADR 0020 reserva uma cadeia
+posterior de agravo, preferência expressa, mobilização, organização, cisão e
+transferência conservada de membros.
 
 ## 12. Ordem causal anual
 
@@ -475,7 +493,8 @@ capability applications from t-1
 -> capabilities
 -> relations, contact and pace
 -> distributed influence and centralization
--> local legitimacy, compliance and resistance
+-> conserved group composition
+-> group-specific legitimacy, compliance and resistance
 -> commit/snapshot
 ```
 
@@ -483,7 +502,7 @@ Uma capacidade ou relação precisa existir antes de produzir efeito físico no
 tick seguinte. Testes de ablação desligam consumidores sem apagar observações,
 permitindo verificar fechamento causal.
 
-## 13. Parâmetros globais do baseline M8.2
+## 13. Parâmetros globais do baseline M9.0
 
 | Família | Parâmetro | Valor inicial |
 |---|---|---:|
@@ -540,12 +559,12 @@ relações pertencem aos World Packs, não a esta tabela global.
 - Licença: CC0-1.0.
 - Proveniência: fixture sintética inspirada em restrições aluviais da
   Mesopotâmia; não é reconstrução da Babilônia.
-- Dimensão: grade 3x3, 9 células, 5 populações iniciais, 24 arestas, 3
+- Dimensão: grade 3x3, 9 células, 6 populações iniciais, 24 arestas, 3
   conhecimentos, 2 instituições, 9 efeitos de capacidade, 5 aplicações e 10
   contextos relacionais.
 - População inicial: 6.400 pessoas.
 - Hash de dados BLAKE2b-256:
-  `5313c442ebb62f420bd44dcf745237f3fcbe04beef2429d3d6b894cdfe61b11e`.
+  `ef12501dd95f44e24c4227d5d0d9db188c9148ea89ba8db79418c7254247a5ef`.
 
 Todos os valores numéricos de geografia, mobilidade, conhecimento e relações
 estão nos JSONs acima. Eles são mantidos ali, em vez de duplicados neste texto,
@@ -555,7 +574,7 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 A bibliografia geral, incluindo referências reservadas para etapas futuras e o
 estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
-seção mantém apenas o subconjunto diretamente ligado ao motor M8.2.
+seção mantém apenas o subconjunto diretamente ligado ao motor M9.0.
 
 ### Demografia, hazard e sobrevivência
 
@@ -621,10 +640,10 @@ O catálogo de pesquisa também considera FAO-56 Penman-Monteith, resposta de
 rendimento à água FAO-33, RUSLE, crescimento logístico de recursos, matrizes de
 Leslie completas, modelos gravitacional e radiation de migração, random utility,
 Cobb-Douglas, CES, Leontief, curva de Wright, structural gravity, Gini, Palma,
-SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, legitimidade por grupo,
-rebelião e Lanchester.
+SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, mobilização, organização,
+cisão de facções, rebelião e Lanchester.
 
-Eles são candidatos, não dependências silenciosas do M8.2. Só devem migrar para
+Eles são candidatos, não dependências silenciosas do M9.0. Só devem migrar para
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
@@ -638,6 +657,8 @@ proveniência, invariantes, testes e uma versão de fórmula correspondente.
   [`benchmarks/M8_1_BASELINE.md`](benchmarks/M8_1_BASELINE.md).
 - Resultado M8.2 e ablação de legitimidade:
   [`benchmarks/M8_2_BASELINE.md`](benchmarks/M8_2_BASELINE.md).
+- Resultado M9.0, conservação de grupos e legitimidade por composição:
+  [`benchmarks/M9_0_BASELINE.md`](benchmarks/M9_0_BASELINE.md).
 
 Uma fórmula só é considerada integrada quando muda o estado por uma cadeia
 causal explícita, preserva os invariantes aplicáveis, participa de determinismo

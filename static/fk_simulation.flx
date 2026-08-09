@@ -21,6 +21,7 @@ Block Simulation {
     int arr last_deaths[16] = 0
     int arr last_immigration[16] = 0
     int arr last_emigration[16] = 0
+    int arr last_migration_destination[16] = -1
     int arr last_labor_available[16] = 0
     int arr last_labor_agriculture[16] = 0
     int arr last_labor_market[16] = 0
@@ -77,6 +78,7 @@ Block Simulation {
         last_deaths[i] = 0
         last_immigration[i] = 0
         last_emigration[i] = 0
+        last_migration_destination[i] = -1
         last_labor_available[i] = 0
         last_labor_agriculture[i] = 0
         last_labor_market[i] = 0
@@ -637,6 +639,7 @@ Block Simulation {
         migration_elders[destination] = migration_elders[destination] + moving_elders
         last_emigration[origin] = last_emigration[origin] + migrants
         last_immigration[destination] = last_immigration[destination] + migrants
+        last_migration_destination[origin] = destination
     }
 
     fn area_for_population(int population) int {
@@ -754,6 +757,7 @@ Block Simulation {
     fn death_count(int i) int { return last_deaths[i] }
     fn immigration_count(int i) int { return last_immigration[i] }
     fn emigration_count(int i) int { return last_emigration[i] }
+    fn migration_destination(int i) int { return last_migration_destination[i] }
     fn labor_available(int i) int { return last_labor_available[i] }
     fn labor_agriculture(int i) int { return last_labor_agriculture[i] }
     fn labor_market(int i) int { return last_labor_market[i] }
@@ -840,5 +844,225 @@ Block Simulation {
             i = i + 1
         }
         return state
+    }
+}
+
+// Conserved ancestry/provenance groups. Group identifiers come from the World
+// Pack population rows; no cultural, ethnic, religious, or political meaning is
+// inferred from the identifier itself.
+Block Groups {
+    int initialized = 0
+    int last_error = 0
+    int groups = 0
+    int last_tick = 0
+    int arr population[128] = 0
+    int arr after_demography[128] = 0
+    int arr next_population[128] = 0
+
+    fn offset(int group, int cell) int { return group * 16 + cell }
+
+    fn initialize() int {
+        initialized = 0  last_error = 0  last_tick = 0
+        groups = fk_world.World.population_count()
+        int i = 0
+        while i < 128 {
+            population[i] = 0  after_demography[i] = 0
+            next_population[i] = 0  i = i + 1
+        }
+        int group = 0
+        while group < groups {
+            int cell = fk_world.World.cell_index(fk_world.World.population_cell(group))
+            if cell < 0 { last_error = 13001 return 0 }
+            population[offset(group, cell)] = fk_world.World.population_size(group)
+            group = group + 1
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn total_in_cell(int cell, int source) int {
+        int total = 0  int group = 0
+        while group < groups {
+            int value = population[offset(group, cell)]
+            if source == 1 { value = after_demography[offset(group, cell)] }
+            if source == 2 { value = next_population[offset(group, cell)] }
+            total = total + value  group = group + 1
+        }
+        return total
+    }
+
+    fn last_present_group(int cell, int source) int {
+        int last = -1  int group = 0
+        while group < groups {
+            int value = population[offset(group, cell)]
+            if source == 1 { value = after_demography[offset(group, cell)] }
+            if value > 0 { last = group }
+            group = group + 1
+        }
+        return last
+    }
+
+    fn allocate_demography(int cell) int {
+        int source_total = total_in_cell(cell, 0)
+        int desired = Simulation.total_population(cell)
+            + Simulation.emigration_count(cell) - Simulation.immigration_count(cell)
+        if desired < 0 { return 0 }
+        int last = last_present_group(cell, 0)
+        if source_total == 0 {
+            if desired != 0 { return 0 }
+            return 1
+        }
+        int assigned = 0  int group = 0
+        while group < groups {
+            int value = 0
+            int current = population[offset(group, cell)]
+            if current > 0 {
+                if group == last { value = desired - assigned }
+                if group != last {
+                    value = (desired * current) / source_total
+                }
+            }
+            after_demography[offset(group, cell)] = value
+            assigned = assigned + value  group = group + 1
+        }
+        return 1
+    }
+
+    fn transfer_migration(int origin) int {
+        int migrants = Simulation.emigration_count(origin)
+        if migrants <= 0 { return 1 }
+        int destination = Simulation.migration_destination(origin)
+        if destination < 0 { return 0 }
+        int source_total = total_in_cell(origin, 1)
+        if source_total < migrants { return 0 }
+        int last = last_present_group(origin, 1)
+        int assigned = 0  int group = 0
+        while group < groups {
+            int moving = 0
+            int current = after_demography[offset(group, origin)]
+            if current > 0 {
+                if group == last { moving = migrants - assigned }
+                if group != last {
+                    moving = (migrants * current) / source_total
+                }
+            }
+            next_population[offset(group, origin)]
+                = next_population[offset(group, origin)] - moving
+            next_population[offset(group, destination)]
+                = next_population[offset(group, destination)] + moving
+            assigned = assigned + moving  group = group + 1
+        }
+        return 1
+    }
+
+    fn validate_totals() int {
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if total_in_cell(cell, 2) != Simulation.total_population(cell) { return 0 }
+            cell = cell + 1
+        }
+        return 1
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 13001 return 0 }
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if allocate_demography(cell) == 0 { last_error = 13002 return 0 }
+            cell = cell + 1
+        }
+        int i = 0
+        while i < 128 { next_population[i] = after_demography[i]  i = i + 1 }
+        cell = 0
+        while cell < fk_world.World.cell_count() {
+            if transfer_migration(cell) == 0 { last_error = 13003 return 0 }
+            cell = cell + 1
+        }
+        if validate_totals() == 0 { last_error = 13004 return 0 }
+        i = 0
+        while i < 128 { population[i] = next_population[i]  i = i + 1 }
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn group_count() int { return groups }
+    fn group_identifier(int group) int {
+        return fk_world.World.population_identifier(group)
+    }
+    fn group_origin_cell(int group) int {
+        return fk_world.World.population_cell(group)
+    }
+    fn cell_group_population(int cell, int group) int {
+        return population[offset(group, cell)]
+    }
+    fn group_total_population(int group) int {
+        int total = 0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            total = total + cell_group_population(cell, group)
+            cell = cell + 1
+        }
+        return total
+    }
+    fn settlement_group_population(int settlement, int group) int {
+        int cell = Simulation.settlement_anchor_slot(settlement)
+        int cell_total = Simulation.total_population(cell)
+        int settlement_total = Simulation.settlement_population(settlement)
+        int group_cell = cell_group_population(cell, group)
+        if cell_total <= 0 || group_cell <= 0 || settlement_total <= 0 { return 0 }
+        int last = last_present_group(cell, 0)
+        if group == last {
+            int assigned = 0  int previous = 0
+            while previous < group {
+                int previous_cell = cell_group_population(cell, previous)
+                if previous_cell > 0 {
+                    assigned = assigned
+                        + (settlement_total * previous_cell) / cell_total
+                }
+                previous = previous + 1
+            }
+            return settlement_total - assigned
+        }
+        return (settlement_total * group_cell) / cell_total
+    }
+    fn active_constituency_count() int {
+        int count = 0  int settlement = 0
+        while settlement < Simulation.active_settlement_count() {
+            int group = 0
+            while group < groups {
+                if settlement_group_population(settlement, group) > 0 {
+                    count = count + 1
+                }
+                group = group + 1
+            }
+            settlement = settlement + 1
+        }
+        return count
+    }
+    fn active_cell_group_count() int {
+        int count = 0  int group = 0
+        while group < groups {
+            int cell = 0
+            while cell < fk_world.World.cell_count() {
+                if cell_group_population(cell, group) > 0 { count = count + 1 }
+                cell = cell + 1
+            }
+            group = group + 1
+        }
+        return count
+    }
+    fn causal_checksum() int {
+        int checksum = groups + last_tick  int group = 0
+        while group < groups {
+            int cell = 0
+            while cell < fk_world.World.cell_count() {
+                int value = cell_group_population(cell, group) % 65521
+                checksum = (checksum * 75 + value + 74) % 65521
+                cell = cell + 1
+            }
+            group = group + 1
+        }
+        return checksum
     }
 }

@@ -256,7 +256,35 @@ decisão exata que transformou pesquisa em software.
     de combate e não está no motor.
 54. **R — Turchin, P.; Nefedov, S. A. (2009).** *Secular Cycles*. Princeton
     University Press. Referência para hipóteses de dinâmica estrutural e
-    instabilidade; não é uma equação implementada nem previsão adotada.
+   instabilidade; não é uma equação implementada nem previsão adotada.
+
+## Descontentamento, mobilização e cisão — fronteira futura
+
+55. **A/R — Granovetter, M. (1978).** “Threshold Models of Collective
+    Behavior.” *American Journal of Sociology*, 83(6), 1420–1443.
+    <https://doi.org/10.1086/226707>. Apoia distribuições heterogêneas de
+    limiares; não autoriza um limiar universal de rebelião.
+56. **A/R — Kuran, T. (1989).** “Sparks and Prairie Fires: A Theory of
+    Unanticipated Political Revolution.” *Public Choice*, 61, 41–74.
+    <https://doi.org/10.1007/BF00116762>. Base para separar preferência privada,
+    oposição expressa e cascatas de participação.
+57. **A/R — Wimmer, A.; Cederman, L.-E.; Min, B. (2009).** “Ethnic Politics
+    and Armed Conflict: A Configurational Analysis of a New Global Data Set.”
+    *American Sociological Review*, 74(2), 316–337.
+    <https://doi.org/10.1177/000312240907400208>. A diversidade em si não é o
+    mecanismo; exclusão e configuração política importam.
+58. **A/R — Cederman, L.-E.; Wimmer, A.; Min, B. (2010).** “Why Do Ethnic
+    Groups Rebel? New Data and Analysis.” *World Politics*, 62(1), 87–119.
+    <https://doi.org/10.1017/S0043887109990219>. Reservada para exclusão,
+    capacidade e mobilização, sem transformar identidade em destino político.
+59. **A/R — Gleditsch, K. S.; Ruggeri, A. (2010).** “Political Opportunity
+    Structures, Democracy, and Civil War.” *Journal of Peace Research*, 47(3),
+    299–310. <https://doi.org/10.1177/0022343310362293>. Apoia distinguir agravo
+    de oportunidade e capacidade para ação organizada.
+60. **A/R — Regan, P. M.; Norton, D. (2005).** “Greed, Grievance, and
+    Mobilization in Civil Wars.” *Journal of Conflict Resolution*, 49(3),
+    319–336. <https://doi.org/10.1177/0022002704273441>. Reforça que mobilização
+    é mecanismo intermediário, não consequência automática do agravo.
 
 ## Regras bibliográficas do projeto
 

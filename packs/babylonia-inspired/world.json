@@ -59,9 +59,10 @@
   "populations": [
     {"population_id":1301,"cell_id":1102,"people":1300},
     {"population_id":1302,"cell_id":1104,"people":900},
-    {"population_id":1303,"cell_id":1105,"people":2400},
+    {"population_id":1303,"cell_id":1105,"people":1400},
     {"population_id":1304,"cell_id":1106,"people":700},
-    {"population_id":1305,"cell_id":1108,"people":1100}
+    {"population_id":1305,"cell_id":1108,"people":1100},
+    {"population_id":1306,"cell_id":1105,"people":1000}
   ],
   "knowledge_definitions": [
     {"knowledge_id":1401,"domain_code":1,"required_knowledge_id":0,"discovery_hazard_ppm":18000,"diffusion_external_ppm":90000,"diffusion_imitation_ppm":260000,"adoption_threshold_ppm":520000,"loss_hazard_ppm":7000,"min_specialists":5},

@@ -20,6 +20,10 @@ an automatic outcome.
 - Pair contexts vary affinity, ritual contact, common threat, conflict memory,
   and expected extraction independently. These values are experimental priors,
   not measurements.
+- Two population rows share the central cell while preserving its original
+  total. They are synthetic provenance groups used to exercise coexistence,
+  demographic conservation, migration, and group-specific legitimacy; they do
+  not encode ethnicity, religion, class, or political allegiance.
 
 ## Research basis
 

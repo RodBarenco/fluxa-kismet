@@ -7,7 +7,7 @@
 
 #define CHECK(condition, message) do {                                      \
     if (!(condition)) {                                                     \
-        fprintf(stderr, "FAIL cabi_m8_2: %s (line %d)\n", message, __LINE__); \
+        fprintf(stderr, "FAIL cabi_m9: %s (line %d)\n", message, __LINE__); \
         goto fail;                                                          \
     }                                                                       \
 } while (0)
@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 13, "server protocol minor");
+    CHECK(response_int(&response, 3) == 14, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -508,14 +508,27 @@ int main(void) {
     CHECK(add_int(&request, 41) == FLUXA_CABI_OK, "local legitimacy state op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "local legitimacy state response");
-    CHECK(response_int(&response, 2) == 1, "local legitimacy layout");
+    CHECK(response_int(&response, 2) == 2, "local legitimacy layout");
     CHECK(response_int(&response, 4) == 2, "local legitimacy row count");
     CHECK(response_int(&response, 5) == 1, "first local constituency");
-    CHECK(response_int(&response, 6) > 0, "constituency population observed");
-    CHECK(response_int(&response, 16) > 0, "legitimacy stock observed");
-    CHECK(response_int(&response, 19) >= 0, "resistance observed");
-    CHECK(response_int(&response, 22) >= 0, "effective coordination observed");
-    CHECK(response_int(&response, 23) >= 0, "effective pressure observed");
+    CHECK(response_int(&response, 6) > 0, "settlement observed");
+    CHECK(response_int(&response, 7) > 0, "group observed");
+    CHECK(response_int(&response, 8) > 0, "constituency population observed");
+    CHECK(response_int(&response, 18) > 0, "legitimacy stock observed");
+    CHECK(response_int(&response, 21) >= 0, "resistance observed");
+    CHECK(response_int(&response, 24) >= 0, "effective coordination observed");
+    CHECK(response_int(&response, 25) >= 0, "effective pressure observed");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 42) == FLUXA_CABI_OK, "group population state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "group population state response");
+    CHECK(response_int(&response, 2) == 1, "group population layout");
+    CHECK(response_int(&response, 4) == 2, "group population row count");
+    CHECK(response_int(&response, 5) > 0, "group identifier observed");
+    CHECK(response_int(&response, 6) > 0, "group origin observed");
+    CHECK(response_int(&response, 7) > 0, "group current cell observed");
+    CHECK(response_int(&response, 8) > 0, "group population observed");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;
@@ -556,9 +569,9 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "runtime survives malformed wire");
 
-    printf("TRACE cabi_m8_2 draw=%d snapshot_frame=%016llx\n",
+    printf("TRACE cabi_m9 draw=%d snapshot_frame=%016llx\n",
            first_draw, (unsigned long long)snapshot_frame_hash);
-    printf("PASS cabi_m8_2 (%s)\n", fluxa_cabi_version_string());
+    printf("PASS cabi_m9 (%s)\n", fluxa_cabi_version_string());
     exit_code = 0;
 
 fail:

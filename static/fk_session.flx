@@ -26,6 +26,12 @@ Block Session {
             last_error = fk_simulation.Simulation.error_code()
             return 0
         }
+        if fk_simulation.Groups.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.Groups.error_code()
+            return 0
+        }
         if fk_knowledge.Knowledge.initialize() == 0 {
             state = 0
             session_id = 0
@@ -125,6 +131,7 @@ Block Session {
         while remaining > 0 {
             int next_tick = tick + 1
             if fk_simulation.Simulation.ready() == 0 { last_error = 7002 return 0 }
+            if fk_simulation.Groups.ready() == 0 { last_error = 13001 return 0 }
             if fk_capabilities.Capabilities.ready() == 0 { last_error = 9001 return 0 }
             if fk_relations.Relations.ready() == 0 { last_error = 10001 return 0 }
             if fk_relations.Leadership.ready() == 0 { last_error = 11001 return 0 }
@@ -132,6 +139,10 @@ Block Session {
             prepare_capability_inputs()
             if fk_simulation.Simulation.step(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
+                return 0
+            }
+            if fk_simulation.Groups.step(next_tick) == 0 {
+                last_error = fk_simulation.Groups.error_code()
                 return 0
             }
             if fk_knowledge.Knowledge.step(seed, next_tick) == 0 {
@@ -151,7 +162,7 @@ Block Session {
                 return 0
             }
             if fk_relations.Legitimacy.step(next_tick) == 0 {
-                last_error = 12001
+                last_error = fk_relations.Legitimacy.error_code()
                 return 0
             }
             tick = next_tick

@@ -13,11 +13,26 @@ implementation milestones.
 - Add public mathematical-foundations and status-labelled general-bibliography
   companions to the README, separating implemented equations and synthetic
   parameters from future model candidates and collecting data provenance.
+- Preserve World Pack provenance groups through aggregate demography and
+  migration with exact integer cell and global conservation.
+- Compute persistent legitimacy per settlement/group composition and aggregate
+  its causal political feedback by population.
+- Expose group/cell population state through C ABI operation 42 and expand the
+  legitimacy ABI to its explicit 22-field layout 2.
+- Record the grievance-to-mobilization-to-fission boundary in ADR 0020: current
+  resistance does not automatically create rebels, factions, or population.
+
+### Changed
+
+- Advance the engine to `0.13.0`, protocol to `0.14.0`, and formula/profile
+  identities to the M9 conserved-group legitimacy contract.
+- Split the central Babylonia-inspired fixture population into two synthetic
+  provenance rows without changing its 6,400-person initial total.
 
 ### Planned
 
-- Add multiple conserved groups inside settlements before fiscal extraction,
-  coercion, rebellion, territorial claims, or polity persistence.
+- Add mobilization, organization, and conserved faction membership before
+  rebellion, coercion, territorial claims, or polity persistence.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 

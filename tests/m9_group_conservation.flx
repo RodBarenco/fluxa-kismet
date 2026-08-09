@@ -1,0 +1,76 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+if fk_session.Session.advance(300) != 1 { int advance_failure = 1 / 0 }
+
+int occupied_group_cells = 0
+int mixed_cells = 0
+int all_groups = 0
+int group = 0
+while group < fk_simulation.Groups.group_count() {
+    int group_sum = 0  int cell = 0
+    while cell < fk_world.World.cell_count() {
+        int value = fk_simulation.Groups.cell_group_population(cell, group)
+        if value < 0 { int negative_group_failure = 1 / 0 }
+        if value > 0 { occupied_group_cells = occupied_group_cells + 1 }
+        group_sum = group_sum + value  cell = cell + 1
+    }
+    if group_sum != fk_simulation.Groups.group_total_population(group) {
+        int group_total_failure = 1 / 0
+    }
+    all_groups = all_groups + group_sum  group = group + 1
+}
+int cell = 0
+while cell < fk_world.World.cell_count() {
+    int cell_sum = 0  int present = 0
+    group = 0
+    while group < fk_simulation.Groups.group_count() {
+        int value = fk_simulation.Groups.cell_group_population(cell, group)
+        cell_sum = cell_sum + value
+        if value > 0 { present = present + 1 }
+        group = group + 1
+    }
+    if cell_sum != fk_simulation.Simulation.total_population(cell) {
+        int cell_conservation_failure = 1 / 0
+    }
+    if present > 1 { mixed_cells = mixed_cells + 1 }
+    cell = cell + 1
+}
+print(fk_simulation.Groups.group_count())
+print(occupied_group_cells)
+print(mixed_cells)
+print(all_groups)
+print(fk_relations.Legitimacy.constituency_count())
+if all_groups != fk_simulation.Simulation.total_population_all() {
+    int global_conservation_failure = 1 / 0
+}
+if mixed_cells <= 0 { int mixing_failure = 1 / 0 }
+if fk_simulation.Groups.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+print("PASS m9_group_conservation")
