@@ -649,6 +649,37 @@ Eles são candidatos, não dependências silenciosas do M9.0. Só devem migrar p
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
+### 16.1 Contrato científico reservado para mobilização multigrupo
+
+ADR 0022 fixa o contrato anterior à implementação. População demográfica por
+proveniência `P[g,c,t]` e adesão política são dimensões distintas. Em cada
+episódio, pessoas não comprometidas e membros das coalizões devem particionar
+exatamente a população, sem criar pessoas:
+
+```text
+P[g,c,t] = U[g,c,e,t] + sum_q M[g,c,q,e,t]
+```
+
+As relações serão dirigidas e multidomínio, separando exposição `E`, cooperação
+`C` e rivalidade `R`. Cooperação e rivalidade não são complementos. Isenção será
+postura explícita diante de uma coalizão/episódio observado; ausência de contato
+continua sendo desconhecida, não neutralidade.
+
+A família matemática candidata para mobilização é um hazard limitado:
+
+```text
+lambda_mob = lambda_0 * F(grievance, expressed_support,
+                           organization, resources, opportunity,
+                           threshold_distribution)
+                         * attenuation(risk_and_repression)
+p_mob = 1-exp(-lambda_mob*dt)
+```
+
+Essa família ainda não participa do motor e não possui coeficientes adotados.
+Antes disso serão necessários estado observável, proveniência dos parâmetros,
+testes de conservação, monotonicidade, sensibilidade da distribuição de
+limiares, ablações de consumidores e validação histórica fora da amostra.
+
 ## 17. Evidência computacional
 
 - Invariantes e regressões: [`tests/run_all.sh`](tests/run_all.sh).

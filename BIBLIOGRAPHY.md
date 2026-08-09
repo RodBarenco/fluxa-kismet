@@ -285,6 +285,48 @@ decisão exata que transformou pesquisa em software.
     Mobilization in Civil Wars.” *Journal of Conflict Resolution*, 49(3),
     319–336. <https://doi.org/10.1177/0022002704273441>. Reforça que mobilização
     é mecanismo intermediário, não consequência automática do agravo.
+61. **A/R — McAdam, D. (1986).** “Recruitment to High-Risk Activism: The Case
+    of Freedom Summer.” *American Journal of Sociology*, 92(1), 64–90.
+    <https://doi.org/10.1086/228463>. Sustenta separar disposição individual de
+    recrutamento por vínculos, experiência e afiliação organizacional.
+62. **A/R — McAdam, D.; Paulsen, R. (1993).** “Specifying the Relationship
+    Between Social Ties and Activism.” *American Journal of Sociology*, 99(3),
+    640–667. <https://doi.org/10.1086/230319>. Apoia relações múltiplas e
+    pressões conflitantes em vez de uma contagem indiferenciada de vínculos.
+63. **A/R — Gould, R. V. (1991).** “Multiple Networks and Mobilization in the
+    Paris Commune, 1871.” *American Sociological Review*, 56(6), 716–729.
+    <https://doi.org/10.2307/2096251>. Evidência histórica de interação entre
+    redes organizacionais e informais na mobilização.
+64. **A/R — Chwe, M. S.-Y. (1999).** “Structure and Strategy in Collective
+    Action.” *American Journal of Sociology*, 105(1), 128–156.
+    <https://doi.org/10.1086/210269>. Mostra que limiares dependem da estrutura
+    de comunicação e da estratégia, não apenas de preferências agregadas.
+
+## Redes multigrupo e coalizões — fronteira futura
+
+65. **A/R — Cartwright, D.; Harary, F. (1956).** “Structural Balance: A
+    Generalization of Heider's Theory.” *Psychological Review*, 63(5), 277–293.
+    <https://doi.org/10.1037/h0046049>. Base matemática para redes assinadas;
+    não implica que toda rede real alcance equilíbrio estrutural.
+66. **A/R — Szell, M.; Lambiotte, R.; Thurner, S. (2010).** “Multirelational
+    Organization of Large-scale Social Networks in an Online World.” *PNAS*,
+    107(31), 13636–13641. <https://doi.org/10.1073/pnas.1004008107>. Evidência
+    empírica de camadas positivas e negativas com topologias, reciprocidades e
+    papéis diferentes; seu domínio moderno não calibra sociedades antigas.
+67. **A/R — Kivelä, M. et al. (2014).** “Multilayer Networks.” *Journal of
+    Complex Networks*, 2(3), 203–271.
+    <https://doi.org/10.1093/comnet/cnu016>. Formalismo geral reservado para
+    representar domínios relacionais sem colapsá-los em uma única aresta.
+68. **A/R — Caplow, T. (1956).** “A Theory of Coalitions in the Triad.”
+    *American Sociological Review*, 21(4), 489–493.
+    <https://doi.org/10.2307/2088718>. Apoia tratar poder relativo e alternativas
+    de coalizão como estado multilateral, não média de afinidades pareadas.
+69. **A/R — Riedl, A.; Okada, A. (2005).** “Inefficiency and Social Exclusion
+    in a Coalition Formation Game: Experimental Evidence.” *Games and Economic
+    Behavior*, 50(2), 278–311.
+    <https://doi.org/10.1016/j.geb.2004.02.006>. Reservada para barganha,
+    reciprocidade e exclusão na formação de coalizões; não fornece parâmetros
+    históricos diretamente transferíveis.
 
 ## Regras bibliográficas do projeto
 

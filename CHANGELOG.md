@@ -24,6 +24,9 @@ implementation milestones.
 - Record directed, domain-specific multigroup cooperation, rivalry, and
   observable neutrality as the relational prerequisite to coalition and
   mobilization state.
+- Add an evidence-backed mathematical contract separating provenance,
+  episode-relative political membership, multiplex signed relations,
+  neutrality, mobilization hazards, and conserved faction fission.
 
 ### Changed
 
