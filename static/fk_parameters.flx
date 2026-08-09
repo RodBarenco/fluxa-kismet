@@ -59,6 +59,8 @@ Block Parameters {
         return positive_effective(elder_mortality_hazard_base_year(), kcal_demography_ppm(), 1.0)
     }
     fn nutrition_mortality_beta() float { return 2.500000 }
+    fn social_insecurity_mortality_beta() float { return 0.200000 }
+    fn social_cooperation_mortality_beta() float { return 0.450000 }
     fn adult_asfr_base_year() float { return 0.080000 }
     fn adult_asfr_year() float {
         return positive_effective(adult_asfr_base_year(), kcal_demography_ppm(), 1.0)
@@ -93,6 +95,8 @@ Block Parameters {
             kcal_production_ppm(), 1.0)
         return math.to_int(math.round(effective))
     }
+    fn social_cooperation_productivity_weight_ppm() int { return 500000 }
+    fn social_insecurity_productivity_weight_ppm() int { return 250000 }
 
     fn route_capacity_kcal_thousands_base() int { return 100000 }
     fn route_capacity_kcal_thousands() int {

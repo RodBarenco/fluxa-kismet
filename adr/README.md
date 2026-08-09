@@ -19,6 +19,7 @@ supersedes an old one instead of silently rewriting it.
 | [0011](0011-m6-causal-capability-applications.md) | M6 causal capability applications and multidomain boundary | Accepted |
 | [0012](0012-m7-pre-political-relational-state.md) | M7 pre-political multidomain relational state | Accepted |
 | [0013](0013-m7-data-driven-social-context.md) | M7 data-driven social and symbolic relation context | Accepted |
+| [0014](0014-m7-social-causal-feedback.md) | M7 causal feedback from relations to physical history | Accepted |
 
 ## Template
 

@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 9, "server protocol minor");
+    CHECK(response_int(&response, 3) == 10, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -448,6 +448,21 @@ int main(void) {
     CHECK(response_int(&response, 5) == 1, "first relation settlement");
     CHECK(response_int(&response, 6) == 2, "second relation settlement");
     CHECK(response_int(&response, 20) == 550000, "symbolic affinity remains explicit");
+
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 37) == FLUXA_CABI_OK, "social causal input op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "social causal input response");
+    CHECK(response_int(&response, 2) == 1, "social causal input layout");
+    CHECK(response_int(&response, 4) == 6, "social causal input cell count");
+    int has_social_cooperation = 0;
+    int has_social_insecurity = 0;
+    for (int row = 0; row < 6; ++row) {
+        if (response_int(&response, 6 + row * 3) > 0) has_social_cooperation = 1;
+        if (response_int(&response, 7 + row * 3) > 0) has_social_insecurity = 1;
+    }
+    CHECK(has_social_cooperation, "cooperation reaches physical consumers");
+    CHECK(has_social_insecurity, "insecurity reaches physical consumers");
 
     /* Same causal coordinates must yield the same draw across exchanges. */
     int32_t first_draw = 0;

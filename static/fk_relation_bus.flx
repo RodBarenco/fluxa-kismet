@@ -1,0 +1,54 @@
+// One-tick-lag causal boundary from pre-political relations to physical systems.
+Block RelationBus {
+    int enabled = 1
+    int arr cooperation_ppm[16] = 0
+    int arr insecurity_ppm[16] = 0
+
+    fn clear() nil {
+        int cell = 0
+        while cell < 16 {
+            cooperation_ppm[cell] = 0
+            insecurity_ppm[cell] = 0
+            cell = cell + 1
+        }
+    }
+
+    fn combine(int current, int contribution) int {
+        int remaining = 1000000 - current
+        int added = fk_math.MathContract.multiply_ppm(remaining, contribution)
+        int result = current + added
+        if result > 1000000 { return 1000000 }
+        return result
+    }
+
+    fn publish(int cell, int cooperation, int insecurity) nil {
+        if enabled == 0 { return }
+        cooperation_ppm[cell] = combine(cooperation_ppm[cell], cooperation)
+        insecurity_ppm[cell] = combine(insecurity_ppm[cell], insecurity)
+    }
+
+    fn cooperation(int cell) int { return cooperation_ppm[cell] }
+    fn insecurity(int cell) int { return insecurity_ppm[cell] }
+    fn maximum_cooperation() int {
+        int maximum = 0  int cell = 0
+        while cell < 16 {
+            if cooperation_ppm[cell] > maximum { maximum = cooperation_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn maximum_insecurity() int {
+        int maximum = 0  int cell = 0
+        while cell < 16 {
+            if insecurity_ppm[cell] > maximum { maximum = insecurity_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn set_enabled(int value) nil {
+        enabled = 0
+        if value != 0 { enabled = 1 }
+        clear()
+    }
+    fn is_enabled() int { return enabled }
+}

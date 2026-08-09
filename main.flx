@@ -1,4 +1,4 @@
-// Fluxa Kismet M7.1 — multidomain pre-political relations demonstration.
+// Fluxa Kismet M7.2 — causal pre-political relations demonstration.
 import std math
 import std json
 import std json2
@@ -10,6 +10,7 @@ import static fk_versions
 import static fk_rng
 import static fk_parameters
 import static fk_math
+import static fk_relation_bus
 import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge
@@ -23,7 +24,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 9)
+int compatible = fk_protocol.Protocol.handshake(0, 10)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()

@@ -273,6 +273,29 @@ Block Simulation {
         return managed
     }
 
+    fn relation_worker_output(int supply_cell) int {
+        int base_output = fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
+        int cooperation = fk_relation_bus.RelationBus.cooperation(supply_cell)
+        int insecurity = fk_relation_bus.RelationBus.insecurity(supply_cell)
+        int cooperation_weight = fk_parameters.Parameters.social_cooperation_productivity_weight_ppm()
+        int insecurity_weight = fk_parameters.Parameters.social_insecurity_productivity_weight_ppm()
+        int gain = fk_math.MathContract.multiply_ppm(cooperation, cooperation_weight)
+        int loss = fk_math.MathContract.multiply_ppm(insecurity, insecurity_weight)
+        int multiplier = 1000000 + gain - loss
+        if multiplier < 250000 { multiplier = 250000 }
+        if multiplier > 2000000 { multiplier = 2000000 }
+        return fk_math.MathContract.multiply_ppm(base_output, multiplier)
+    }
+
+    fn relation_hazard(float base_hazard, int cell) float {
+        int cooperation = fk_relation_bus.RelationBus.cooperation(cell)
+        int insecurity = fk_relation_bus.RelationBus.insecurity(cell)
+        float cooperation_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
+        float insecurity_beta = fk_parameters.Parameters.social_insecurity_mortality_beta()
+        return fk_math.MathContract.relation_adjusted_hazard(base_hazard, cooperation,
+            insecurity, cooperation_beta, insecurity_beta)
+    }
+
     fn capability_route_capacity(int origin_cell) int {
         int capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
         int capacity_effect = fk_capability_bus.CapabilityBus.read(origin_cell, 3)
@@ -298,7 +321,7 @@ Block Simulation {
         int production = 0
         if total_at(i) > 0 {
             int managed_potential = capability_managed_potential(i)
-            int worker_output = fk_parameters.Parameters.full_output_per_worker_kcal_thousands()
+            int worker_output = relation_worker_output(i)
             int workers_for_full_output = managed_potential / worker_output
             if managed_potential % worker_output > 0 {
                 workers_for_full_output = workers_for_full_output + 1
@@ -535,15 +558,19 @@ Block Simulation {
         // RNG identity follows causal coordinates, not arbitrary World Pack IDs.
         int entity = fk_world.World.cell_grid_y(i) * fk_world.World.width()
             + fk_world.World.cell_grid_x(i) + 1
+        float nutrition_beta = fk_parameters.Parameters.nutrition_mortality_beta()
+        float child_base = fk_parameters.Parameters.child_mortality_hazard_year()
+        float adult_base = fk_parameters.Parameters.adult_mortality_hazard_year()
+        float elder_base = fk_parameters.Parameters.elder_mortality_hazard_year()
         float child_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
-            fk_parameters.Parameters.child_mortality_hazard_year(), last_far_ppm[i],
-            fk_parameters.Parameters.nutrition_mortality_beta())
+            child_base, last_far_ppm[i], nutrition_beta)
         float adult_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
-            fk_parameters.Parameters.adult_mortality_hazard_year(), last_far_ppm[i],
-            fk_parameters.Parameters.nutrition_mortality_beta())
+            adult_base, last_far_ppm[i], nutrition_beta)
         float elder_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
-            fk_parameters.Parameters.elder_mortality_hazard_year(), last_far_ppm[i],
-            fk_parameters.Parameters.nutrition_mortality_beta())
+            elder_base, last_far_ppm[i], nutrition_beta)
+        child_hazard = relation_hazard(child_hazard, i)
+        adult_hazard = relation_hazard(adult_hazard, i)
+        elder_hazard = relation_hazard(elder_hazard, i)
         int child_deaths = rounded_count(children[i], fk_math.MathContract.death_probability_ppm(child_hazard), seed, 31, entity, tick, 1)
         int adult_deaths = rounded_count(adults[i], fk_math.MathContract.death_probability_ppm(adult_hazard), seed, 31, entity, tick, 2)
         int elder_deaths = rounded_count(elders[i], fk_math.MathContract.death_probability_ppm(elder_hazard), seed, 31, entity, tick, 3)

@@ -1,0 +1,116 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+Block SocialCounterfactual {
+    int arr population[2] = 0
+    int arr production[2] = 0
+    int arr deaths[2] = 0
+    int arr cooperation[2] = 0
+    int arr insecurity[2] = 0
+
+    fn accumulate(int slot, int cells) nil {
+        int cell = 0
+        while cell < cells {
+            int produced = fk_simulation.Simulation.produced(cell)
+            int died = fk_simulation.Simulation.death_count(cell)
+            production[slot] = production[slot] + produced
+            deaths[slot] = deaths[slot] + died
+            cell = cell + 1
+        }
+    }
+
+    fn capture_signals(int slot, int cells) nil {
+        int cell = 0
+        while cell < cells {
+            int support = fk_relation_bus.RelationBus.cooperation(cell)
+            int risk = fk_relation_bus.RelationBus.insecurity(cell)
+            if support > cooperation[slot] { cooperation[slot] = support }
+            if risk > insecurity[slot] { insecurity[slot] = risk }
+            cell = cell + 1
+        }
+    }
+
+    fn run(int slot, int enabled) nil {
+        int created = fk_protocol.Protocol.create_session(616161)
+        if created <= 0 { int create_failure = 1 / 0 }
+        fk_relation_bus.RelationBus.set_enabled(enabled)
+        int started = fk_session.Session.start()
+        if started != 1 { int start_failure = 1 / 0 }
+        int cells = fk_world.World.cell_count()
+        int year = 0
+        while year < 5650 {
+            int advanced = fk_session.Session.advance(1)
+            if advanced != 1 { int advance_failure = 1 / 0 }
+            accumulate(slot, cells)
+            year = year + 1
+        }
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        capture_signals(slot, cells)
+        int closed = fk_session.Session.close()
+        if closed != 1 { int close_failure = 1 / 0 }
+    }
+
+    fn metric(int code, int slot) int {
+        if code == 1 { return population[slot] }
+        if code == 2 { return production[slot] }
+        if code == 3 { return deaths[slot] }
+        if code == 4 { return cooperation[slot] }
+        if code == 5 { return insecurity[slot] }
+        return 0
+    }
+}
+
+int loaded = fk_world.World.load("packs/synthetic-minimal")
+if loaded != 1 { int load_failure = 1 / 0 }
+SocialCounterfactual.run(0, 1)
+SocialCounterfactual.run(1, 0)
+
+int active_population = SocialCounterfactual.metric(1, 0)
+int neutral_population = SocialCounterfactual.metric(1, 1)
+int active_production = SocialCounterfactual.metric(2, 0)
+int neutral_production = SocialCounterfactual.metric(2, 1)
+int active_deaths = SocialCounterfactual.metric(3, 0)
+int neutral_deaths = SocialCounterfactual.metric(3, 1)
+int active_cooperation = SocialCounterfactual.metric(4, 0)
+int neutral_cooperation = SocialCounterfactual.metric(4, 1)
+int active_insecurity = SocialCounterfactual.metric(5, 0)
+int neutral_insecurity = SocialCounterfactual.metric(5, 1)
+print(active_population)
+print(neutral_population)
+print(active_production)
+print(neutral_production)
+print(active_deaths)
+print(neutral_deaths)
+print(active_cooperation)
+print(neutral_cooperation)
+print(active_insecurity)
+print(neutral_insecurity)
+if active_population == neutral_population { int population_convergence_failure = 1 / 0 }
+if active_population <= 0 || neutral_population <= 0 { int extinction_failure = 1 / 0 }
+if active_production == neutral_production { int production_closure_failure = 1 / 0 }
+if active_deaths == neutral_deaths { int mortality_closure_failure = 1 / 0 }
+if active_cooperation <= 0 || neutral_cooperation != 0 { int cooperation_bus_failure = 1 / 0 }
+if active_insecurity <= 0 || neutral_insecurity != 0 { int insecurity_bus_failure = 1 / 0 }
+print("PASS m7_social_causal_closure")

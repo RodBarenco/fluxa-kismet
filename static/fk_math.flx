@@ -38,6 +38,16 @@ Block MathContract {
         return base_hazard * math.exp(beta * deficit)
     }
 
+    fn relation_adjusted_hazard(float base_hazard, int cooperation_ppm,
+        int insecurity_ppm, float cooperation_beta, float insecurity_beta) float {
+        int bounded_cooperation = clamp_ppm(cooperation_ppm)
+        int bounded_insecurity = clamp_ppm(insecurity_ppm)
+        float cooperation = math.to_float(bounded_cooperation) / 1000000.0
+        float insecurity = math.to_float(bounded_insecurity) / 1000000.0
+        float exponent = insecurity_beta * insecurity - cooperation_beta * cooperation
+        return base_hazard * math.exp(exponent)
+    }
+
     fn probability_from_rate_ppm(float rate) int {
         if rate <= 0.0 { return 0 }
         if rate >= 1.0 { return 1000000 }

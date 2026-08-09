@@ -15,6 +15,25 @@ implementation milestones.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
 
+## 0.9.0 - 2026-08-09
+
+### Added
+
+- One-tick-lag social causal bus publishing cooperation and insecurity from
+  settlement relations into physical cell state.
+- Cox-form mortality adjustment with independent cooperation and insecurity
+  covariates, plus bounded worker-productivity effects from the same signals.
+- A 5,650-year active-versus-neutral social counterfactual that rejects equal
+  final population, equal production, equal mortality history, and extinction.
+- Social causal input C ABI buffer, snapshot maxima, and ADR 0014.
+
+### Changed
+
+- Advanced the engine to `0.9.0`, protocol to `0.10.0`, simulation profile to
+  M7 causal social relations, and the project identity to M7.2.
+- Hoisted mortality parameters before numerical transforms and kept new
+  methods below Fluxa's 256-node boundary.
+
 ## 0.8.0 - 2026-08-08
 
 ### Added

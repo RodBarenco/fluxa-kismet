@@ -50,6 +50,8 @@ Block Snapshot {
         out = json.set(out, "capability_checksum", json.from_int(fk_capabilities.Capabilities.causal_checksum()))
         out = json.set(out, "settlement_relation_count", json.from_int(fk_relations.Relations.relation_count()))
         out = json.set(out, "relation_checksum", json.from_int(fk_relations.Relations.causal_checksum()))
+        out = json.set(out, "maximum_social_cooperation_ppm", json.from_int(fk_relation_bus.RelationBus.maximum_cooperation()))
+        out = json.set(out, "maximum_social_insecurity_ppm", json.from_int(fk_relation_bus.RelationBus.maximum_insecurity()))
         out = json.set(out, "polity_count", json.from_int(fk_world.World.polity_count()))
         return out
     }

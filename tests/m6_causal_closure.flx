@@ -9,6 +9,7 @@ import static fk_versions
 import static fk_rng
 import static fk_parameters
 import static fk_math
+import static fk_relation_bus
 import static fk_capability_bus
 import static fk_simulation
 import static fk_knowledge

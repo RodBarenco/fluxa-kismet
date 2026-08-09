@@ -182,6 +182,10 @@ int main(void) {
     request_int(&request, 36);
     if (!run_case(runtime, &request, "SETTLEMENT_RELATIONS")) goto done;
 
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 37);
+    if (!run_case(runtime, &request, "SOCIAL_CAUSAL_INPUT")) goto done;
+
     puts("PASS cabi_bench");
     exit_code = 0;
 

@@ -46,6 +46,7 @@ Block Relations {
     fn initialize() int {
         initialized = 0  last_error = 0  rows = 0  last_tick = 0
         clear_rows()
+        fk_relation_bus.RelationBus.clear()
         if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
         initialized = 1
         return 1
@@ -205,8 +206,22 @@ Block Relations {
             1000000 - tension_ppm[row])
     }
 
+    fn publish_row(int row) nil {
+        int a = settlement_a[row]
+        int b = settlement_b[row]
+        int cell_a = fk_simulation.Simulation.settlement_anchor_slot(a)
+        int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
+        int raw_insecurity = (conflict_memory_ppm[row] + expected_extraction_ppm[row]) / 2
+        int remaining_trust = 1000000 - trust_memory_ppm[row]
+        int insecurity = fk_math.MathContract.multiply_ppm(raw_insecurity, remaining_trust)
+        int cooperation = agglutination_ppm[row]
+        fk_relation_bus.RelationBus.publish(cell_a, cooperation, insecurity)
+        fk_relation_bus.RelationBus.publish(cell_b, cooperation, insecurity)
+    }
+
     fn step(int tick) int {
         if initialized == 0 { last_error = 10001 return 0 }
+        fk_relation_bus.RelationBus.clear()
         rows = 0
         int count = fk_simulation.Simulation.active_settlement_count()
         int a = 0
@@ -217,6 +232,7 @@ Block Relations {
                 update_row(rows, a, b)
                 update_memory(rows)
                 update_agglutination(rows)
+                publish_row(rows)
                 rows = rows + 1
                 b = b + 1
             }
