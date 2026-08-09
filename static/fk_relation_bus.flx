@@ -42,6 +42,15 @@ Block RelationBus {
             imposition_pressure_ppm[cell], pressure)
     }
 
+    fn clear_political() nil {
+        int cell = 0
+        while cell < 16 {
+            political_coordination_ppm[cell] = 0
+            imposition_pressure_ppm[cell] = 0
+            cell = cell + 1
+        }
+    }
+
     fn publish_interaction_pace(int cell, int pace) nil {
         interaction_pace_ppm[cell] = pace
     }
@@ -99,12 +108,7 @@ Block RelationBus {
     fn set_political_enabled(int value) nil {
         political_enabled = 0
         if value != 0 { political_enabled = 1 }
-        int cell = 0
-        while cell < 16 {
-            political_coordination_ppm[cell] = 0
-            imposition_pressure_ppm[cell] = 0
-            cell = cell + 1
-        }
+        clear_political()
     }
     fn political_is_enabled() int { return political_enabled }
 }

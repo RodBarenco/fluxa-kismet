@@ -1,0 +1,71 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+int created = fk_protocol.Protocol.create_session(189400)
+if created <= 0 { int create_failure = 1 / 0 }
+int started = fk_session.Session.start()
+if started != 1 { int start_failure = 1 / 0 }
+int advanced = fk_session.Session.advance(300)
+if advanced != 1 { int advance_failure = 1 / 0 }
+
+int rows = fk_relations.Legitimacy.constituency_count()
+int average = fk_relations.Legitimacy.average_legitimacy()
+int max_autonomy = fk_relations.Legitimacy.maximum_autonomy_loss()
+int max_inequality = fk_relations.Legitimacy.maximum_inequality()
+int max_resistance = fk_relations.Legitimacy.maximum_resistance()
+int distinct_legitimacy = 0
+int first_legitimacy = -1
+int row = 0
+while row < rows {
+    int field = 2
+    while field <= 18 {
+        int value = fk_relations.Legitimacy.field(row, field)
+        if value < 0 || value > 1000000 { int bounds_failure = 1 / 0 }
+        field = field + 1
+    }
+    int legitimacy = fk_relations.Legitimacy.field(row, 11)
+    if first_legitimacy < 0 { first_legitimacy = legitimacy }
+    if legitimacy != first_legitimacy { distinct_legitimacy = 1 }
+    if fk_relations.Legitimacy.field(row, 1) <= 0 { int population_failure = 1 / 0 }
+    row = row + 1
+}
+
+print(rows)
+print(average)
+print(max_autonomy)
+print(max_inequality)
+print(max_resistance)
+print(distinct_legitimacy)
+if rows < 3 { int source_count_failure = 1 / 0 }
+if average <= 0 || average >= 1000000 { int average_failure = 1 / 0 }
+if max_autonomy <= 0 { int autonomy_failure = 1 / 0 }
+if max_inequality <= 0 { int inequality_failure = 1 / 0 }
+if max_resistance <= 0 { int resistance_failure = 1 / 0 }
+if distinct_legitimacy == 0 { int heterogeneity_failure = 1 / 0 }
+if fk_relations.Legitimacy.causal_checksum() <= 0 { int checksum_failure = 1 / 0 }
+if fk_world.World.polity_count() != 0 { int hardcoded_polity_failure = 1 / 0 }
+print("PASS m8_legitimacy_foundation")

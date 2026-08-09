@@ -62,6 +62,12 @@ Block Snapshot {
         out = json.set(out, "maximum_social_insecurity_ppm", json.from_int(fk_relation_bus.RelationBus.maximum_insecurity()))
         out = json.set(out, "maximum_political_coordination_ppm", json.from_int(fk_relation_bus.RelationBus.maximum_political_coordination()))
         out = json.set(out, "maximum_imposition_pressure_ppm", json.from_int(fk_relation_bus.RelationBus.maximum_imposition_pressure()))
+        out = json.set(out, "local_constituency_count", json.from_int(fk_relations.Legitimacy.constituency_count()))
+        out = json.set(out, "average_legitimacy_ppm", json.from_int(fk_relations.Legitimacy.average_legitimacy()))
+        out = json.set(out, "maximum_autonomy_loss_ppm", json.from_int(fk_relations.Legitimacy.maximum_autonomy_loss()))
+        out = json.set(out, "maximum_political_inequality_ppm", json.from_int(fk_relations.Legitimacy.maximum_inequality()))
+        out = json.set(out, "maximum_resistance_ppm", json.from_int(fk_relations.Legitimacy.maximum_resistance()))
+        out = json.set(out, "legitimacy_checksum", json.from_int(fk_relations.Legitimacy.causal_checksum()))
         out = json.set(out, "polity_count", json.from_int(fk_world.World.polity_count()))
         return out
     }

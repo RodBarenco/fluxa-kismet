@@ -198,6 +198,10 @@ int main(void) {
     request_int(&request, 40);
     if (!run_case(runtime, &request, "INTERACTION_STATE")) goto done;
 
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 41);
+    if (!run_case(runtime, &request, "LOCAL_LEGITIMACY_STATE")) goto done;
+
     puts("PASS cabi_bench");
     exit_code = 0;
 

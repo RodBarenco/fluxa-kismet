@@ -110,6 +110,23 @@ fn write_settlement_interactions() nil {
     }
 }
 
+fn write_legitimacy_state() nil {
+    int revision = fk_session.Session.rev()
+    int rows = fk_relations.Legitimacy.constituency_count()
+    cabi.write_int(1)
+    cabi.write_int(revision)
+    cabi.write_int(rows)
+    int row = 0
+    while row < rows {
+        int field = 0
+        while field <= 19 {
+            cabi.write_int(fk_relations.Legitimacy.field(row, field))
+            field = field + 1
+        }
+        row = row + 1
+    }
+}
+
 fn write_social_causal_inputs() nil {
     int revision = fk_session.Session.rev()
     int cells = fk_world.World.cell_count()
@@ -844,6 +861,16 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 10001 }
         response_begin(ok, error_code)
         write_settlement_interactions()
+        return 0
+    }
+
+    // 41: LOCAL_CONSTITUENCY_LEGITIMACY_BUFFER v1, twenty fields per row.
+    if operation == 41 {
+        int ok = fk_relations.Legitimacy.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 12001 }
+        response_begin(ok, error_code)
+        write_legitimacy_state()
         return 0
     }
 

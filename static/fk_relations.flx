@@ -693,6 +693,11 @@ Block Leadership {
     fn error_code() int { return last_error }
     fn source_count() int { return rows }
     fn centralization() int { return centralization_ppm }
+    fn centralization_change() int {
+        int change = centralization_ppm - previous_centralization_ppm
+        if change < 0 { change = 0 - change }
+        return change
+    }
     fn dominant_source() int {
         if dominant_settlement < 0 { return 0 }
         return dominant_settlement + 1
@@ -719,6 +724,263 @@ Block Leadership {
                 int value = source_field(row, field) % 65521
                 checksum = (checksum * 75 + value + 74) % 65521
                 field = field + 1
+            }
+            row = row + 1
+        }
+        return checksum
+    }
+}
+
+// M8.2 pre-state legitimacy. A row is a local settlement constituency, not a
+// permanent ethnic, religious, national, or legal group identity.
+Block Legitimacy {
+    int initialized = 0
+    int last_error = 0
+    int rows = 0
+    int last_tick = 0
+    int consumers_enabled = 1
+    int arr observed[16] = 0
+    int arr population[16] = 0
+    int arr performance_ppm[16] = 0
+    int arr procedure_ppm[16] = 0
+    int arr participation_ppm[16] = 0
+    int arr symbolic_ppm[16] = 0
+    int arr burden_ppm[16] = 0
+    int arr autonomy_loss_ppm[16] = 0
+    int arr inequality_ppm[16] = 0
+    int arr rule_change_ppm[16] = 0
+    int arr target_ppm[16] = 0
+    int arr legitimacy_ppm[16] = 0
+    int arr grievance_ppm[16] = 0
+    int arr compliance_ppm[16] = 0
+    int arr resistance_ppm[16] = 0
+    int arr raw_coordination_ppm[16] = 0
+    int arr raw_pressure_ppm[16] = 0
+    int arr effective_coordination_ppm[16] = 0
+    int arr effective_pressure_ppm[16] = 0
+
+    fn initialize() int {
+        initialized = 0  last_error = 0  rows = 0  last_tick = 0
+        int i = 0
+        while i < 16 {
+            observed[i] = 0  population[i] = 0  performance_ppm[i] = 0
+            procedure_ppm[i] = 0  participation_ppm[i] = 0
+            symbolic_ppm[i] = 0  burden_ppm[i] = 0
+            autonomy_loss_ppm[i] = 0  inequality_ppm[i] = 0
+            rule_change_ppm[i] = 0  target_ppm[i] = 0
+            legitimacy_ppm[i] = 0  grievance_ppm[i] = 0
+            compliance_ppm[i] = 0  resistance_ppm[i] = 0
+            raw_coordination_ppm[i] = 0  raw_pressure_ppm[i] = 0
+            effective_coordination_ppm[i] = 0  effective_pressure_ppm[i] = 0
+            i = i + 1
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn relation_average(int settlement, int field) int {
+        int total = 0  int count = 0  int row = 0
+        while row < Relations.relation_count() {
+            int a = Relations.relation_field(row, 0)
+            int b = Relations.relation_field(row, 1)
+            if a == settlement || b == settlement {
+                total = total + Relations.relation_field(row, field)
+                count = count + 1
+            }
+            row = row + 1
+        }
+        if count == 0 { return 0 }
+        return total / count
+    }
+
+    fn calculate_observations(int settlement) nil {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        population[settlement] = fk_simulation.Simulation.settlement_population(settlement)
+        raw_coordination_ppm[settlement] = fk_relation_bus.RelationBus.political_coordination(cell)
+        raw_pressure_ppm[settlement] = fk_relation_bus.RelationBus.imposition_pressure(cell)
+        int food = fk_simulation.Simulation.food_adequacy_ppm(cell)
+        if food > 1000000 { food = 1000000 }
+        int cooperation = fk_relation_bus.RelationBus.cooperation(cell)
+        performance_ppm[settlement] = (raw_coordination_ppm[settlement]
+            + food + cooperation) / 3
+        int equal_share = 1000000 / rows
+        int influence = Leadership.source_field(settlement, 2)
+        int participation = fk_math.MathContract.ratio_ppm(influence, equal_share)
+        if participation > 1000000 { participation = 1000000 }
+        participation_ppm[settlement] = participation
+        int trust = relation_average(settlement, 9)
+        int extraction = relation_average(settlement, 19)
+        int stability = 1000000 - Leadership.centralization_change()
+        if stability < 0 { stability = 0 }
+        procedure_ppm[settlement] = (participation + trust
+            + (1000000 - extraction) + stability) / 4
+        symbolic_ppm[settlement] = (relation_average(settlement, 15)
+            + relation_average(settlement, 16)) / 2
+        burden_ppm[settlement] = (raw_pressure_ppm[settlement]
+            + extraction + relation_average(settlement, 10)) / 3
+    }
+
+    fn calculate_power_costs(int settlement, int dominant) nil {
+        int centralization = Leadership.centralization()
+        autonomy_loss_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            centralization, 1000000 - participation_ppm[settlement])
+        int local_influence = Leadership.source_field(settlement, 2)
+        int dominant_influence = Leadership.source_field(dominant, 2)
+        int gap = dominant_influence - local_influence
+        if gap < 0 { gap = 0 }
+        inequality_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            centralization, gap)
+        rule_change_ppm[settlement] = Leadership.centralization_change()
+    }
+
+    fn update_legitimacy(int settlement) nil {
+        int positive = (performance_ppm[settlement] + procedure_ppm[settlement]
+            + participation_ppm[settlement] + symbolic_ppm[settlement]) / 4
+        int cost = (burden_ppm[settlement] + autonomy_loss_ppm[settlement]
+            + inequality_ppm[settlement]) / 3
+        int attenuation = 1000000 - (cost / 2)
+        target_ppm[settlement] = fk_math.MathContract.multiply_ppm(positive, attenuation)
+        if observed[settlement] == 0 {
+            legitimacy_ppm[settlement] = target_ppm[settlement]
+            observed[settlement] = 1
+            return
+        }
+        int retention = fk_parameters.Parameters.legitimacy_memory_retention_ppm()
+        int retained = fk_math.MathContract.multiply_ppm(
+            legitimacy_ppm[settlement], retention)
+        int learned = fk_math.MathContract.multiply_ppm(
+            target_ppm[settlement], 1000000 - retention)
+        legitimacy_ppm[settlement] = retained + learned
+    }
+
+    fn calculate_feedback(int settlement) nil {
+        int grievance_source = (burden_ppm[settlement]
+            + autonomy_loss_ppm[settlement] + inequality_ppm[settlement]
+            + rule_change_ppm[settlement]) / 4
+        grievance_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            grievance_source, 1000000 - legitimacy_ppm[settlement])
+        compliance_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            legitimacy_ppm[settlement], 1000000 - grievance_ppm[settlement])
+        resistance_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            Leadership.centralization(), grievance_ppm[settlement])
+        int floor = fk_parameters.Parameters.legitimate_coordination_floor_ppm()
+        int multiplier = floor + fk_math.MathContract.multiply_ppm(
+            1000000 - floor, compliance_ppm[settlement])
+        effective_coordination_ppm[settlement] = fk_math.MathContract.multiply_ppm(
+            raw_coordination_ppm[settlement], multiplier)
+        int resistance_weight = fk_parameters.Parameters.resistance_feedback_weight_ppm()
+        int resistance_effect = fk_math.MathContract.multiply_ppm(
+            resistance_ppm[settlement], resistance_weight)
+        int remaining = 1000000 - raw_pressure_ppm[settlement]
+        effective_pressure_ppm[settlement] = raw_pressure_ppm[settlement]
+            + fk_math.MathContract.multiply_ppm(remaining, resistance_effect)
+        if consumers_enabled == 0 {
+            effective_coordination_ppm[settlement] = raw_coordination_ppm[settlement]
+            effective_pressure_ppm[settlement] = raw_pressure_ppm[settlement]
+        }
+    }
+
+    fn publish_feedback() nil {
+        fk_relation_bus.RelationBus.clear_political()
+        int settlement = 0
+        while settlement < rows {
+            int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+            fk_relation_bus.RelationBus.publish_political(cell,
+                effective_coordination_ppm[settlement],
+                effective_pressure_ppm[settlement])
+            settlement = settlement + 1
+        }
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 12001 return 0 }
+        rows = Leadership.source_count()
+        int dominant = Leadership.dominant_source() - 1
+        int settlement = 0
+        while settlement < rows {
+            calculate_observations(settlement)
+            calculate_power_costs(settlement, dominant)
+            update_legitimacy(settlement)
+            calculate_feedback(settlement)
+            settlement = settlement + 1
+        }
+        publish_feedback()
+        last_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn constituency_count() int { return rows }
+    fn field(int row, int field) int {
+        if field == 0 { return row + 1 }
+        if field == 1 { return population[row] }
+        if field == 2 { return performance_ppm[row] }
+        if field == 3 { return procedure_ppm[row] }
+        if field == 4 { return participation_ppm[row] }
+        if field == 5 { return symbolic_ppm[row] }
+        if field == 6 { return burden_ppm[row] }
+        if field == 7 { return autonomy_loss_ppm[row] }
+        if field == 8 { return inequality_ppm[row] }
+        if field == 9 { return rule_change_ppm[row] }
+        if field == 10 { return target_ppm[row] }
+        if field == 11 { return legitimacy_ppm[row] }
+        if field == 12 { return grievance_ppm[row] }
+        if field == 13 { return compliance_ppm[row] }
+        if field == 14 { return resistance_ppm[row] }
+        if field == 15 { return raw_coordination_ppm[row] }
+        if field == 16 { return raw_pressure_ppm[row] }
+        if field == 17 { return effective_coordination_ppm[row] }
+        if field == 18 { return effective_pressure_ppm[row] }
+        if field == 19 {
+            if Leadership.dominant_source() == row + 1 { return 1 }
+            return 0
+        }
+        return 0
+    }
+    fn average_legitimacy() int {
+        if rows <= 0 { return 0 }
+        int total = 0  int row = 0
+        while row < rows { total = total + legitimacy_ppm[row]  row = row + 1 }
+        return total / rows
+    }
+    fn maximum_autonomy_loss() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            if autonomy_loss_ppm[row] > maximum { maximum = autonomy_loss_ppm[row] }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn maximum_inequality() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            if inequality_ppm[row] > maximum { maximum = inequality_ppm[row] }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn maximum_resistance() int {
+        int maximum = 0  int row = 0
+        while row < rows {
+            if resistance_ppm[row] > maximum { maximum = resistance_ppm[row] }
+            row = row + 1
+        }
+        return maximum
+    }
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn consumers_are_enabled() int { return consumers_enabled }
+    fn causal_checksum() int {
+        int checksum = rows + last_tick  int row = 0
+        while row < rows {
+            int column = 0
+            while column <= 19 {
+                int value = field(row, column) % 65521
+                checksum = (checksum * 75 + value + 74) % 65521
+                column = column + 1
             }
             row = row + 1
         }

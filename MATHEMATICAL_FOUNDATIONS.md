@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.11.0` (M8.1), protocolo
-`0.12.0` e fórmula `fk-formulas-m8-interaction-scaling/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.12.0` (M8.2), protocolo
+`0.13.0` e fórmula `fk-formulas-m8-constituency-legitimacy/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -420,6 +420,49 @@ polity. Para cada assentamento, centralização, alinhamento, capacidade do polo
 tensão, extração esperada e velocidade de concentração produzem dois sinais
 independentes: coordenação política e pressão de imposição.
 
+### 11.1 Legitimidade por constituinte local
+
+Classe D, informada por estudos de legitimidade e justiça procedimental. No
+M8.2 existe uma constituência local por assentamento; isso ainda não representa
+múltiplos grupos internos persistentes.
+
+```text
+performance_i = mean(raw_coordination_i, food_adequacy_i, cooperation_i)
+participation_i = min(1, influence_i/equal_influence_share)
+procedure_i = mean(participation_i, trust_i,
+                   1-expected_extraction_i, 1-centralization_change)
+symbolic_i = mean(symbolic_affinity_i, ritual_contact_i)
+burden_i = mean(raw_pressure_i, expected_extraction_i, tension_i)
+
+autonomy_loss_i = centralization*(1-participation_i)
+political_inequality_i = centralization
+                         * max(0, dominant_influence-influence_i)
+
+positive_i = mean(performance_i, procedure_i,
+                  participation_i, symbolic_i)
+cost_i = mean(burden_i, autonomy_loss_i, political_inequality_i)
+target_legitimacy_i = positive_i*(1-cost_i/2)
+legitimacy_i(t) = 0.90*legitimacy_i(t-1) + 0.10*target_legitimacy_i(t)
+```
+
+A primeira observação inicializa o estoque diretamente no alvo. Feedback:
+
+```text
+grievance_i = mean(burden_i, autonomy_loss_i,
+                   political_inequality_i, rule_change_i)
+              *(1-legitimacy_i)
+compliance_i = legitimacy_i*(1-grievance_i)
+resistance_i = centralization*grievance_i
+
+effective_coordination_i = raw_coordination_i
+    *(0.50 + 0.50*compliance_i)
+effective_pressure_i = complement(raw_pressure_i, 0.25*resistance_i)
+```
+
+Legitimidade não apaga a carga objetiva. Ela regula a realização dos benefícios
+de coordenação, enquanto agravo sob concentração gera resistência adicional.
+Nenhum valor ou limiar cria Estado, governo, religião, povo ou líder.
+
 ## 12. Ordem causal anual
 
 O estado usa atrasos explícitos para evitar ciclos algébricos. A ordem atual é:
@@ -432,6 +475,7 @@ capability applications from t-1
 -> capabilities
 -> relations, contact and pace
 -> distributed influence and centralization
+-> local legitimacy, compliance and resistance
 -> commit/snapshot
 ```
 
@@ -439,7 +483,7 @@ Uma capacidade ou relação precisa existir antes de produzir efeito físico no
 tick seguinte. Testes de ablação desligam consumidores sem apagar observações,
 permitindo verificar fechamento causal.
 
-## 13. Parâmetros globais do baseline M8.1
+## 13. Parâmetros globais do baseline M8.2
 
 | Família | Parâmetro | Valor inicial |
 |---|---|---:|
@@ -465,6 +509,8 @@ permitindo verificar fechamento causal.
 | confiança | retenção / aprendizagem | 0,90 / 0,10 |
 | conhecimento | adoção inicial / perda realizada | 0,10 / 0,20 |
 | influência | memória / expoente de evidência | 0,90 / 3,00 |
+| legitimidade | memória / piso de coordenação | 0,90 / 0,50 |
+| resistência | peso do feedback causal | 0,25 |
 
 Pesos sociais e políticos aparecem junto das fórmulas correspondentes. Valores
 específicos de conhecimentos, instituições, capacidades, células, recursos e
@@ -509,7 +555,7 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 A bibliografia geral, incluindo referências reservadas para etapas futuras e o
 estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
-seção mantém apenas o subconjunto diretamente ligado ao motor M8.1.
+seção mantém apenas o subconjunto diretamente ligado ao motor M8.2.
 
 ### Demografia, hazard e sobrevivência
 
@@ -578,7 +624,7 @@ Cobb-Douglas, CES, Leontief, curva de Wright, structural gravity, Gini, Palma,
 SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, legitimidade por grupo,
 rebelião e Lanchester.
 
-Eles são candidatos, não dependências silenciosas do M8.1. Só devem migrar para
+Eles são candidatos, não dependências silenciosas do M8.2. Só devem migrar para
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
@@ -590,6 +636,8 @@ proveniência, invariantes, testes e uma versão de fórmula correspondente.
 - Baselines de desempenho: [`benchmarks/`](benchmarks/).
 - Resultado M8.1 e ablação interacional:
   [`benchmarks/M8_1_BASELINE.md`](benchmarks/M8_1_BASELINE.md).
+- Resultado M8.2 e ablação de legitimidade:
+  [`benchmarks/M8_2_BASELINE.md`](benchmarks/M8_2_BASELINE.md).
 
 Uma fórmula só é considerada integrada quando muda o estado por uma cadeia
 causal explícita, preserva os invariantes aplicáveis, participa de determinismo

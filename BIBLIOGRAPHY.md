@@ -183,18 +183,18 @@ decisão exata que transformou pesquisa em software.
 
 ## Legitimidade, desigualdade e formação política
 
-36. **A/R — Levi, M.; Sacks, A.; Tyler, T. R. (2009).** “Conceptualizing
+36. **I/A — Levi, M.; Sacks, A.; Tyler, T. R. (2009).** “Conceptualizing
     Legitimacy, Measuring Legitimating Beliefs.” *American Behavioral
     Scientist*, 53(3), 354–375.
     <https://doi.org/10.1177/0002764209338797>. Desempenho, competência,
     confiança e justiça procedimental são antecedentes distintos da aceitação.
-37. **A/R — Levi, M.; Sacks, A. (2009).** “Legitimating beliefs: Sources and
+37. **I/A — Levi, M.; Sacks, A. (2009).** “Legitimating beliefs: Sources and
     indicators.” *Regulation & Governance*, 3(4), 311–333.
     <https://doi.org/10.1111/j.1748-5991.2009.01066.x>.
-38. **A/R — Tyler, T. R. (2006).** “Psychological Perspectives on Legitimacy
+38. **I/A — Tyler, T. R. (2006).** “Psychological Perspectives on Legitimacy
     and Legitimation.” *Annual Review of Psychology*, 57, 375–400.
     <https://doi.org/10.1146/annurev.psych.57.102904.190038>.
-39. **A/R — Lind, E. A.; Kanfer, R.; Earley, P. C. (1990).** “Voice, Control,
+39. **I/A — Lind, E. A.; Kanfer, R.; Earley, P. C. (1990).** “Voice, Control,
     and Procedural Justice.” *Journal of Personality and Social Psychology*,
     59(5), 952–959. <https://doi.org/10.1037/0022-3514.59.5.952>. Apoia tratar
     participação/voz separadamente do resultado material.

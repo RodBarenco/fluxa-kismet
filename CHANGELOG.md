@@ -16,10 +16,27 @@ implementation milestones.
 
 ### Planned
 
-- Add per-group legitimacy, explicit inequality and autonomy loss before fiscal
-  extraction, coercion, rebellion, territorial claims, or polity persistence.
+- Add multiple conserved groups inside settlements before fiscal extraction,
+  coercion, rebellion, territorial claims, or polity persistence.
 - Add crop-specific mass, water, soil, labor, and land-allocation dynamics.
 - Replace the control/debug JSON adapter when the production data plane is defined.
+
+## 0.12.0 - 2026-08-09
+
+### Added
+
+- Persistent local-constituency legitimacy with separate performance,
+  procedure, participation, symbolic alignment, burden, autonomy loss,
+  political inequality, grievance, compliance, and resistance channels.
+- Causal legitimacy feedback over raw coordination and imposition, preserving
+  both observability and a same-seed consumer ablation.
+- Local legitimacy C ABI buffer, snapshot aggregates, deterministic checksum,
+  foundation/property tests, and ADR 0018.
+
+### Changed
+
+- Advanced the engine to `0.12.0`, protocol to `0.13.0`, and formula/profile
+  identities to the M8.2 constituency-legitimacy contract.
 
 ## 0.11.0 - 2026-08-09
 

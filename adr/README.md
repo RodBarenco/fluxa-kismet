@@ -23,6 +23,7 @@ supersedes an old one instead of silently rewriting it.
 | [0015](0015-relational-family-k-and-babylonia-slice.md) | Relational-family K and synthetic Babylonia-inspired slice | Accepted |
 | [0016](0016-m8-distributed-influence-and-centralization.md) | Distributed influence and causal centralization | Accepted |
 | [0017](0017-m8-interaction-scaling-and-urban-pace.md) | Interaction scaling and urban pace | Accepted |
+| [0018](0018-m8-local-constituency-legitimacy.md) | Local constituency legitimacy and political tension | Accepted |
 
 ## Template
 

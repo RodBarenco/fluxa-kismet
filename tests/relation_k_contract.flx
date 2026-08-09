@@ -44,6 +44,15 @@ float influence_exponent = fk_parameters.Parameters.influence_evidence_exponent(
 if math.approx(influence_exponent, 3.0) == false {
     int influence_exponent_identity_failure = 1 / 0
 }
+if fk_parameters.Parameters.legitimacy_memory_retention_ppm() != 900000 {
+    int legitimacy_memory_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.legitimate_coordination_floor_ppm() != 500000 {
+    int legitimacy_floor_identity_failure = 1 / 0
+}
+if fk_parameters.Parameters.resistance_feedback_weight_ppm() != 250000 {
+    int resistance_weight_identity_failure = 1 / 0
+}
 print(lower_signal)
 print(identity_signal)
 print(upper_signal)

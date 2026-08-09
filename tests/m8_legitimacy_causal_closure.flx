@@ -1,0 +1,109 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+Block LegitimacyCounterfactual {
+    int arr population[2] = 0
+    int arr production[2] = 0
+    int arr deaths[2] = 0
+    int arr coordination[2] = 0
+    int arr pressure[2] = 0
+    int arr resistance[2] = 0
+
+    fn run(int slot, int effects_enabled) nil {
+        int created = fk_protocol.Protocol.create_session(189400)
+        if created <= 0 { int create_failure = 1 / 0 }
+        fk_relations.Legitimacy.set_consumers_enabled(effects_enabled)
+        int started = fk_session.Session.start()
+        if started != 1 { int start_failure = 1 / 0 }
+        int year = 0
+        while year < 300 {
+            int advanced = fk_session.Session.advance(1)
+            if advanced != 1 { int advance_failure = 1 / 0 }
+            int cell = 0
+            while cell < fk_world.World.cell_count() {
+                production[slot] = production[slot] + fk_simulation.Simulation.produced(cell)
+                deaths[slot] = deaths[slot] + fk_simulation.Simulation.death_count(cell)
+                int support = fk_relation_bus.RelationBus.political_coordination(cell)
+                int burden = fk_relation_bus.RelationBus.imposition_pressure(cell)
+                if support > coordination[slot] { coordination[slot] = support }
+                if burden > pressure[slot] { pressure[slot] = burden }
+                cell = cell + 1
+            }
+            int current_resistance = fk_relations.Legitimacy.maximum_resistance()
+            if current_resistance > resistance[slot] { resistance[slot] = current_resistance }
+            year = year + 1
+        }
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        int closed = fk_session.Session.close()
+        if closed != 1 { int close_failure = 1 / 0 }
+    }
+
+    fn metric(int code, int slot) int {
+        if code == 1 { return population[slot] }
+        if code == 2 { return production[slot] }
+        if code == 3 { return deaths[slot] }
+        if code == 4 { return coordination[slot] }
+        if code == 5 { return pressure[slot] }
+        if code == 6 { return resistance[slot] }
+        return 0
+    }
+}
+
+int loaded = fk_world.World.load("packs/babylonia-inspired")
+if loaded != 1 { int load_failure = 1 / 0 }
+LegitimacyCounterfactual.run(0, 1)
+LegitimacyCounterfactual.run(1, 0)
+int active_population = LegitimacyCounterfactual.metric(1, 0)
+int neutral_population = LegitimacyCounterfactual.metric(1, 1)
+int active_production = LegitimacyCounterfactual.metric(2, 0)
+int neutral_production = LegitimacyCounterfactual.metric(2, 1)
+int active_deaths = LegitimacyCounterfactual.metric(3, 0)
+int neutral_deaths = LegitimacyCounterfactual.metric(3, 1)
+int active_coordination = LegitimacyCounterfactual.metric(4, 0)
+int neutral_coordination = LegitimacyCounterfactual.metric(4, 1)
+int active_pressure = LegitimacyCounterfactual.metric(5, 0)
+int neutral_pressure = LegitimacyCounterfactual.metric(5, 1)
+int active_resistance = LegitimacyCounterfactual.metric(6, 0)
+int neutral_resistance = LegitimacyCounterfactual.metric(6, 1)
+print(active_population)
+print(neutral_population)
+print(active_production)
+print(neutral_production)
+print(active_deaths)
+print(neutral_deaths)
+print(active_coordination)
+print(neutral_coordination)
+print(active_pressure)
+print(neutral_pressure)
+print(active_resistance)
+print(neutral_resistance)
+if active_population == neutral_population { int population_closure_failure = 1 / 0 }
+if active_production == neutral_production { int production_closure_failure = 1 / 0 }
+if active_deaths == neutral_deaths { int mortality_closure_failure = 1 / 0 }
+if active_population <= 0 || neutral_population <= 0 { int extinction_failure = 1 / 0 }
+if active_coordination == neutral_coordination { int coordination_feedback_failure = 1 / 0 }
+if active_pressure == neutral_pressure { int pressure_feedback_failure = 1 / 0 }
+if active_resistance <= 0 || neutral_resistance <= 0 { int resistance_state_failure = 1 / 0 }
+print("PASS m8_legitimacy_causal_closure")

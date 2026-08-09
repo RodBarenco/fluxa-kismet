@@ -159,6 +159,21 @@ Block Parameters {
         return positive_effective(political_imposition_mortality_beta_base(),
             kcal_state_ppm(), 0.5)
     }
+    fn legitimacy_memory_retention_base_ppm() int { return 900000 }
+    fn legitimacy_memory_retention_ppm() int {
+        return bounded_effective_ppm(legitimacy_memory_retention_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn legitimate_coordination_floor_base_ppm() int { return 500000 }
+    fn legitimate_coordination_floor_ppm() int {
+        return bounded_effective_ppm(legitimate_coordination_floor_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
+    fn resistance_feedback_weight_base_ppm() int { return 250000 }
+    fn resistance_feedback_weight_ppm() int {
+        return bounded_effective_ppm(resistance_feedback_weight_base_ppm(),
+            kcal_state_ppm(), 0.5)
+    }
 
     fn route_capacity_kcal_thousands_base() int { return 100000 }
     fn route_capacity_kcal_thousands() int {

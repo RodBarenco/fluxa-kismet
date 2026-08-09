@@ -1,4 +1,4 @@
-// Fluxa Kismet M8.1 — interaction-scaled relations and distributed influence.
+// Fluxa Kismet M8.2 — local legitimacy, autonomy, and political inequality.
 import std math
 import std json
 import std json2
@@ -24,7 +24,7 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-int compatible = fk_protocol.Protocol.handshake(0, 12)
+int compatible = fk_protocol.Protocol.handshake(0, 13)
 fk_protocol.Protocol.load_world("packs/synthetic-minimal")
 int session_id = fk_protocol.Protocol.create_session(20260808)
 fk_session.Session.start()
