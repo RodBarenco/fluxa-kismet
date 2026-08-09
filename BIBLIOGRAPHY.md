@@ -328,6 +328,39 @@ decisão exata que transformou pesquisa em software.
     reciprocidade e exclusão na formação de coalizões; não fornece parâmetros
     históricos diretamente transferíveis.
 
+## Autoridade estatal, poder e implementação — fronteira futura
+
+70. **A/R — Dahl, R. A. (1957).** “The Concept of Power.” *Behavioral
+    Science*, 2(3), 201–215. <https://doi.org/10.1002/bs.3830020303>. Sustenta
+    poder como relação causal comparável, não atributo absoluto de um governante.
+71. **A/R — Bachrach, P.; Baratz, M. S. (1962).** “Two Faces of Power.”
+    *American Political Science Review*, 56(4), 947–952.
+    <https://doi.org/10.2307/1952796>. Apoia observar controle de agenda e
+    não-decisões além das decisões visíveis.
+72. **A/R — Shapley, L. S.; Shubik, M. (1954).** “A Method for Evaluating the
+    Distribution of Power in a Committee System.” *American Political Science
+    Review*, 48(3), 787–792. <https://doi.org/10.2307/1951053>. Reserva índices
+    de poder pivotal apenas para regras de decisão explícitas; peso nominal não
+    equivale automaticamente a poder.
+73. **A/R — Tsebelis, G. (1995).** “Decision Making in Political Systems: Veto
+    Players in Presidentialism, Parliamentarism, Multicameralism and
+    Multipartyism.” *British Journal of Political Science*, 25(3), 289–325.
+    <https://doi.org/10.1017/S0007123400007225>. Base para veto e estabilidade
+    decisória sem presumir igualdade de influência.
+74. **A/R — Acemoglu, D.; Robinson, J. A. (2006).** “De Facto Political Power
+    and Institutional Persistence.” *American Economic Review*, 96(2), 325–330.
+    <https://doi.org/10.1257/000282806777212549>. Sustenta separar autoridade
+    institucional de poder político baseado em recursos e organização.
+75. **A/R — Mann, M. (1984).** “The Autonomous Power of the State: Its Origins,
+    Mechanisms and Results.” *European Journal of Sociology*, 25(2), 185–213.
+    <https://doi.org/10.1017/S0003975600004239>. Base para distinguir decisão
+    autônoma da capacidade infraestrutural de executar decisões no território.
+76. **A/R — Besley, T.; Persson, T. (2009).** “The Origins of State Capacity:
+    Property Rights, Taxation, and Politics.” *American Economic Review*, 99(4),
+    1218–1244. <https://doi.org/10.1257/aer.99.4.1218>. Reserva capacidades
+    fiscal e legal como estoques construídos, não poderes instantâneos do grupo
+    governante.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

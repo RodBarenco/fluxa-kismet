@@ -27,6 +27,9 @@ implementation milestones.
 - Add an evidence-backed mathematical contract separating provenance,
   episode-relative political membership, multiplex signed relations,
   neutrality, mobilization hazards, and conserved faction fission.
+- Define State authority as asymmetric but domain-specific and non-total,
+  separating ruling office, agenda control, veto power, de-facto influence,
+  implementation reach, compliance, and realized effect.
 
 ### Changed
 

@@ -680,6 +680,40 @@ Antes disso serão necessários estado observável, proveniência dos parâmetro
 testes de conservação, monotonicidade, sensibilidade da distribuição de
 limiares, ablações de consumidores e validação histórica fora da amostra.
 
+### 16.2 Autoridade estatal e influência plural
+
+ADR 0023 estabelece que uma futura estrutura reconhecida como Estado concede
+vantagem assimétrica ao grupo ou coalizão governante, mas não controle total.
+Autoridade legal, poder material, agenda, veto, alcance administrativo e
+legitimidade permanecem dimensões separadas e específicas por domínio:
+
+```text
+J[g,d] = autoridade de-jure
+F[g,d] = influência de-facto
+A[g,d] = controle de agenda
+V[g,d] = capacidade pivotal ou de veto
+B[g,d] = alcance administrativo
+L[g,d] = legitimidade e cumprimento esperado
+```
+
+Uma futura distribuição de influência deverá ser normalizada sobre todos os
+grupos relevantes. A coalizão governante pode concentrar a maior parcela, mas
+as demais preservam influência por população, produção, conhecimento, redes,
+administração, logística, coalizões, resistência e saída. Nenhum peso está
+adotado até haver uma regra decisória e dados apropriados.
+
+Decisão e execução também não serão colapsadas:
+
+```text
+proposta -> agenda -> decisão/veto -> comando
+         -> transmissão administrativa -> resposta local
+         -> efeito material realizado
+```
+
+Portanto, maior complexidade pode aumentar a capacidade de mandar e executar,
+mas não cria obediência automática nem remove barganha, mediação, evasão e
+resistência dos outros grupos.
+
 ## 17. Evidência computacional
 
 - Invariantes e regressões: [`tests/run_all.sh`](tests/run_all.sh).
