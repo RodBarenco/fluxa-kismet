@@ -52,6 +52,7 @@ supersedes an old one instead of silently rewriting it.
 | [0044](0044-m13-continuous-settlement-emergence.md) | Continuous event-time settlement emergence | Accepted; first causal resolution implemented |
 | [0045](0045-m13-recurring-place-use-and-mobile-organization-boundary.md) | Recurring place use and mobile-organization boundary | Accepted; first place-use resolution implemented |
 | [0046](0046-checkpoint-first-active-accounting.md) | Checkpoint-first validation and active-cell accounting | Accepted; observational state implemented |
+| [0047](0047-active-cell-execution.md) | Active-cell execution and per-subsystem active sets | Proposed; active slots and per-tick refresh implemented |
 
 ## Template
 

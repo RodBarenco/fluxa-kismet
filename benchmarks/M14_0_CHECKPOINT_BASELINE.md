@@ -73,6 +73,19 @@ hot path e que active-sets por subsistema são próximos passos obrigatórios an
   Distribuição temporal `τ_first≥10` e `PLAUSIBLE/TOO_EARLY/TOO_LATE` calculados sobre
   primeiro checkpoint com `settlements≥10` dentro da janela plausível (ex: 150..350).
 
+## M14.1 percolada — medição real vs M14.0 (sem pagar marcação sem skipping)
+
+| Métrica | M14.0 full-grid | M14.1 percolada (SpatialActivity antes de Groups, FRONTIER via E_t on-demand, hot path full-grid) |
+|---|---:|---:|
+| `lower-mesopotamia 100` `interval_ms` | 23615 | 23391 (-224, -0.9%) / 27282 com 2 loops filtrados (+15.5% overhead) |
+| `lower-mesopotamia 10` `interval_ms` | 10140 | 1882 (-8260, -81% — per-tick refresh removido, E_t on-demand) |
+| `lower-mesopotamia 100` `STATE` | `4 100 113769 19 50346...` | idêntico (`diff` zero batch vs `--tickwise` syn/lm 100, série 100,101,253) |
+| `lower-mesopotamia 100` `wall` | 27.20s | ~24s (saving real 3s, 11% wall) |
+| `percolation-minimal 10` `STATE` | — | `4 10 537 0 38001...` diff zero |
+| `percolation-minimal 5` `6/1/3/2` | — | `active 1 frontier 3 dormant 2 total 6 sum==total` (E_t percolada) |
+
+`SpatialActivity` agora percolada via `mobility_first/next_outgoing` + `Φ land>0` (`O(|A|*deg)` vs `O(|V|²)` Chebyshev), `refresh` on-demand (op52) sem `per-tick`, hot path `full-grid` (sem `if pop check` por célula) para não pagar marcação sem skipping. Ganho `3.6x` (`1080/308`) virá com iteração direta `active_slots`/`frontier_slots` quando `Groups` for reescrito para `active-set` puro.
+
 Cada `OBS,300` equivale ao `OBS,300` de execução isolada `tools/run_forecast.sh ... 300`.
 
 ## Próximo gate

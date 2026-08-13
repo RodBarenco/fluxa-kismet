@@ -428,6 +428,14 @@ decisão exata que transformou pesquisa em software.
     hiper-aridez e heterogeneidade de precipitação como condições geofísicas,
     não como parâmetros anuláveis por tecnologia.
 
+## Escala espacial, percolação e validação por checkpoints — arquitetural
+
+82a. **A — Broadbent, S. R.; Hammersley, J. M. (1957).** “Percolation processes. I. Crystals and mazes.” *Proceedings of the Cambridge Philosophical Society*, 53(3), 629–641. <https://doi.org/10.1017/S0305004100032680>. Define o modelo de percolação em grafo como propagação por arestas com probabilidade — base para analogia `D→F→A` via `E_t` sem afirmar equivalência a *invasion percolation* clássica.
+82b. **A — Stauffer, D.; Aharony, A. (1994).** *Introduction to Percolation Theory*. 2nd ed. Taylor & Francis. <https://doi.org/10.1201/9781315274386>. Sistematiza `p_c`, cluster e escala, sustentando que custo deve seguir `|A|+|F|` e não `|V|`.
+82c. **A — Isichenko, M. B. (1992).** “Percolation, statistical topography, and transport in random media.” *Reviews of Modern Physics*, 64(4), 961–988. <https://doi.org/10.1103/RevModPhys.64.961>. Sustenta percolação como estrutura de propagação dinâmica, não como dinâmica histórica completa do FK.
+82d. **A — Grimmett, G. (1999).** *Percolation*. 2nd ed. Springer. <https://doi.org/10.1007/978-3-662-03981-6>. Sustenta tratamento rigoroso de fronteira e conectividade, sem introduzir roteiro histórico no motor.
+82e. **A — FK, M14 — Checkpoints como observação (2026).** `FK_CAUSAL_SPATIAL_SCALE_PERCOLATION_BATCH_VALIDATION.md` e `FK_SPATIAL_SCALE_ACTIVE_CELLS_AND_VALIDATION_CHECKPOINTS.md` (docs internos, 2026-08-10). Definem que `5000` ticks com 50 checkpoints custam `5000` transições, não `127500`, e que validação deve usar distribuição de batch `B(θ)` e `S∈{STRONG,PARTIAL,NO_MATCH}`.
+
 ## Excedente, capital, especialização e memória individual
 
 85. **I/A — Solow, R. M. (1956).** “A Contribution to the Theory of Economic

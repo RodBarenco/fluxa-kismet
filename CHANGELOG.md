@@ -10,6 +10,16 @@ implementation milestones.
 
 ### Added
 
+- Add M14.0 checkpoint-first active-cell accounting: ACTIVE/FRONTIER/DORMANT observational
+  state with on-demand ABI 52, shared-prefix checkpoint batch runner and sentinel batch
+  evaluation; add ADR 0046, engine/protocol `0.28.0`/`0.29.0`, `tools/run_batch.sh`,
+  `tools/eval_batch_distribution.py`, `tools/profile_active_cells.sh` and
+  `benchmarks/M14_0_CHECKPOINT_BASELINE.md`; keep hot path full-grid for equivalence.
+
+- Add M14.1 active-cell scaffolding: per-tick ACTIVE/FRONTIER refresh in `Session.advance`
+  and `active_slots`/`frontier_slots` arrays in `SpatialActivity` for future per-subsystem
+  active-sets; add ADR 0047 (proposed).
+
 - Add M13.4 recurring place-use state: occupation recurrence memory, observed
   annual turnover, storage attachment, localized labor and combined place
   attachment. Remove the duplicated fourth-power population response from

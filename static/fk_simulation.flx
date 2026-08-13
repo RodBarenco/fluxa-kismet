@@ -2470,6 +2470,135 @@ Block SettlementEmergence {
 // Conserved ancestry/provenance groups. Group identifiers come from the World
 // Pack population rows; no cultural, ethnic, religious, or political meaning is
 // inferred from the identifier itself.
+Block SpatialActivity {
+    int last_tick = -1
+    int active_cells = 0
+    int frontier_cells = 0
+    int dormant_cells = 0
+    int active_edges = 0
+    int frontier_edges = 0
+    int arr is_active[2048] = 0
+    int arr is_frontier[2048] = 0
+    int arr active_slots[2048] = 0
+    int arr frontier_slots[2048] = 0
+
+    fn is_neighbor_active(int cell) int {
+        int x = fk_world.World.cell_grid_x(cell)
+        int y = fk_world.World.cell_grid_y(cell)
+        int other = 0
+        while other < fk_world.World.cell_count() {
+            if other != cell {
+                if is_active[other] == 1 {
+                    int ox = fk_world.World.cell_grid_x(other)
+                    int oy = fk_world.World.cell_grid_y(other)
+                    int dx = x - ox
+                    if dx < 0 { dx = 0 - dx }
+                    int dy = y - oy
+                    if dy < 0 { dy = 0 - dy }
+                    if dx <= 1 && dy <= 1 { return 1 }
+                }
+            }
+            other = other + 1
+        }
+        return 0
+    }
+
+    fn refresh(int tick) int {
+        if fk_world.World.loaded() == 0 { return 0 }
+        if Simulation.ready() == 0 { return 0 }
+        int cells = fk_world.World.cell_count()
+        int i = 0
+        while i < cells {
+            is_active[i] = 0
+            is_frontier[i] = 0
+            i = i + 1
+        }
+        i = 0
+        while i < cells {
+            if Simulation.total_population(i) > 0 {
+                is_active[i] = 1
+            }
+            i = i + 1
+        }
+        active_cells = 0
+        i = 0
+        while i < cells {
+            if is_active[i] == 1 {
+                active_slots[active_cells] = i
+                active_cells = active_cells + 1
+            }
+            i = i + 1
+        }
+        // FRONTIER percolada via E_t (mobility edges) + Φ habitável
+        frontier_cells = 0
+        i = 0
+        while i < active_cells {
+            int src = active_slots[i]
+            int edge = fk_world.World.mobility_first_outgoing(src)
+            while edge >= 0 {
+                int to_id = fk_world.World.mobility_to(edge)
+                int to_slot = fk_world.World.cell_index(to_id)
+                if to_slot >= 0 && is_active[to_slot] == 0 && is_frontier[to_slot] == 0 {
+                    if fk_world.World.cell_land_fraction(to_slot) > 0 {
+                        is_frontier[to_slot] = 1
+                        frontier_slots[frontier_cells] = to_slot
+                        frontier_cells = frontier_cells + 1
+                    }
+                }
+                edge = fk_world.World.mobility_next_outgoing(edge)
+            }
+            i = i + 1
+        }
+        dormant_cells = cells - active_cells - frontier_cells
+        if dormant_cells < 0 { dormant_cells = 0 }
+        // Edge accounting: active_edges = edges where both endpoints ACTIVE
+        // frontier_edges = edges where at least one endpoint FRONTIER or ACTIVE but not both ACTIVE
+        active_edges = 0
+        frontier_edges = 0
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            int from_id = fk_world.World.mobility_from(edge)
+            int to_id = fk_world.World.mobility_to(edge)
+            int from_slot = fk_world.World.cell_index(from_id)
+            int to_slot = fk_world.World.cell_index(to_id)
+            if from_slot >= 0 && to_slot >= 0 {
+                int from_active = is_active[from_slot]
+                int to_active = is_active[to_slot]
+                int from_frontier = is_frontier[from_slot]
+                int to_frontier = is_frontier[to_slot]
+                if from_active == 1 && to_active == 1 {
+                    active_edges = active_edges + 1
+                } else {
+                    if from_active == 1 || to_active == 1 || from_frontier == 1 || to_frontier == 1 {
+                        frontier_edges = frontier_edges + 1
+                    }
+                }
+            }
+            edge = edge + 1
+        }
+        last_tick = tick
+        return 1
+    }
+
+    fn active() int { return active_cells }
+    fn frontier() int { return frontier_cells }
+    fn dormant() int { return dormant_cells }
+    fn active_edge_count() int { return active_edges }
+    fn frontier_edge_count() int { return frontier_edges }
+    fn total() int { return fk_world.World.cell_count() }
+    fn tick() int { return last_tick }
+    fn active_slot(int idx) int { return active_slots[idx] }
+    fn frontier_slot(int idx) int { return frontier_slots[idx] }
+    fn active_count() int { return active_cells }
+    fn frontier_count() int { return frontier_cells }
+    fn is_active_cell(int cell) int { return is_active[cell] }
+    fn is_frontier_cell(int cell) int { return is_frontier[cell] }
+    fn ready() int {
+        if fk_world.World.loaded() == 0 { return 0 }
+        return 1
+    }
+}
+
 Block Groups {
     int initialized = 0
     int last_error = 0
@@ -2715,108 +2844,4 @@ Block Groups {
 // Checkpoint-first observability: ACTIVE / FRONTIER / DORMANT accounting.
 // First resolution: ACTIVE = total_population>0; FRONTIER = V\A with Chebyshev
 // neighbor ACTIVE; DORMANT = remainder. Computed on demand, outside hot path.
-Block SpatialActivity {
-    int last_tick = -1
-    int active_cells = 0
-    int frontier_cells = 0
-    int dormant_cells = 0
-    int active_edges = 0
-    int frontier_edges = 0
-    int arr is_active[2048] = 0
-    int arr is_frontier[2048] = 0
 
-    fn is_neighbor_active(int cell) int {
-        int x = fk_world.World.cell_grid_x(cell)
-        int y = fk_world.World.cell_grid_y(cell)
-        int other = 0
-        while other < fk_world.World.cell_count() {
-            if other != cell {
-                if is_active[other] == 1 {
-                    int ox = fk_world.World.cell_grid_x(other)
-                    int oy = fk_world.World.cell_grid_y(other)
-                    int dx = x - ox
-                    if dx < 0 { dx = 0 - dx }
-                    int dy = y - oy
-                    if dy < 0 { dy = 0 - dy }
-                    if dx <= 1 && dy <= 1 { return 1 }
-                }
-            }
-            other = other + 1
-        }
-        return 0
-    }
-
-    fn refresh(int tick) int {
-        if fk_world.World.loaded() == 0 { return 0 }
-        if Simulation.ready() == 0 { return 0 }
-        int cells = fk_world.World.cell_count()
-        int i = 0
-        while i < cells {
-            is_active[i] = 0
-            is_frontier[i] = 0
-            i = i + 1
-        }
-        i = 0
-        while i < cells {
-            if Simulation.total_population(i) > 0 {
-                is_active[i] = 1
-            }
-            i = i + 1
-        }
-        active_cells = 0
-        frontier_cells = 0
-        i = 0
-        while i < cells {
-            if is_active[i] == 1 {
-                active_cells = active_cells + 1
-            } else {
-                if is_neighbor_active(i) == 1 {
-                    is_frontier[i] = 1
-                    frontier_cells = frontier_cells + 1
-                }
-            }
-            i = i + 1
-        }
-        dormant_cells = cells - active_cells - frontier_cells
-        if dormant_cells < 0 { dormant_cells = 0 }
-        // Edge accounting: active_edges = edges where both endpoints ACTIVE
-        // frontier_edges = edges where at least one endpoint FRONTIER or ACTIVE but not both ACTIVE
-        active_edges = 0
-        frontier_edges = 0
-        int edge = 0
-        while edge < fk_world.World.mobility_edge_count() {
-            int from_id = fk_world.World.mobility_from(edge)
-            int to_id = fk_world.World.mobility_to(edge)
-            int from_slot = fk_world.World.cell_index(from_id)
-            int to_slot = fk_world.World.cell_index(to_id)
-            if from_slot >= 0 && to_slot >= 0 {
-                int from_active = is_active[from_slot]
-                int to_active = is_active[to_slot]
-                int from_frontier = is_frontier[from_slot]
-                int to_frontier = is_frontier[to_slot]
-                if from_active == 1 && to_active == 1 {
-                    active_edges = active_edges + 1
-                } else {
-                    if from_active == 1 || to_active == 1 || from_frontier == 1 || to_frontier == 1 {
-                        frontier_edges = frontier_edges + 1
-                    }
-                }
-            }
-            edge = edge + 1
-        }
-        last_tick = tick
-        return 1
-    }
-
-    fn active() int { return active_cells }
-    fn frontier() int { return frontier_cells }
-    fn dormant() int { return dormant_cells }
-    fn active_edge_count() int { return active_edges }
-    fn frontier_edge_count() int { return frontier_edges }
-    fn total() int { return fk_world.World.cell_count() }
-    fn tick() int { return last_tick }
-    fn ready() int {
-        if fk_world.World.loaded() == 0 { return 0 }
-        return 1
-    }
-}

@@ -1,0 +1,1014 @@
+{
+  "cells": [
+    {
+      "cell_id": 101,
+      "grid_x": 0,
+      "grid_y": 0,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 1000000,
+      "mean_elevation_m": 120,
+      "slope_permille": 15,
+      "coast_flag": 0,
+      "river_class": 1,
+      "annual_precip_mm": 900,
+      "mean_temp_millic": 21000,
+      "temp_seasonality_millic": 4000,
+      "soil_fertility_milli": 800,
+      "cultivable_fraction_ppm": 600000,
+      "pasture_fraction_ppm": 200000,
+      "bioproductive_kcal_year": 1200000000
+    },
+    {
+      "cell_id": 102,
+      "grid_x": 1,
+      "grid_y": 0,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 1000000,
+      "mean_elevation_m": 80,
+      "slope_permille": 5,
+      "coast_flag": 0,
+      "river_class": 2,
+      "annual_precip_mm": 1100,
+      "mean_temp_millic": 22000,
+      "temp_seasonality_millic": 3500,
+      "soil_fertility_milli": 900,
+      "cultivable_fraction_ppm": 700000,
+      "pasture_fraction_ppm": 150000,
+      "bioproductive_kcal_year": 1500000000
+    },
+    {
+      "cell_id": 103,
+      "grid_x": 2,
+      "grid_y": 0,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 700000,
+      "mean_elevation_m": 20,
+      "slope_permille": 3,
+      "coast_flag": 1,
+      "river_class": 1,
+      "annual_precip_mm": 1300,
+      "mean_temp_millic": 23000,
+      "temp_seasonality_millic": 3000,
+      "soil_fertility_milli": 750,
+      "cultivable_fraction_ppm": 400000,
+      "pasture_fraction_ppm": 100000,
+      "bioproductive_kcal_year": 900000000
+    },
+    {
+      "cell_id": 104,
+      "grid_x": 0,
+      "grid_y": 1,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 1000000,
+      "mean_elevation_m": 700,
+      "slope_permille": 180,
+      "coast_flag": 0,
+      "river_class": 0,
+      "annual_precip_mm": 500,
+      "mean_temp_millic": 14000,
+      "temp_seasonality_millic": 9000,
+      "soil_fertility_milli": 350,
+      "cultivable_fraction_ppm": 150000,
+      "pasture_fraction_ppm": 350000,
+      "bioproductive_kcal_year": 400000000
+    },
+    {
+      "cell_id": 105,
+      "grid_x": 1,
+      "grid_y": 1,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 1000000,
+      "mean_elevation_m": 300,
+      "slope_permille": 60,
+      "coast_flag": 0,
+      "river_class": 0,
+      "annual_precip_mm": 700,
+      "mean_temp_millic": 18000,
+      "temp_seasonality_millic": 6500,
+      "soil_fertility_milli": 600,
+      "cultivable_fraction_ppm": 400000,
+      "pasture_fraction_ppm": 300000,
+      "bioproductive_kcal_year": 800000000
+    },
+    {
+      "cell_id": 106,
+      "grid_x": 2,
+      "grid_y": 1,
+      "area_hectares": 10000,
+      "land_fraction_ppm": 500000,
+      "mean_elevation_m": 10,
+      "slope_permille": 2,
+      "coast_flag": 1,
+      "river_class": 0,
+      "annual_precip_mm": 1000,
+      "mean_temp_millic": 24000,
+      "temp_seasonality_millic": 2500,
+      "soil_fertility_milli": 500,
+      "cultivable_fraction_ppm": 200000,
+      "pasture_fraction_ppm": 100000,
+      "bioproductive_kcal_year": 500000000
+    }
+  ],
+  "mobility_edges": [
+    {
+      "from_cell_id": 101,
+      "to_cell_id": 102,
+      "distance_m": 10000,
+      "travel_time_minutes": 150,
+      "generalized_cost_milli": 1000,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 102,
+      "to_cell_id": 101,
+      "distance_m": 10000,
+      "travel_time_minutes": 150,
+      "generalized_cost_milli": 1000,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 102,
+      "to_cell_id": 103,
+      "distance_m": 10000,
+      "travel_time_minutes": 120,
+      "generalized_cost_milli": 800,
+      "flags": 3
+    },
+    {
+      "from_cell_id": 103,
+      "to_cell_id": 102,
+      "distance_m": 10000,
+      "travel_time_minutes": 120,
+      "generalized_cost_milli": 800,
+      "flags": 3
+    },
+    {
+      "from_cell_id": 101,
+      "to_cell_id": 104,
+      "distance_m": 10000,
+      "travel_time_minutes": 300,
+      "generalized_cost_milli": 2200,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 104,
+      "to_cell_id": 101,
+      "distance_m": 10000,
+      "travel_time_minutes": 300,
+      "generalized_cost_milli": 2200,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 102,
+      "to_cell_id": 105,
+      "distance_m": 10000,
+      "travel_time_minutes": 210,
+      "generalized_cost_milli": 1500,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 105,
+      "to_cell_id": 102,
+      "distance_m": 10000,
+      "travel_time_minutes": 210,
+      "generalized_cost_milli": 1500,
+      "flags": 1
+    },
+    {
+      "from_cell_id": 103,
+      "to_cell_id": 106,
+      "distance_m": 10000,
+      "travel_time_minutes": 100,
+      "generalized_cost_milli": 700,
+      "flags": 2
+    },
+    {
+      "from_cell_id": 106,
+      "to_cell_id": 103,
+      "distance_m": 10000,
+      "travel_time_minutes": 100,
+      "generalized_cost_milli": 700,
+      "flags": 2
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": 201,
+      "resource_class": 1,
+      "unit_code": 1
+    },
+    {
+      "resource_id": 202,
+      "resource_class": 2,
+      "unit_code": 1
+    }
+  ],
+  "resource_occurrences": [
+    {
+      "cell_id": 101,
+      "resource_id": 201,
+      "amount_units": 80
+    },
+    {
+      "cell_id": 103,
+      "resource_id": 202,
+      "amount_units": 50
+    },
+    {
+      "cell_id": 105,
+      "resource_id": 201,
+      "amount_units": 20
+    },
+    {
+      "cell_id": 106,
+      "resource_id": 202,
+      "amount_units": 30
+    }
+  ],
+  "populations": [
+    {
+      "population_id": 301,
+      "cell_id": 101,
+      "people": 500,
+      "labor_profile_id": 1
+    }
+  ],
+  "labor_life_course": [
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 1,
+      "participation_ppm": 450000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 350000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 3,
+      "participation_ppm": 250000,
+      "time_share_ppm": 40000,
+      "capacity_ppm": 450000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 500000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 6,
+      "participation_ppm": 500000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 650000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 1,
+      "participation_ppm": 900000,
+      "time_share_ppm": 500000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 3,
+      "participation_ppm": 500000,
+      "time_share_ppm": 70000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 5,
+      "participation_ppm": 850000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 6,
+      "participation_ppm": 750000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 1,
+      "participation_ppm": 500000,
+      "time_share_ppm": 180000,
+      "capacity_ppm": 600000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 3,
+      "participation_ppm": 550000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 700000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 6,
+      "participation_ppm": 550000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 1,
+      "participation_ppm": 450000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 350000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 2,
+      "participation_ppm": 250000,
+      "time_share_ppm": 50000,
+      "capacity_ppm": 400000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 3,
+      "participation_ppm": 300000,
+      "time_share_ppm": 50000,
+      "capacity_ppm": 500000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 130000,
+      "capacity_ppm": 500000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 6,
+      "participation_ppm": 500000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 650000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 1,
+      "participation_ppm": 900000,
+      "time_share_ppm": 400000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 2,
+      "participation_ppm": 750000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 3,
+      "participation_ppm": 600000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 4,
+      "participation_ppm": 450000,
+      "time_share_ppm": 60000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 5,
+      "participation_ppm": 800000,
+      "time_share_ppm": 70000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 6,
+      "participation_ppm": 750000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 1,
+      "participation_ppm": 500000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 600000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 2,
+      "participation_ppm": 450000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 750000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 3,
+      "participation_ppm": 600000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 4,
+      "participation_ppm": 400000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 700000
+    },
+    {
+      "profile_id": 1,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 6,
+      "participation_ppm": 550000,
+      "time_share_ppm": 140000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 1,
+      "participation_ppm": 300000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 300000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 3,
+      "participation_ppm": 350000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 500000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 5,
+      "participation_ppm": 550000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 550000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 1,
+      "task_code": 6,
+      "participation_ppm": 550000,
+      "time_share_ppm": 170000,
+      "capacity_ppm": 650000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 1,
+      "participation_ppm": 850000,
+      "time_share_ppm": 350000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 3,
+      "participation_ppm": 700000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 980000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 5,
+      "participation_ppm": 850000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 2,
+      "task_code": 6,
+      "participation_ppm": 800000,
+      "time_share_ppm": 140000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 1,
+      "participation_ppm": 400000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 550000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 2,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 3,
+      "participation_ppm": 650000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 980000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 750000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 0,
+      "cohort_code": 3,
+      "task_code": 6,
+      "participation_ppm": 600000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 850000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 1,
+      "participation_ppm": 300000,
+      "time_share_ppm": 70000,
+      "capacity_ppm": 300000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 2,
+      "participation_ppm": 350000,
+      "time_share_ppm": 60000,
+      "capacity_ppm": 450000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 3,
+      "participation_ppm": 450000,
+      "time_share_ppm": 90000,
+      "capacity_ppm": 550000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 4,
+      "participation_ppm": 0,
+      "time_share_ppm": 0,
+      "capacity_ppm": 0
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 5,
+      "participation_ppm": 550000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 550000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 1,
+      "task_code": 6,
+      "participation_ppm": 550000,
+      "time_share_ppm": 160000,
+      "capacity_ppm": 650000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 1,
+      "participation_ppm": 850000,
+      "time_share_ppm": 280000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 2,
+      "participation_ppm": 850000,
+      "time_share_ppm": 180000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 3,
+      "participation_ppm": 800000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 980000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 4,
+      "participation_ppm": 650000,
+      "time_share_ppm": 90000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 5,
+      "participation_ppm": 850000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 2,
+      "task_code": 6,
+      "participation_ppm": 800000,
+      "time_share_ppm": 130000,
+      "capacity_ppm": 900000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 1,
+      "participation_ppm": 400000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 550000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 2,
+      "participation_ppm": 600000,
+      "time_share_ppm": 100000,
+      "capacity_ppm": 800000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 3,
+      "participation_ppm": 700000,
+      "time_share_ppm": 170000,
+      "capacity_ppm": 980000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 4,
+      "participation_ppm": 550000,
+      "time_share_ppm": 120000,
+      "capacity_ppm": 950000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 5,
+      "participation_ppm": 500000,
+      "time_share_ppm": 80000,
+      "capacity_ppm": 750000
+    },
+    {
+      "profile_id": 2,
+      "market_context": 1,
+      "cohort_code": 3,
+      "task_code": 6,
+      "participation_ppm": 600000,
+      "time_share_ppm": 150000,
+      "capacity_ppm": 850000
+    }
+  ],
+  "knowledge_definitions": [
+    {
+      "knowledge_id": 401,
+      "domain_code": 1,
+      "required_knowledge_id": 0,
+      "discovery_hazard_ppm": 50000,
+      "diffusion_external_ppm": 80000,
+      "diffusion_imitation_ppm": 300000,
+      "adoption_threshold_ppm": 600000,
+      "loss_hazard_ppm": 10000,
+      "min_specialists": 4
+    },
+    {
+      "knowledge_id": 402,
+      "domain_code": 2,
+      "required_knowledge_id": 401,
+      "discovery_hazard_ppm": 100000,
+      "diffusion_external_ppm": 50000,
+      "diffusion_imitation_ppm": 250000,
+      "adoption_threshold_ppm": 650000,
+      "loss_hazard_ppm": 15000,
+      "min_specialists": 8
+    }
+  ],
+  "institution_definitions": [
+    {
+      "institution_id": 501,
+      "family_code": 1,
+      "required_knowledge_id": 401,
+      "min_adoption_ppm": 600000,
+      "min_administrators": 5
+    }
+  ],
+  "capability_effects": [
+    {
+      "knowledge_id": 401,
+      "capability_code": 1,
+      "base_effect_ppm": 800000,
+      "institution_weight_ppm": 200000,
+      "specialist_weight_ppm": 200000
+    },
+    {
+      "knowledge_id": 401,
+      "capability_code": 3,
+      "base_effect_ppm": 350000,
+      "institution_weight_ppm": 200000,
+      "specialist_weight_ppm": 300000
+    },
+    {
+      "knowledge_id": 402,
+      "capability_code": 2,
+      "base_effect_ppm": 850000,
+      "institution_weight_ppm": 300000,
+      "specialist_weight_ppm": 300000
+    },
+    {
+      "knowledge_id": 402,
+      "capability_code": 3,
+      "base_effect_ppm": 500000,
+      "institution_weight_ppm": 300000,
+      "specialist_weight_ppm": 200000
+    },
+    {
+      "knowledge_id": 402,
+      "capability_code": 4,
+      "base_effect_ppm": 700000,
+      "institution_weight_ppm": 300000,
+      "specialist_weight_ppm": 300000
+    },
+    {
+      "knowledge_id": 402,
+      "capability_code": 5,
+      "base_effect_ppm": 600000,
+      "institution_weight_ppm": 400000,
+      "specialist_weight_ppm": 200000
+    }
+  ],
+  "capability_applications": [
+    {
+      "capability_code": 3,
+      "mechanism_code": 1,
+      "maximum_effect_ppm": 500000
+    },
+    {
+      "capability_code": 1,
+      "mechanism_code": 2,
+      "maximum_effect_ppm": 400000
+    },
+    {
+      "capability_code": 5,
+      "mechanism_code": 3,
+      "maximum_effect_ppm": 500000
+    },
+    {
+      "capability_code": 4,
+      "mechanism_code": 4,
+      "maximum_effect_ppm": 600000
+    },
+    {
+      "capability_code": 2,
+      "mechanism_code": 5,
+      "maximum_effect_ppm": 800000
+    }
+  ],
+  "relation_contexts": [
+    {
+      "cell_a_id": 102,
+      "cell_b_id": 104,
+      "kinship_overlap_ppm": 450000,
+      "language_overlap_ppm": 650000,
+      "custom_overlap_ppm": 600000,
+      "symbolic_affinity_ppm": 550000,
+      "ritual_contact_ppm": 400000,
+      "common_threat_ppm": 250000,
+      "conflict_memory_ppm": 200000,
+      "expected_extraction_ppm": 350000
+    }
+  ],
+  "initial_knowledge": [
+    {
+      "cell_id": 102,
+      "knowledge_id": 401,
+      "adoption_ppm": 800000,
+      "institutionalized_flag": 1
+    }
+  ],
+  "settlements": [],
+  "polities": []
+}
