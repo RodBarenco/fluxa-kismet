@@ -235,15 +235,10 @@ Block Knowledge {
         int minimum_specialists = fk_world.World.knowledge_minimum_specialists(definition_slot)
         if adoption_ppm[row] > 0 && specialists < minimum_specialists {
             int shortage = fk_math.MathContract.ratio_ppm(minimum_specialists - specialists, minimum_specialists)
-            int loss_probability = fk_parameters.Parameters.knowledge_loss_probability_ppm(
-                fk_world.World.knowledge_loss_hazard(definition_slot))
-            loss_probability = fk_math.MathContract.multiply_ppm(loss_probability, shortage)
-            if institutionalized[row] == 0 { loss_probability = loss_probability * 2 }
             int preservation_effect = fk_capability_bus.CapabilityBus.read(anchor_cell, 5)
-            int remaining_loss = 1000000 - preservation_effect
-            loss_probability = fk_math.MathContract.multiply_ppm(loss_probability,
-                remaining_loss)
-            if loss_probability > 1000000 { loss_probability = 1000000 }
+            int loss_probability = fk_parameters.Parameters.contextual_knowledge_loss_probability_ppm(
+                fk_world.World.knowledge_loss_hazard(definition_slot), shortage,
+                institutionalized[row], preservation_effect)
             if deterministic_hit(loss_probability, seed, 52, entity, tick, 2) == 1 {
                 int loss = fk_math.MathContract.multiply_ppm(next_adoption_ppm[row],
                     fk_parameters.Parameters.knowledge_loss_fraction_ppm())

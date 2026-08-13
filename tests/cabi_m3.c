@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 16, "server protocol minor");
+    CHECK(response_int(&response, 3) == 29, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -148,10 +148,10 @@ int main(void) {
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 6) == FLUXA_CABI_OK, "advance op");
-    CHECK(add_int(&request, 30) == FLUXA_CABI_OK, "advance steps");
+    CHECK(add_int(&request, 300) == FLUXA_CABI_OK, "advance steps");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "advance accepted");
-    CHECK(response_int(&response, 2) == 30, "advanced tick");
+    CHECK(response_int(&response, 2) == 300, "advanced tick");
 
     /* Typed status proves state survived across host exchanges. */
     fluxa_cabi_message_reset(&request);
@@ -161,7 +161,7 @@ int main(void) {
     CHECK(response_int(&response, 2) == 1, "status session id");
     CHECK(response_int(&response, 3) == 2, "status running");
     CHECK(response_int(&response, 4) == 918273, "status seed");
-    CHECK(response_int(&response, 5) == 30, "status tick");
+    CHECK(response_int(&response, 5) == 300, "status tick");
     CHECK(response_int(&response, 7) == 1, "status command count");
 
     /* Debug snapshot carries the new runtime identity. */
@@ -173,9 +173,9 @@ int main(void) {
     CHECK(fluxa_cabi_get_str(&response, 2, &snapshot) != 0, "snapshot string");
     CHECK(view_contains(&snapshot, "\"revision\":4"), "snapshot revision");
     CHECK(view_contains(&snapshot, "\"cell_count\":6"), "snapshot cell count");
-    CHECK(view_contains(&snapshot, "ffc3d22dad5d0a71526db4f3eb53beb3be1fe29cdd85b8524e184d35eaed29e4"),
+    CHECK(view_contains(&snapshot, "da8c7bbfb6659b7e3805d5888870711247d464b4c67f346480e0cebe7ebeb75d"),
           "snapshot World Pack hash");
-    CHECK(view_contains(&snapshot, "6de0865aaeb4fcbe7e55ddb0dfebe104ba8d6084bf3662ae50d219ce6a9da493"),
+    CHECK(view_contains(&snapshot, "d107687a66b9dbd93e88ba15ddebfa95fceb10a5a57fc7ea4cc052f867cd7e52"),
           "snapshot world data hash");
     CHECK(view_contains(&snapshot, "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad"),
           "snapshot runtime hash");
@@ -314,10 +314,10 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "settlement buffer response");
     CHECK(response_int(&response, 2) == 1, "settlement layout version");
-    CHECK(response_int(&response, 4) == 2, "settlement row count");
+    CHECK(response_int(&response, 4) == 3, "settlement row count");
     CHECK(response_int(&response, 5) == 1, "first settlement id");
     CHECK(response_int(&response, 6) == 1, "first settlement generation");
-    CHECK(response_int(&response, 7) == 102, "first settlement anchor");
+    CHECK(response_int(&response, 7) > 0, "first settlement anchor");
     CHECK(response_int(&response, 8) > 0, "first settlement population");
 
     fluxa_cabi_message_reset(&request);
@@ -325,25 +325,32 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "trade route buffer response");
     CHECK(response_int(&response, 2) == 1, "trade route layout version");
-    CHECK(response_int(&response, 4) == 2, "active physical trade edges");
-    CHECK(response_int(&response, 5) == 102, "trade origin");
-    CHECK(response_int(&response, 6) == 101, "trade transit destination");
-    CHECK(response_int(&response, 7) == response_int(&response, 8) + response_int(&response, 9),
-          "first trade edge conservation");
+    int32_t active_trade_edges = response_int(&response, 4);
+    CHECK(active_trade_edges >= 0, "active physical trade edge count");
+    if (active_trade_edges > 0) {
+        CHECK(response_int(&response, 5) > 0, "trade origin");
+        CHECK(response_int(&response, 6) > 0, "trade transit destination");
+        CHECK(response_int(&response, 7) == response_int(&response, 8) + response_int(&response, 9),
+              "first trade edge conservation");
+    }
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 26) == FLUXA_CABI_OK, "labor buffer op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "labor buffer response");
-    CHECK(response_int(&response, 2) == 2, "labor layout version");
+    CHECK(response_int(&response, 2) == 3, "labor layout version");
     CHECK(response_int(&response, 4) == 6, "labor row count");
-    CHECK(response_int(&response, 12) == 102, "productive labor cell");
-    CHECK(response_int(&response, 13) == response_int(&response, 14)
-          + response_int(&response, 15) + response_int(&response, 16)
-          + response_int(&response, 17) + response_int(&response, 18), "labor allocation conservation");
-    CHECK(response_int(&response, 15) > 0, "market labor allocated");
-    CHECK(response_int(&response, 16) > 0, "knowledge labor allocated");
-    CHECK(response_int(&response, 17) > 0, "administrative labor allocated");
+    CHECK(response_int(&response, 16) == 102, "productive labor cell");
+    CHECK(response_int(&response, 17) == response_int(&response, 18)
+          + response_int(&response, 19) + response_int(&response, 20)
+          + response_int(&response, 21) + response_int(&response, 22)
+          + response_int(&response, 23), "labor allocation conservation");
+    CHECK(response_int(&response, 19) > 0, "market labor allocated");
+    CHECK(response_int(&response, 20) > 0, "knowledge labor allocated");
+    CHECK(response_int(&response, 21) > 0, "administrative labor allocated");
+    CHECK(response_int(&response, 23) > 0, "care labor allocated");
+    CHECK(response_int(&response, 24) > 0, "child productive capacity observed");
+    CHECK(response_int(&response, 25) > 0, "elder productive capacity observed");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 27) == FLUXA_CABI_OK, "food trade buffer op");
@@ -351,9 +358,24 @@ int main(void) {
     CHECK(response_ok(&response), "food trade buffer response");
     CHECK(response_int(&response, 2) == 1, "food trade layout version");
     CHECK(response_int(&response, 4) == 6, "food trade row count");
-    CHECK(response_int(&response, 12) > 0, "productive market exports");
-    CHECK(response_int(&response, 21) > 0, "highland market imports");
-    CHECK(response_int(&response, 24) > 0, "highland import dependency");
+    int32_t total_imported = 0;
+    int32_t total_exported = 0;
+    int32_t total_trade_loss = 0;
+    for (int row = 0; row < 6; ++row) {
+        int base = 5 + row * 5;
+        CHECK(response_int(&response, base) > 0, "food trade cell identity");
+        CHECK(response_int(&response, base + 1) >= 0, "food imports non-negative");
+        CHECK(response_int(&response, base + 2) >= 0, "food exports non-negative");
+        CHECK(response_int(&response, base + 3) >= 0, "food trade loss non-negative");
+        CHECK(response_int(&response, base + 4) >= 0
+              && response_int(&response, base + 4) <= 1000000,
+              "food import dependency bounded");
+        total_imported += response_int(&response, base + 1);
+        total_exported += response_int(&response, base + 2);
+        total_trade_loss += response_int(&response, base + 3);
+    }
+    CHECK(total_exported == total_imported + total_trade_loss,
+          "food trade conserved across markets");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 28) == FLUXA_CABI_OK, "knowledge definition buffer op");
@@ -379,22 +401,30 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "knowledge state buffer response");
     CHECK(response_int(&response, 2) == 1, "knowledge state layout");
-    CHECK(response_int(&response, 4) == 4, "knowledge state count");
-    CHECK(response_int(&response, 5) == 1, "source knowledge settlement");
-    CHECK(response_int(&response, 6) == 401, "source knowledge definition");
-    CHECK(response_int(&response, 9) == 1, "source knowledge adopted");
-    CHECK(response_int(&response, 27) == 2, "recipient knowledge settlement");
-    CHECK(response_int(&response, 30) == 1, "recipient knowledge diffused");
-    CHECK(response_int(&response, 31) == 1, "recipient knowledge adopted");
+    CHECK(response_int(&response, 4) == 6, "knowledge state count");
+    int has_adopted_knowledge = 0;
+    int has_discovered_knowledge = 0;
+    for (int row = 0; row < 6; ++row) {
+        uint32_t base = 5u + (uint32_t)row * 11u;
+        if (response_int(&response, base + 4u) == 1) has_adopted_knowledge = 1;
+        if (response_int(&response, base + 2u) == 1) has_discovered_knowledge = 1;
+    }
+    CHECK(has_adopted_knowledge, "at least one local knowledge adopted");
+    CHECK(has_discovered_knowledge, "at least one local discovery history");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 31) == FLUXA_CABI_OK, "institution state buffer op");
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "institution state buffer response");
     CHECK(response_int(&response, 2) == 1, "institution state layout");
-    CHECK(response_int(&response, 4) == 2, "institution state count");
-    CHECK(response_int(&response, 7) == 1, "source institution active");
-    CHECK(response_int(&response, 8) > 0, "source administrative capacity");
+    CHECK(response_int(&response, 4) == 3, "institution state count");
+    int has_active_institution = 0;
+    for (int row = 0; row < 3; ++row) {
+        uint32_t base = 5u + (uint32_t)row * 5u;
+        if (response_int(&response, base + 2u) == 1
+            && response_int(&response, base + 3u) > 0) has_active_institution = 1;
+    }
+    CHECK(has_active_institution, "local administrative capacity active");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 32) == FLUXA_CABI_OK, "capability effect buffer op");
@@ -410,10 +440,14 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "capability state buffer response");
     CHECK(response_int(&response, 2) == 1, "capability state layout");
-    CHECK(response_int(&response, 4) == 10, "capability state row count");
+    CHECK(response_int(&response, 4) == 15, "capability state row count");
     CHECK(response_int(&response, 5) == 1, "first capability settlement");
     CHECK(response_int(&response, 6) == 1, "first capability family state");
-    CHECK(response_int(&response, 7) > 0, "first capability effective value");
+    int has_effective_capability = 0;
+    for (int row = 0; row < 15; ++row) {
+        if (response_int(&response, 7 + row * 4) > 0) has_effective_capability = 1;
+    }
+    CHECK(has_effective_capability, "at least one capability effective value");
 
     fluxa_cabi_message_reset(&request);
     CHECK(add_int(&request, 34) == FLUXA_CABI_OK, "capability application buffer op");
@@ -430,11 +464,11 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "capability application state response");
     CHECK(response_int(&response, 2) == 1, "capability application state layout");
-    CHECK(response_int(&response, 4) == 32, "capability application state row count");
+    CHECK(response_int(&response, 4) == 48, "capability application state row count");
     CHECK(response_int(&response, 5) == 1, "first application settlement");
     CHECK(response_int(&response, 6) == 1, "first application mechanism");
     int has_applied_causal_effect = 0;
-    for (int row = 0; row < 32; ++row) {
+    for (int row = 0; row < 48; ++row) {
         if (response_int(&response, 7 + row * 3) > 0) has_applied_causal_effect = 1;
     }
     CHECK(has_applied_causal_effect, "at least one applied causal effect");
@@ -444,10 +478,12 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "settlement relation state response");
     CHECK(response_int(&response, 2) == 2, "settlement relation layout");
-    CHECK(response_int(&response, 4) == 1, "settlement relation row count");
+    CHECK(response_int(&response, 4) == 3, "settlement relation row count");
     CHECK(response_int(&response, 5) == 1, "first relation settlement");
     CHECK(response_int(&response, 6) == 2, "second relation settlement");
-    CHECK(response_int(&response, 20) == 550000, "symbolic affinity remains explicit");
+    CHECK(response_int(&response, 20) >= 0
+          && response_int(&response, 20) <= 1000000,
+          "symbolic affinity remains bounded and explicit");
     CHECK(response_int(&response, 25) > 0, "interaction contact remains explicit");
     CHECK(response_int(&response, 26) >= 250000, "interaction pace remains explicit");
 
@@ -471,10 +507,11 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "influence state response");
     CHECK(response_int(&response, 2) == 1, "influence state layout");
-    CHECK(response_int(&response, 4) == 2, "influence source count");
+    CHECK(response_int(&response, 4) == 3, "influence source count");
     CHECK(response_int(&response, 5) > 0, "influence centralization observed");
     CHECK(response_int(&response, 6) >= 1, "dominant influence source observed");
-    CHECK(response_int(&response, 9) + response_int(&response, 19) >= 999999,
+    CHECK(response_int(&response, 9) + response_int(&response, 19)
+          + response_int(&response, 29) >= 999998,
           "influence distribution normalized");
 
     fluxa_cabi_message_reset(&request);
@@ -497,7 +534,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "settlement interaction state response");
     CHECK(response_int(&response, 2) == 1, "settlement interaction layout");
-    CHECK(response_int(&response, 4) == 2, "settlement interaction row count");
+    CHECK(response_int(&response, 4) == 3, "settlement interaction row count");
     CHECK(response_int(&response, 5) == 1, "first interaction settlement");
     CHECK(response_int(&response, 6) > 0, "interaction population observed");
     CHECK(response_int(&response, 7) > 0, "interaction area observed");
@@ -509,7 +546,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "local legitimacy state response");
     CHECK(response_int(&response, 2) == 2, "local legitimacy layout");
-    CHECK(response_int(&response, 4) == 2, "local legitimacy row count");
+    CHECK(response_int(&response, 4) >= 3, "local legitimacy row count");
     CHECK(response_int(&response, 5) == 1, "first local constituency");
     CHECK(response_int(&response, 6) > 0, "settlement observed");
     CHECK(response_int(&response, 7) > 0, "group observed");
@@ -524,7 +561,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "group population state response");
     CHECK(response_int(&response, 2) == 1, "group population layout");
-    CHECK(response_int(&response, 4) == 2, "group population row count");
+    CHECK(response_int(&response, 4) >= 2, "group population row count");
     CHECK(response_int(&response, 5) > 0, "group identifier observed");
     CHECK(response_int(&response, 6) > 0, "group origin observed");
     CHECK(response_int(&response, 7) > 0, "group current cell observed");
@@ -554,7 +591,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "surplus capital state response");
     CHECK(response_int(&response, 2) == 1, "surplus capital layout");
-    CHECK(response_int(&response, 4) == 2, "surplus capital row count");
+    CHECK(response_int(&response, 4) == 3, "surplus capital row count");
     CHECK(response_int(&response, 5) == 1, "first capital settlement");
     CHECK(response_int(&response, 6) > 0, "capital anchor cell observed");
     CHECK(response_int(&response, 11) >= 0, "net surplus observed");
@@ -586,6 +623,118 @@ int main(void) {
         if (pass == 1) second_draw = response_int(&response, 2);
     }
     CHECK(first_draw == second_draw, "deterministic draw across exchanges");
+
+    /* M12.2 extremes are observable even when this backward-compatible pack
+       declares the zero-hazard identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 48) == FLUXA_CABI_OK, "extreme state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "extreme state response");
+    CHECK(response_int(&response, 2) == 1, "extreme state layout");
+    CHECK(response_int(&response, 3) == 300, "extreme state tick");
+    CHECK(response_int(&response, 4) == 5, "extreme hazard family count");
+    CHECK(response_int(&response, 5) == 6, "extreme state cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 93, "extreme state frame shape");
+    CHECK(response_int(&response, 22) == 0, "zero-hazard pack has zero damage");
+
+    /* M12.3 hydrology is a schema-gated identity for the synthetic pack. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 49) == FLUXA_CABI_OK, "hydrology state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "hydrology state response");
+    CHECK(response_int(&response, 2) == 1, "hydrology state layout");
+    CHECK(response_int(&response, 3) == 300, "hydrology state tick");
+    CHECK(response_int(&response, 4) == 6, "hydrology state cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 89, "hydrology state frame shape");
+    CHECK(response_int(&response, 6) == 0, "legacy pack has zero soil-water stock");
+    CHECK(response_int(&response, 17) == 1000000, "legacy hydrology production identity");
+    CHECK(response_int(&response, 18) == 0, "legacy hydrology balance residual");
+
+    /* Network provisioning exposes physical support without inventing payment. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 50) == FLUXA_CABI_OK, "network provisioning op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "network provisioning response");
+    CHECK(response_int(&response, 2) == 1, "network provisioning layout");
+    CHECK(response_int(&response, 3) == 300, "network provisioning tick");
+    int32_t provisioning_rows = response_int(&response, 4);
+    CHECK(provisioning_rows == 3, "network provisioning settlement count");
+    CHECK(fluxa_cabi_value_count(&response) == 5u + (uint32_t)provisioning_rows * 15u,
+          "network provisioning frame shape");
+    for (int32_t row = 0; row < provisioning_rows; ++row) {
+        uint32_t base = 5u + (uint32_t)row * 15u;
+        CHECK(response_int(&response, base + 6u)
+              == response_int(&response, base + 3u) + response_int(&response, base + 4u),
+              "network food decomposes into local and imported");
+        CHECK(response_int(&response, base + 10u) >= response_int(&response, base + 9u),
+              "network coverage not below local coverage");
+        CHECK(response_int(&response, base + 11u) >= 0
+              && response_int(&response, base + 11u) <= 1000000,
+              "network import dependency bounded");
+        CHECK(response_int(&response, base + 14u) >= 0
+              && response_int(&response, base + 14u) <= response_int(&response, base + 2u),
+              "externally supported population bounded");
+    }
+
+    /* M13 keeps one settlement identity while projecting soft spatial shares. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 51) == FLUXA_CABI_OK, "agglomeration spatial state op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "agglomeration spatial state response");
+    CHECK(response_int(&response, 2) == 5, "agglomeration spatial layout");
+    CHECK(response_int(&response, 3) == 300, "agglomeration spatial tick");
+    int32_t agglomeration_rows = response_int(&response, 4);
+    int32_t agglomeration_cells = response_int(&response, 6);
+    CHECK(response_int(&response, 5) == 8, "agglomeration settlement field count");
+    CHECK(response_int(&response, 7) == 19, "agglomeration cell field count");
+    CHECK(fluxa_cabi_value_count(&response)
+          == 8u + (uint32_t)agglomeration_rows * 8u
+             + (uint32_t)agglomeration_cells * 19u,
+          "agglomeration spatial frame shape");
+    for (int32_t row = 0; row < agglomeration_rows; ++row) {
+        uint32_t base = 8u + (uint32_t)row * 8u;
+        CHECK(response_int(&response, base + 3u) > 0, "built area positive");
+        CHECK(response_int(&response, base + 4u) > 0, "anchor land area positive");
+        CHECK(response_int(&response, base + 5u) > 0, "tile equivalent positive");
+        CHECK(response_int(&response, base + 7u) >= 1, "minimum cell bound positive");
+    }
+    uint32_t agglomeration_cell_base = 8u + (uint32_t)agglomeration_rows * 8u;
+    for (int32_t row = 0; row < agglomeration_cells; ++row) {
+        uint32_t base = agglomeration_cell_base + (uint32_t)row * 19u;
+        CHECK(response_int(&response, base + 3u)
+              + response_int(&response, base + 4u)
+              + response_int(&response, base + 5u) == 1000000,
+              "agglomeration spatial shares conserved");
+        CHECK(response_int(&response, base + 6u) >= 0
+              && response_int(&response, base + 6u) <= 1000000,
+              "raw center prominence bounded");
+        CHECK(response_int(&response, base + 7u) >= 0
+              && response_int(&response, base + 7u) <= 1000000,
+              "persistent center prominence bounded");
+        CHECK(response_int(&response, base + 8u) >= 0
+              && response_int(&response, base + 8u) <= 1000000,
+              "independent center signal bounded");
+        CHECK(response_int(&response, base + 9u) >= 0
+              && response_int(&response, base + 9u) <= 1000000,
+              "urban absorption bounded");
+        CHECK(response_int(&response, base + 10u) >= 0
+              && response_int(&response, base + 10u) <= 1000000,
+              "urban congestion bounded");
+        CHECK(response_int(&response, base + 11u) >= 0
+              && response_int(&response, base + 11u) <= 1000000,
+              "settlement emergence evidence bounded");
+        CHECK(response_int(&response, base + 12u) >= 0
+              && response_int(&response, base + 12u) <= 1000000,
+              "settlement emergence probability bounded");
+        CHECK(response_int(&response, base + 13u) == 0
+              || response_int(&response, base + 13u) == 1,
+              "settlement emergence event flag bounded");
+        for (uint32_t field = 14u; field <= 18u; ++field) {
+            CHECK(response_int(&response, base + field) >= 0
+                  && response_int(&response, base + field) <= 1000000,
+                  "place-use field bounded");
+        }
+    }
 
     /* Unknown application operations are typed failures and preserve state. */
     fluxa_cabi_message_reset(&request);

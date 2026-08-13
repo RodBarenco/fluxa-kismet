@@ -64,9 +64,11 @@ decisão exata que transformou pesquisa em software.
    <https://www.un.org/development/desa/pd/content/world-population-prospects-2024>.
    Referência para a contabilidade cohort-component, não para os parâmetros do
    fixture.
-9. **R — Leslie, P. H. (1945).** “On the Use of Matrices in Certain Population
+9. **I — Leslie, P. H. (1945).** “On the Use of Matrices in Certain Population
    Mathematics.” *Biometrika*, 33(3), 183–212.
-   <https://doi.org/10.1093/biomet/33.3.183>.
+   <https://doi.org/10.1093/biomet/33.3.183>. Sustenta a estrutura de renovação
+   usada para tornar fertilidade, sobrevivência e transição de coortes
+   matematicamente compatíveis; o alvo do fixture continua sintético.
 10. **R — Kermack, W. O.; McKendrick, A. G. (1927).** “A Contribution to the
     Mathematical Theory of Epidemics.” *Proceedings of the Royal Society A*,
     115(772), 700–721. <https://doi.org/10.1098/rspa.1927.0118>. Base reservada
@@ -81,11 +83,30 @@ decisão exata que transformou pesquisa em software.
     Evapotranspiration: Guidelines for Computing Crop Water Requirements*.
     FAO Irrigation and Drainage Paper 56.
     <https://www.fao.org/4/x0490e/x0490e00.htm>. Fonte de Penman–Monteith,
-    coeficientes de cultura e balanço hídrico, ainda não implementados.
+    coeficientes de cultura e balanço hídrico. M12.3 implementa o primeiro
+    ledger anual conservativo; Penman–Monteith e fases de cultura seguem pendentes.
 13. **R — Doorenbos, J.; Kassam, A. H. (1979).** *Yield Response to Water*.
     FAO Irrigation and Drainage Paper 33.
     <https://www.fao.org/4/i2800e/i2800e00.htm>. Fonte da relação entre
-    evapotranspiração e rendimento, ainda não implementada.
+    evapotranspiração e rendimento. A forma agregada `Ky` é consumida em M12.3;
+    os valores do pack regional continuam priors sintéticos.
+13A. **I/A — Steduto, P.; Hsiao, T. C.; Fereres, E.; Raes, D. (2012).**
+    *Crop Yield Response to Water*. FAO Irrigation and Drainage Paper 66.
+    <https://www.fao.org/4/i2800e/i2800e00.htm>. Sustenta que variabilidade
+    hídrica pode alterar produção e que a resposta depende de cultura, estágio
+    e manejo. M12.3 implementa a resposta anual agregada; cultura, estágio e
+    manejo seguem pendentes e seus coeficientes continuam sintéticos.
+13B. **A — Spät, J. et al. (2024).** “Autocorrelation—A Simple Diagnostic for
+    Tropical Precipitation Variability in Global Kilometer-Scale Climate
+    Models.” *Geophysical Research Letters*, 51, e2024GL108856.
+    <https://doi.org/10.1029/2024GL108856>. Sustenta representar persistência
+    temporal explicitamente e alerta que autocorrelação varia por região e
+    processo; não calibra `rho` do World Pack.
+13C. **A — Yeo, I.-Y. et al. (2025).** “Trends and Climate Sensitivity of
+    Precipitation Correlation Distances Across the Contiguous U.S.”
+    *Geophysical Research Letters*, 52, e2025GL116815.
+    <https://doi.org/10.1029/2025GL116815>. Sustenta separar coerência espacial
+    de amplitude; não autoriza transportar suas distâncias para a Mesopotâmia.
 14. **R — Renard, K. G.; Foster, G. R.; Weesies, G. A.; McCool, D. K.; Yoder,
     D. C. (1997).** *Predicting Soil Erosion by Water: A Guide to Conservation
     Planning with RUSLE*. USDA Agriculture Handbook 703.
@@ -437,38 +458,38 @@ decisão exata que transformou pesquisa em software.
 
 ## Curso de vida, trabalho, sexo e gênero — fronteira futura
 
-91. **A/R — Koster, J. M. et al. (2020).** “The Life History of Human
+91. **I/A — Koster, J. M. et al. (2020).** “The Life History of Human
     Foraging: Cross-Cultural and Individual Variation.” *Science Advances*,
     6(26), eaax9070. <https://doi.org/10.1126/sciadv.aax9070>. Cerca de 23 mil
     registros de caça de mais de 1.800 pessoas em 40 locais mostram pico médio
     entre 30 e 35 anos, manutenção de habilidade por boa parte da vida adulta e
     grande heterogeneidade individual e local; sustenta curvas de tarefa, não
     uma faixa ativa universal.
-92. **A/R — Gurven, M.; Kaplan, H.; Gutierrez, M. (2006).** “How Long Does It
+92. **I/A — Gurven, M.; Kaplan, H.; Gutierrez, M. (2006).** “How Long Does It
     Take to Become a Proficient Hunter? Implications for the Evolution of
     Extended Development and Long Life Span.” *Journal of Human Evolution*,
     51(5), 454–470. <https://doi.org/10.1016/j.jhevol.2006.05.003>. Distingue
     maturidade corporal de competência aprendida e impede usar idade ou força
     como proxy único de produtividade.
-93. **A/R — Lew-Levy, S. et al. (2022).** “Socioecology Shapes Child and
+93. **I/A — Lew-Levy, S. et al. (2022).** “Socioecology Shapes Child and
     Adolescent Time Allocation in Twelve Hunter-Gatherer and Mixed-Subsistence
     Forager Societies.” *Scientific Reports*, 12, 8054.
     <https://doi.org/10.1038/s41598-022-12217-1>. Base comparativa de 690 jovens
     de 3–18 anos para cuidado, produção de alimento, trabalho doméstico e
     brincadeira; evidencia variação ecológica e cultural da contribuição jovem.
-94. **A/R — Froehle, A. W. et al. (2019).** “Physical Activity and Time
+94. **I/A — Froehle, A. W. et al. (2019).** “Physical Activity and Time
     Budgets of Hadza Forager Children: Implications for Self-Provisioning and
     the Ontogeny of the Sexual Division of Labor.” *American Journal of Human
     Biology*, 31(1), e23209. <https://doi.org/10.1002/ajhb.23209>. Quantifica
     mudanças por idade, sexo, atividade dentro/fora do acampamento e retorno
     energético; não é perfil transferível automaticamente a agricultores.
-95. **A/R — Gurven, M.; Jaeggi, A. V.; Kaplan, H.; Cummings, D. (2013).**
+95. **I/A — Gurven, M.; Jaeggi, A. V.; Kaplan, H.; Cummings, D. (2013).**
     “Physical Activity and Modernization among Bolivian Amerindians.” *PLOS
     ONE*, 8(1), e55679. <https://doi.org/10.1371/journal.pone.0055679>. Registra
     orçamento de atividades Tsimane por idade, sexo, estação, produção direta,
     cuidado e processamento doméstico, mostrando que atividade e tipo de tarefa
     mudam ao longo da vida.
-96. **A/R — Codding, B. F.; Bliege Bird, R.; Bird, D. W. (2011).**
+96. **I/A — Codding, B. F.; Bliege Bird, R.; Bird, D. W. (2011).**
     “Provisioning Offspring and Others: Risk–Energy Trade-offs and Gender
     Differences in Hunter–Gatherer Foraging Strategies.” *Proceedings of the
     Royal Society B*, 278(1717), 2502–2509.
@@ -488,13 +509,186 @@ decisão exata que transformou pesquisa em software.
     <https://doi.org/10.1080/13545701.2012.746465>. Reserva metodológica para
     sub-registro histórico de trabalho feminino, familiar, informal e doméstico;
     ausência documental não equivale a inatividade.
-99. **A/R — Humphries, J. (2010).** *Childhood and Child Labour in the British
+99. **I/A — Humphries, J. (2010).** *Childhood and Child Labour in the British
     Industrial Revolution*. Cambridge University Press.
     <https://doi.org/10.1017/CBO9780511780455>. Combina análise quantitativa e
     qualitativa de mais de 600 autobiografias operárias para estimar idade de
     início, ocupações, aprendizagem e escolarização. Sustenta perfis históricos
     de trabalho infantil dependentes de família, setor, tecnologia e período,
     não uma participação infantil fixa ou universal.
+
+## Extremos, risco e encadeamentos
+
+100. **A/R — UNDRR (2017).** “Exposure.” *Sendai Framework Terminology on
+     Disaster Risk Reduction*. <https://www.undrr.org/terminology/exposure>.
+     Define exposição como pessoas, infraestrutura e capacidades produtivas em
+     áreas sujeitas a hazard e exige combiná-la com vulnerabilidade e capacidade
+     para estimar risco. Sustenta ADR 0037; não fornece coeficientes antigos.
+101. **A/R — IPCC (2022).** “Point of Departure and Key Concepts.” Em *Climate
+     Change 2022: Impacts, Adaptation and Vulnerability*, AR6 WGII, cap. 1.
+     <https://www.ipcc.ch/report/ar6/wg2/chapter/chapter-1/>. Sustenta risco como
+     interação dinâmica entre hazard, exposição e vulnerabilidade e distingue
+     riscos compostos, em cascata e agregados. O FK usa somente essa estrutura.
+102. **A/R — Murnane, R. et al. (2019).** “Extensible Data Schemas for
+     Multiple Hazards, Exposure and Vulnerability Data.” UNDRR.
+     <https://www.undrr.org/publication/extensible-data-schemas-multiple-hazards-exposure-and-vulnerability-data>.
+     Sustenta manter hazard, exposição e vulnerabilidade como superfícies de
+     estado separadas em modelos multihazard; não calibra os priors Classe D.
+
+## Erosão e recuperação da paisagem
+
+103. **A/R — FAO Global Soil Partnership.** “Soil erosion: drivers and
+     impacts.” <https://www.fao.org/global-soil-partnership/areas-of-work/soil-erosion/en/>.
+     Distingue erosão natural de sua aceleração por uso humano, registra que a
+     perda pode superar muito a formação de solo e lista cobertura, cultivo
+     reduzido e terraços como prevenção. Sustenta não recriar topsoil por uma
+     taxa genérica de recuperação.
+104. **A/R — FAO.** “Soil degradation/restoration.”
+     <https://www.fao.org/soils-portal/soil-degradation-restoration/en/>.
+     Distingue prevenção, mitigação e reabilitação; esta última tende a exigir
+     investimento mais longo e caro quando a degradação é severa. Sustenta
+     separar recuperação passiva, controle do dano e intervenção ativa.
+105. **A/R — FAO.** “What is Conservation Agriculture?”
+     <https://www.fao.org/conservation-agriculture/overview/what-is-conservation-agriculture/en/>.
+     Identifica perturbação mínima, cobertura permanente e diversificação como
+     mecanismos que favorecem processos biológicos e regeneração; as práticas
+     precisam ser adaptadas localmente e não fornecem um coeficiente universal.
+106. **A — Yang, R. et al. (2023).** “Effect of vegetation restoration on soil
+     erosion control and soil carbon and nitrogen dynamics: A meta-analysis.”
+     *Soil & Tillage Research*, 228, 105611.
+     <https://doi.org/10.1016/j.still.2023.105611>. Síntese de 88 estudos mostra
+     redução de runoff/perda de solo e recuperação heterogênea de carbono e
+     nitrogênio segundo vegetação, profundidade, textura, clima e posição na
+     encosta; sustenta curvas condicionais e múltiplos estoques.
+
+## Provisão urbana, especialização e dependência comercial
+
+107. **A — Gaastra, J. S.; Lawrence, D.; Tumolo, V. (2024).** “Provisioning
+     urbanism: a comparative urban-rural zooarchaeology of ancient Southwest
+     Asia.” *Antiquity*, 98(398). <https://doi.org/10.15184/aqy.2024.24>.
+     Comparação entre seis regiões, três classes de uso da terra e cinco
+     milênios encontra provisão animal rural–urbana sistemática. Centros podiam
+     atender demanda além da paisagem imediata por múltiplas fontes, embora
+     alguns padrões pressionassem produtores rurais e fossem insustentáveis.
+108. **I/A — Kennedy, H. (2011).** “The Feeding of the Five Hundred Thousand:
+     Cities and Agriculture in Early Islamic Mesopotamia.” *Iraq*, 73, 177–199.
+     <https://doi.org/10.1017/S0021088900000152>. Relaciona produtividade
+     agrícola, transporte fluvial, estrutura fiscal, demanda urbana e
+     investimento hidroagrícola; sustenta representar esses mecanismos
+     separadamente em vez de um bônus comercial.
+109. **I/A — Hohlfelder, R. L.; Vann, R. L. (2000).** “Cabotage at Aperlae in
+     ancient Lycia.” *International Journal of Nautical Archaeology*, 29(1),
+     126–135. <https://doi.org/10.1006/ijna.2000.0281>. Caso arqueológico de
+     assentamento com hinterland restritivo que exportava produto especializado
+     e obtinha necessidades por rede costeira; apoia troca condicionada a rota
+     e produto, não independência do ambiente.
+110. **A/R — Chatzimichali, A. (2021).** “Managing food storage in the Roman
+     Empire.” *Quaternary International*, 597, 63–75.
+     <https://doi.org/10.1016/j.quaint.2020.08.007>. Mostra que provisão urbana
+     extensa exigiu estradas/rotas, armazéns, recipientes, processamento e
+     controle de temperatura/umidade; importação depende de capital físico e
+     preservação, não apenas existência abstrata de comércio.
+111. **I/A — Wright, H. T.; Johnson, G. A. (1975).** “Population, Exchange,
+     and Early State Formation in Southwestern Iran.” *American
+     Anthropologist*, 77(2), 267–289.
+     <https://doi.org/10.1525/aa.1975.77.2.02a00020>. Base comparativa para
+     redes de assentamento, circulação e formação política; não autoriza uma
+     direção causal universal entre comércio, urbanização e Estado.
+112. **A/R — Hammer, E.; Stone, E. C.; Jotheri, J.; Altaweel, M.; Zaina, F.
+     et al. (2023).** “The Suburbs of the Early Mesopotamian City of Ur
+     (Tell al-Muqayyar, Iraq).” *American Journal of Archaeology*, 127(4),
+     459–488. <https://doi.org/10.1086/725907>. Documenta que bordas, subúrbios
+     e ocupação extramural alteram a área observada; fornece comparação de ordem
+     de grandeza para Uruk, sem calibrar a curva de área do FK.
+113. **A/R — Smith, M. E.; Lobo, J.; Peeples, M. A.; York, A. M.; Stanley,
+     B. W. et al. (2021).** “The persistence of ancient settlements and urban
+     sustainability.” *PNAS*, 118(20), e2018155118.
+     <https://doi.org/10.1073/pnas.2018155118>. Separa persistência de ocupação,
+     escala demográfica, instituições e práticas culturais; apoia memória
+     temporal multidimensional, não os coeficientes D atuais.
+114. **A/R — Mills, B. J.; Clark, J. J.; Peeples, M. A.; Haas, W. R. Jr. et al.
+     (2013).** “Transformation of social networks in the late pre-Hispanic US
+     Southwest.” *PNAS*, 110(15), 5785–5790.
+     <https://doi.org/10.1073/pnas.1219966110>. Demonstra análise arqueológica
+     de centralidade e mudança de redes, preservando a distinção entre distância
+     espacial e conectividade social.
+115. **R — Jedwab, R.; Johnson, N. D.; Koyama, M. (2022).** “Medieval cities
+     through the lens of urban economics.” *Regional Science and Urban
+     Economics*, 94, 103598.
+     <https://doi.org/10.1016/j.regsciurbeco.2020.103598>. Sintetiza excedente,
+     geografia, aglomeração e capital humano junto de doença, conflito e
+     barreiras à mobilidade; apoia canais separados, não pesos universais.
+116. **A/R — Klassen, S.; Carter, A. K.; Evans, D. H. et al. (2021).** “The
+     evolution of agro-urbanism: A case study from Angkor, Cambodia.” *Journal
+     of Anthropological Archaeology*, 63, 101323.
+     <https://doi.org/10.1016/j.jaa.2021.101323>. Mostra crescimento distinto do
+     núcleo e da metrópole e participação conjunta de infraestrutura dirigida e
+     organização local.
+117. **R — Barthel, S.; Isendahl, C. (2013).** “Urban gardens, agriculture,
+     and water management: Sources of resilience for long-term food security in
+     cities.” *Ecological Economics*, 86, 224–234.
+     <https://doi.org/10.1016/j.ecolecon.2012.06.018>. Apoia separar produção
+     próxima, infraestrutura hídrica, provisão por rede e vulnerabilidade a
+     interrupções de abastecimento.
+118. **A — Page, S. E. (1999).** “On the Emergence of Cities.” *Journal of
+     Urban Economics*, 45(1), 184–208.
+     <https://doi.org/10.1006/juec.1998.2091>. Modela formação endógena de
+     cidades a partir da distribuição populacional, atratividade e distância,
+     mostrando múltiplos resultados e sensibilidade às condições iniciais;
+     apoia tempo de evento e dependência de trajetória, não os priors D.
+119. **A — Bosker, M.; Buringh, E. (2017).** “City seeds: Geography and the
+     origins of the European city system.” *Journal of Urban Economics*, 98,
+     139–157. <https://doi.org/10.1016/j.jue.2015.09.003>. A comparação de
+     cidades e mais de 250 mil locais potenciais encontra papel dominante da
+     geografia física nas chances urbanas; sustenta manter terra e acesso
+     material dentro da evidência, sem transportar coeficientes europeus.
+120. **A — Ortman, S. G.; Coffey, G. D. (2017).** “Settlement Scaling in
+     Middle-Range Societies.” *American Antiquity*, 82(4), 662–682.
+     <https://doi.org/10.1017/aaq.2017.42>. Encontra relações de escala em
+     assentamentos arqueológicos e fundamenta o equilíbrio contínuo entre
+     benefícios da interação e custos de movimento.
+121. **A — Hirth, K. G. (1978).** “Interregional Trade and the Formation of
+     Prehistoric Gateway Communities.” *American Antiquity*, 43(1), 35–45.
+     <https://doi.org/10.2307/279629>. Relaciona centros de passagem a posições
+     estratégicas em rotas e circulação de bens; apoia centralidade de rede
+     como mecanismo adicional, nunca como definição universal de cidade.
+
+122. **I/A — Kelly, R. L. (1992).** “Mobility/Sedentism: Concepts,
+     Archaeological Measures, and Effects.” *Annual Review of Anthropology*,
+     21, 43–66. <https://doi.org/10.1146/annurev.an.21.100192.000355>.
+     Sustenta tratar mobilidade e sedentarismo como dimensões e medidas, não
+     como dois tipos naturais separados por população.
+123. **A — Binford, L. R. (1980).** “Willow Smoke and Dogs' Tails:
+     Hunter-Gatherer Settlement Systems and Archaeological Site Formation.”
+     *American Antiquity*, 45(1), 4–20. <https://doi.org/10.2307/279653>.
+     Fundamenta separar mobilidade residencial de deslocamentos logísticos e
+     relacionar organização do assentamento à distribuição de recursos.
+124. **I/A — Kent, S. (1992).** “Studying Variability in the Archaeological
+     Record: An Ethnoarchaeological Model for Distinguishing Mobility
+     Patterns.” *American Antiquity*, 57(4), 635–660.
+     <https://doi.org/10.1017/S0002731600054779>. Sustenta combinar duração,
+     tamanho do sítio, armazenamento, inventários e arquitetura, sem usar um
+     indicador isolado como definição de permanência.
+125. **A — Grove, M. et al. (2023).** “Moving far or moving often? A neglected
+     axis of variation in hunter-gatherer mobility.” *Journal of Archaeological
+     Science: Reports*, 52, 104266.
+     <https://doi.org/10.1016/j.jasrep.2023.104266>. Demonstra que frequência e
+     distância de movimento são eixos ortogonais; fica reservada para a
+     resolução dinâmica de mobilidade além do fluxo intercelular anual.
+126. **I/A — Haas, W. R. et al. (2019).** “Dukha Mobility in a Constructed
+     Environment: Past Camp Use Predicts Future Use in the Mongolian Taiga.”
+     *American Antiquity*, 84(2), 215–233.
+     <https://doi.org/10.1017/aaq.2018.88>. Apoia memória de recorrência e
+     vínculo construído mesmo em sociedades móveis; não calibra `rho`.
+127. **A/R — Frachetti, M. D. (2012).** “Multiregional Emergence of Mobile
+     Pastoralism and Nonuniform Institutional Complexity across Eurasia.”
+     *Current Anthropology*, 53(1), 2–38. <https://doi.org/10.1086/663692>.
+     Sustenta que mobilidade e alinhamentos institucionais complexos podem
+     coexistir e seguir trajetórias regionais não uniformes.
+128. **A/R — Honeychurch, W. (2014).** “Alternative Complexities: The
+     Archaeology of Pastoral Nomadic States.” *Journal of Archaeological
+     Research*, 22, 277–326. <https://doi.org/10.1007/s10814-014-9073-9>.
+     Fundamenta uma camada política não dependente de cidades ou sedentarismo.
 
 ## Regras bibliográficas do projeto
 

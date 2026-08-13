@@ -23,8 +23,8 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-fn expect(int condition, str label) nil {
-    if condition == 0 {
+fn expect(bool condition, str label) nil {
+    if condition == false {
         print(strings.concat("FAIL ", label))
         int fail = 1 / 0
     }
@@ -41,6 +41,7 @@ Block Counterfactual {
     int arr route_capacity[2] = 0
     int arr route_retained_ppm[2] = 0
     int arr preservation_effect_ppm[2] = 0
+    int arr preservation_loss_risk_ppm[2] = 0
     int arr transport_potential_ppm[2] = 0
 
     fn accumulate_year(int result_slot, int cells) nil {
@@ -91,6 +92,9 @@ Block Counterfactual {
             }
             settlement = settlement + 1
         }
+        preservation_loss_risk_ppm[result_slot]
+            = fk_parameters.Parameters.contextual_knowledge_loss_probability_ppm(
+                10000, 1000000, 0, preservation_effect_ppm[result_slot])
     }
 
     fn run(int result_slot, int effects_enabled) nil {
@@ -124,6 +128,7 @@ Block Counterfactual {
         if metric_code == 8 { return route_capacity[result_slot] }
         if metric_code == 9 { return route_retained_ppm[result_slot] }
         if metric_code == 10 { return preservation_effect_ppm[result_slot] }
+        if metric_code == 11 { return preservation_loss_risk_ppm[result_slot] }
         return 0
     }
 }
@@ -153,6 +158,8 @@ int active_route_retention = Counterfactual.metric(9, 0)
 int neutral_route_retention = Counterfactual.metric(9, 1)
 int active_preservation = Counterfactual.metric(10, 0)
 int neutral_preservation = Counterfactual.metric(10, 1)
+int active_preservation_risk = Counterfactual.metric(11, 0)
+int neutral_preservation_risk = Counterfactual.metric(11, 1)
 print(active_population)
 print(neutral_population)
 print(active_production)
@@ -171,6 +178,8 @@ print(active_route_retention)
 print(neutral_route_retention)
 print(active_preservation)
 print(neutral_preservation)
+print(active_preservation_risk)
+print(neutral_preservation_risk)
 if active_checksum == neutral_checksum {
     print("FAIL capabilities change causal simulation state")
     int checksum_failure = 1 / 0
@@ -187,9 +196,13 @@ if active_population < neutral_population {
     print("FAIL capability feedback lowers long-horizon population")
     int population_failure = 1 / 0
 }
-if active_losses >= neutral_losses {
-    print("FAIL preservation lowers long-horizon knowledge losses")
+if active_losses > neutral_losses {
+    print("FAIL preservation does not increase realized knowledge losses")
     int knowledge_loss_failure = 1 / 0
+}
+if active_preservation_risk >= neutral_preservation_risk {
+    print("FAIL preservation lowers equal-exposure knowledge-loss risk")
+    int knowledge_risk_failure = 1 / 0
 }
 if active_route_capacity <= neutral_route_capacity {
     print("FAIL route capability raises physical carrying capacity")

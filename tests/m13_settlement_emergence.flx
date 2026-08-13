@@ -1,0 +1,109 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+Block EmergenceCounterfactual {
+    int arr settlements[2] = 0
+    int arr population[2] = 0
+    int arr events[2] = 0
+
+    fn run(int slot, int consumers) nil {
+        expect(fk_protocol.Protocol.create_session(918273) > 0,
+            "create emergence branch")
+        fk_simulation.SettlementEmergence.set_consumers_enabled(consumers)
+        expect(fk_session.Session.start() == 1, "start emergence branch")
+        expect(fk_session.Session.advance(100) == 1, "advance emergence branch")
+        settlements[slot] = fk_simulation.Simulation.active_settlement_count()
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        events[slot] = fk_simulation.SettlementEmergence.formation_event_count()
+        expect(fk_session.Session.close() == 1, "close emergence branch")
+    }
+
+    fn value(int field, int slot) int {
+        if field == 1 { return settlements[slot] }
+        if field == 2 { return population[slot] }
+        return events[slot]
+    }
+}
+
+EmergenceCounterfactual.run(0, 1)
+EmergenceCounterfactual.run(1, 0)
+expect(EmergenceCounterfactual.value(1, 0) > 0,
+    "continuous hazard forms at least one settlement")
+expect(EmergenceCounterfactual.value(3, 0)
+    == EmergenceCounterfactual.value(1, 0),
+    "each formation event creates one settlement")
+expect(EmergenceCounterfactual.value(1, 1) == 0
+    && EmergenceCounterfactual.value(3, 1) == 0,
+    "consumer ablation prevents formation")
+expect(EmergenceCounterfactual.value(2, 0) > 0
+    && EmergenceCounterfactual.value(2, 1) > 0,
+    "both branches preserve living population")
+
+expect(fk_protocol.Protocol.create_session(515151) > 0,
+    "create conservation session")
+int before = fk_simulation.Simulation.total_population_all()
+expect(fk_simulation.Simulation.form_settlement(1) == 1,
+    "direct formation fixture")
+expect(fk_simulation.Simulation.total_population_all() == before,
+    "settlement formation never spawns population")
+expect(fk_simulation.Simulation.settlement_population(0)
+    <= fk_simulation.Simulation.total_population(1),
+    "concentrated population remains a subset")
+expect(fk_session.Session.close() == 1, "close conservation session")
+
+expect(fk_protocol.Protocol.create_session(515151) > 0,
+    "create place-use observation session")
+expect(fk_session.Session.start() == 1, "start place-use observation session")
+expect(fk_session.Session.advance(20) == 1, "advance place-use memory")
+int place_cell = 0
+int positive_attachment = 0
+while place_cell < fk_world.World.cell_count() {
+    expect(fk_simulation.PlaceUse.recurrence(place_cell) >= 0
+        && fk_simulation.PlaceUse.recurrence(place_cell) <= 1000000,
+        "place recurrence bounded")
+    expect(fk_simulation.PlaceUse.turnover(place_cell) >= 0
+        && fk_simulation.PlaceUse.turnover(place_cell) <= 1000000,
+        "place turnover bounded")
+    expect(fk_simulation.PlaceUse.attachment(place_cell) >= 0
+        && fk_simulation.PlaceUse.attachment(place_cell) <= 1000000,
+        "place attachment bounded")
+    positive_attachment = positive_attachment
+        + fk_simulation.PlaceUse.attachment(place_cell)
+    place_cell = place_cell + 1
+}
+expect(positive_attachment > 0, "recurrent occupied places accumulate evidence")
+expect(fk_session.Session.close() == 1, "close place-use observation session")
+
+print(EmergenceCounterfactual.value(1, 0))
+print(EmergenceCounterfactual.value(2, 0))
+print(EmergenceCounterfactual.value(2, 1))
+print("PASS m13_settlement_emergence")

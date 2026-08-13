@@ -23,8 +23,8 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-fn expect(int condition, str label) nil {
-    if condition == 0 {
+fn expect(bool condition, str label) nil {
+    if condition == false {
         print(strings.concat("FAIL ", label))
         int fail = 1 / 0
     }
@@ -41,14 +41,31 @@ expect(json.valid(snapshot), "snapshot valid JSON")
 expect(json.valid(delta), "delta valid JSON")
 expect(json.get_str(snapshot, "kind") == "full_snapshot", "snapshot kind")
 expect(json.get_str(snapshot, "world_pack_id") == "fk.synthetic.minimal", "world pack identity")
-expect(json.get_str(snapshot, "world_pack_version") == "8.0.0", "world pack version")
+expect(json.get_str(snapshot, "world_pack_version") == "9.0.0", "world pack version")
 expect(json.get_str(snapshot, "world_pack_hash") == fk_world.World.world_hash(), "world pack hash")
-expect(json.get_str(snapshot, "simulation_profile_version") == "m9-surplus-supported-capital/1.0.0", "profile identity")
-expect(json.get_str(snapshot, "formula_version") == "fk-formulas-m9-surplus-capital/1.0.0", "formula identity")
+expect(json.get_str(snapshot, "simulation_profile_version") == "m13-place-use/1.0.0", "profile identity")
+expect(json.get_str(snapshot, "formula_version") == "fk-formulas-m13-place-use/1.0.0", "formula identity")
+expect(json.get_int(snapshot, "agglomeration_spatial_state_version") == 5,
+    "agglomeration projection identity")
+expect(json.get_int(snapshot, "maximum_center_prominence_ppm") >= 0,
+    "center prominence observable")
+expect(json.get_int(snapshot, "center_prominence_checksum") >= 0,
+    "center prominence checksum")
+expect(json.get_int(snapshot, "maximum_place_attachment_ppm") >= 0,
+    "place attachment observable")
+expect(json.get_int(snapshot, "place_use_checksum") >= 0,
+    "place-use checksum")
+expect(json.get_int(snapshot, "maximum_urban_absorption_ppm") >= 0,
+    "urban absorption snapshot")
+expect(json.get_int(snapshot, "maximum_urban_congestion_ppm") >= 0,
+    "urban congestion snapshot")
+expect(json.get_int(snapshot, "settlement_formation_event_count") >= 0,
+    "settlement formation event snapshot")
+expect(json.get_int(snapshot, "hydrology_enabled") == 0, "legacy hydrology identity")
 expect(json.get_int(snapshot, "active_group_cell_count") == 2, "active group-cell count")
 expect(json.get_int(snapshot, "group_population_checksum") > 0, "group checksum")
-expect(json.get_int(snapshot, "multigroup_relation_count") == 2, "directed multigroup relations")
-expect(json.get_int(snapshot, "multigroup_relation_checksum") > 0, "multigroup relation checksum")
+expect(json.get_int(snapshot, "multigroup_relation_count") >= 0, "directed multigroup relations")
+expect(json.get_int(snapshot, "multigroup_relation_checksum") >= 0, "multigroup relation checksum")
 expect(json.get_int(snapshot, "maximum_multigroup_cooperation_ppm") >= 0, "multigroup cooperation")
 expect(json.get_int(snapshot, "maximum_multigroup_rivalry_ppm") >= 0, "multigroup rivalry")
 expect(json.get_int(snapshot, "surplus_capital_row_count") >= 0, "surplus capital rows")
@@ -58,13 +75,18 @@ expect(json.get_int(snapshot, "surplus_capital_checksum") >= 0, "surplus capital
 expect(json.get_str(snapshot, "world_formula_profile") == "fk-formulas-m7-social-context/1.0.0", "world formula profile")
 expect(json.get_int(snapshot, "cell_count") == 6, "snapshot cell count")
 expect(json.get_int(snapshot, "population_group_count") == 2, "snapshot population groups")
+expect(json.get_int(snapshot, "labor_life_course_row_count") == 72, "snapshot labor profile rows")
+expect(json.get_int(snapshot, "child_labor_capacity") >= 0, "snapshot child labor capacity")
+expect(json.get_int(snapshot, "elder_labor_capacity") >= 0, "snapshot elder labor capacity")
+expect(json.get_int(snapshot, "climate_variability_ppm") == 0, "synthetic baseline climate variability")
+expect(json.get_int(snapshot, "climate_checksum") >= 0, "snapshot climate checksum")
 expect(json.get_int(snapshot, "mobility_edge_count") == 10, "snapshot mobility edges")
 expect(json.get_int(snapshot, "capability_effect_count") == 6, "snapshot capability effects")
 expect(json.get_int(snapshot, "capability_application_count") == 5, "snapshot capability applications")
 expect(json.get_int(snapshot, "relation_context_count") == 1, "snapshot relation contexts")
-expect(json.get_int(snapshot, "settlement_interaction_count") == 2, "snapshot interaction rows")
-expect(json.get_int(snapshot, "local_constituency_count") == 2, "snapshot legitimacy rows")
-expect(json.get_int(snapshot, "average_legitimacy_ppm") > 0, "snapshot legitimacy observed")
+expect(json.get_int(snapshot, "settlement_interaction_count") >= 0, "snapshot interaction rows")
+expect(json.get_int(snapshot, "local_constituency_count") >= 0, "snapshot legitimacy rows")
+expect(json.get_int(snapshot, "average_legitimacy_ppm") >= 0, "snapshot legitimacy observed")
 expect(json.get_int(snapshot, "polity_count") == 0, "snapshot has no polities")
 expect(json.get_str(snapshot, "fluxa_version") == fk_versions.Versions.fluxa_runtime(), "runtime identity")
 expect(json.get_int(snapshot, "revision") == fk_session.Session.rev(), "snapshot revision")

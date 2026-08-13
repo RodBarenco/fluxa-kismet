@@ -1,0 +1,54 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+float female_share = math.to_float(fk_parameters.Parameters.female_fraction_ppm()) / 1000000.0
+float reconstructed_nrr = fk_parameters.Parameters.adult_asfr_base_year()
+    * female_share
+    * fk_parameters.Parameters.baseline_child_entry_probability()
+    * fk_parameters.Parameters.baseline_adult_exposure_years()
+float target_nrr = fk_parameters.Parameters.baseline_net_reproduction_target()
+expect(math.abs(reconstructed_nrr - target_nrr) < 0.000001,
+    "ASFR reconstructs the declared net reproduction target")
+expect(target_nrr > 1.0, "food-secure synthetic baseline is not sub-replacement")
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load replacement fixture")
+expect(fk_protocol.Protocol.create_session(918273) > 0, "create replacement session")
+expect(fk_session.Session.start() == 1, "start replacement session")
+int initial_population = fk_simulation.Simulation.total_population_all()
+expect(fk_session.Session.advance(600) == 1, "advance replacement scenario")
+int final_population = fk_simulation.Simulation.total_population_all()
+expect(final_population > initial_population,
+    "food-secure fixture grows instead of collapsing from hidden sub-replacement")
+print(strings.concat("NRR ", target_nrr))
+print(strings.concat("ASFR ", fk_parameters.Parameters.adult_asfr_base_year()))
+print(strings.concat("POPULATION ", initial_population, " -> ", final_population))
+print("PASS m9_demographic_replacement")

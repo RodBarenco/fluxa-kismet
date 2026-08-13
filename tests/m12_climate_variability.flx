@@ -1,0 +1,91 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import std time
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+fn annual_production() int {
+    int total = 0
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        total = total + fk_simulation.Simulation.produced(cell)
+        cursor = cursor + 1
+    }
+    return total
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load schema-9 climate pack")
+expect(fk_world.World.climate_variability_ppm() > 0, "pack declares variability")
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create active climate session")
+expect(fk_session.Session.start() == 1, "start active climate session")
+int year = 0
+int changed_factor = 0
+while year < 10 {
+    expect(fk_session.Session.advance(1) == 1, "advance active climate tick")
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        int factor = fk_simulation.Climate.raw_production_factor(cell)
+        expect(factor >= 100000 && factor <= 2000000, "climate factor bounded")
+        if factor != 1000000 { changed_factor = 1 }
+        cursor = cursor + 1
+    }
+    year = year + 1
+}
+expect(changed_factor == 1, "climate varies through time")
+int active_climate_checksum = fk_simulation.Climate.causal_checksum()
+int active_production = annual_production()
+int active_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+expect(fk_session.Session.close() == 1, "close active climate session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create neutral climate session")
+fk_simulation.Climate.set_consumers_enabled(0)
+expect(fk_session.Session.start() == 1, "start neutral climate session")
+year = 0
+while year < 10 {
+    expect(fk_session.Session.advance(1) == 1, "advance neutral climate tick")
+    year = year + 1
+}
+int neutral_climate_checksum = fk_simulation.Climate.causal_checksum()
+int neutral_production = annual_production()
+int neutral_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+
+expect(active_climate_checksum == neutral_climate_checksum,
+    "consumer ablation preserves observed climate")
+expect(active_production != neutral_production,
+    "climate changes physical production")
+expect(active_simulation_checksum != neutral_simulation_checksum,
+    "climate closes into later causal state")
+print(active_climate_checksum)
+print(active_production)
+print(neutral_production)
+print("PASS m12_climate_variability")

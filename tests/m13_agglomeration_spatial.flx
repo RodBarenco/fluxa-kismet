@@ -1,0 +1,95 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+expect(fk_protocol.Protocol.create_session(515151) > 0, "create M13 session")
+expect(fk_simulation.Simulation.form_settlement(1) == 1,
+    "first explicit spatial fixture")
+expect(fk_simulation.Simulation.form_settlement(3) == 1,
+    "second explicit spatial fixture")
+expect(fk_session.Session.start() == 1, "start M13 session")
+expect(fk_session.Session.advance(20) == 1, "accumulate spatial state")
+expect(fk_simulation.Agglomeration.step(fk_session.Session.now()) == 1,
+    "project current spatial state")
+expect(fk_simulation.Simulation.active_settlement_count() >= 2,
+    "fixture exposes multiple settlements")
+
+int settlement = 0
+while settlement < fk_simulation.Simulation.active_settlement_count() {
+    expect(fk_simulation.Agglomeration.anchor_land_area(settlement) > 0,
+        "anchor land area positive")
+    expect(fk_simulation.Agglomeration.settlement_tile_equivalent_ppm(settlement) > 0,
+        "continuous tile equivalent positive")
+    expect(fk_simulation.Agglomeration.settlement_boundary_reach_ppm(settlement) > 0,
+        "centered boundary reach positive")
+    expect(fk_simulation.Agglomeration.settlement_minimum_cells(settlement) >= 1,
+        "physical footprint has a cell lower bound")
+    settlement = settlement + 1
+}
+
+int cell = 0
+int fringe_cells = 0
+int persistent_prominence = 0
+int independent_candidates = 0
+while cell < fk_world.World.cell_count() {
+    int core = fk_simulation.Agglomeration.cell_core_ppm(cell)
+    int fringe = fk_simulation.Agglomeration.cell_fringe_ppm(cell)
+    int dispersed = fk_simulation.Agglomeration.cell_dispersed_ppm(cell)
+    expect(core >= 0 && fringe >= 0 && dispersed >= 0,
+        "soft spatial shares nonnegative")
+    expect(core + fringe + dispersed == 1000000,
+        "core fringe dispersed identity")
+    if fringe > 0 { fringe_cells = fringe_cells + 1 }
+    expect(fk_simulation.CenterProminence.raw(cell) >= 0
+        && fk_simulation.CenterProminence.raw(cell) <= 1000000,
+        "raw center prominence bounded")
+    expect(fk_simulation.CenterProminence.persistent(cell) >= 0
+        && fk_simulation.CenterProminence.persistent(cell) <= 1000000,
+        "persistent center prominence bounded")
+    expect(fk_simulation.Simulation.urban_absorption(cell) >= 0
+        && fk_simulation.Simulation.urban_absorption(cell) <= 1000000,
+        "urban absorption bounded")
+    expect(fk_simulation.Simulation.urban_congestion(cell) >= 0
+        && fk_simulation.Simulation.urban_congestion(cell) <= 1000000,
+        "urban congestion bounded")
+    persistent_prominence = persistent_prominence
+        + fk_simulation.CenterProminence.persistent(cell)
+    independent_candidates = independent_candidates
+        + fk_simulation.Agglomeration.cell_independent_center_signal_ppm(cell)
+    cell = cell + 1
+}
+expect(fringe_cells > fk_simulation.Simulation.active_settlement_count(),
+    "functional fringe crosses anchor cells")
+expect(persistent_prominence > 0, "prominence accumulates through time")
+expect(independent_candidates > 0, "unclaimed prominence remains continuous")
+expect(fk_session.Session.close() == 1, "close M13 session")
+print(fringe_cells)
+print("PASS m13_agglomeration_spatial")

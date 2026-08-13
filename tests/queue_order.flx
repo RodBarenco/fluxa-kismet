@@ -23,8 +23,8 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-fn expect(int condition, str label) nil {
-    if condition == 0 {
+fn expect(bool condition, str label) nil {
+    if condition == false {
         print(strings.concat("FAIL ", label))
         int fail = 1 / 0
     }

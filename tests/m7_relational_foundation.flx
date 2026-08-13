@@ -27,6 +27,8 @@ int loaded = fk_world.World.load("packs/synthetic-minimal")
 if loaded != 1 { int load_failure = 1 / 0 }
 int created = fk_protocol.Protocol.create_session(717171)
 if created <= 0 { int create_failure = 1 / 0 }
+if fk_simulation.Simulation.form_settlement(1) != 1 { int first_fixture_failure = 1 / 0 }
+if fk_simulation.Simulation.form_settlement(3) != 1 { int second_fixture_failure = 1 / 0 }
 int started = fk_session.Session.start()
 if started != 1 { int start_failure = 1 / 0 }
 int advanced = fk_session.Session.advance(30)

@@ -1,7 +1,7 @@
 [project]
 name = "fluxa-kismet"
 id = "org.fluxa.kismet"
-version = "0.15.0"
+version = "0.28.0"
 entry = "main.flx"
 type = "headless"
 
@@ -11,8 +11,9 @@ module_cap = 32
 gc_cap = 1024
 prst_cap = 64
 prst_graph_cap = 256
-ast_pool_cap = 24576
-ast_str_pool_cap = 262144
+warm_func_cap = 1024
+ast_pool_cap = 32768
+ast_str_pool_cap = 524288
 
 [libs]
 std.math = "1.0"
@@ -22,3 +23,11 @@ std.strings = "1.0"
 std.cabi = "1.0"
 std.crypto = "1.0"
 std.fs = "1.0"
+std.libv = "1.0"
+std.time = "1.0"
+
+[libs.json]
+# Full control/debug snapshots are currently about 2.7 KiB. Keep explicit
+# headroom here; World Packs use json2's heap-backed DOM and are not constrained
+# by this std.json value-string reserve.
+max_str_bytes = 16384

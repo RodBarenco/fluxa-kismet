@@ -30,6 +30,18 @@ Block Snapshot {
         out = json.set(out, "cell_count", json.from_int(fk_world.World.cell_count()))
         out = json.set(out, "resource_definition_count", json.from_int(fk_world.World.resource_count()))
         out = json.set(out, "resource_occurrence_count", json.from_int(fk_world.World.occurrence_count()))
+        out = json.set(out, "climate_variability_ppm", json.from_int(fk_world.World.climate_variability_ppm()))
+        out = json.set(out, "climate_regional_anomaly_ppm", json.from_int(fk_simulation.Climate.regional_anomaly_ppm()))
+        out = json.set(out, "climate_checksum", json.from_int(fk_simulation.Climate.causal_checksum()))
+        out = json.set(out, "extreme_event_checksum", json.from_int(fk_simulation.Extremes.causal_checksum()))
+        out = json.set(out, "hydrology_enabled", json.from_int(fk_world.World.hydrology_enabled()))
+        out = json.set(out, "soil_water_capacity_mm", json.from_int(fk_world.World.soil_water_capacity_mm()))
+        out = json.set(out, "hydrology_checksum", json.from_int(fk_simulation.Hydrology.causal_checksum()))
+        out = json.set(out, "drought_event_count", json.from_int(fk_simulation.Extremes.total_events(0)))
+        out = json.set(out, "flood_event_count", json.from_int(fk_simulation.Extremes.total_events(1)))
+        out = json.set(out, "storm_event_count", json.from_int(fk_simulation.Extremes.total_events(2)))
+        out = json.set(out, "wildfire_event_count", json.from_int(fk_simulation.Extremes.total_events(3)))
+        out = json.set(out, "geological_event_count", json.from_int(fk_simulation.Extremes.total_events(4)))
         out = json.set(out, "population_group_count", json.from_int(fk_world.World.population_count()))
         out = json.set(out, "active_group_cell_count", json.from_int(fk_simulation.Groups.active_cell_group_count()))
         out = json.set(out, "group_population_checksum", json.from_int(fk_simulation.Groups.causal_checksum()))
@@ -43,6 +55,9 @@ Block Snapshot {
         out = json.set(out, "maximum_productive_capital_effect_ppm", json.from_int(fk_relations.SurplusCapital.maximum_productive_effect()))
         out = json.set(out, "surplus_capital_checksum", json.from_int(fk_relations.SurplusCapital.causal_checksum()))
         out = json.set(out, "population_total", json.from_int(fk_simulation.Simulation.total_population_all()))
+        out = json.set(out, "labor_life_course_row_count", json.from_int(fk_world.World.labor_life_course_row_count()))
+        out = json.set(out, "child_labor_capacity", json.from_int(fk_simulation.Simulation.total_child_labor_capacity()))
+        out = json.set(out, "elder_labor_capacity", json.from_int(fk_simulation.Simulation.total_elder_labor_capacity()))
         out = json.set(out, "demographic_cohort_count", json.from_int(fk_world.World.cell_count() * 3))
         out = json.set(out, "mobility_edge_count", json.from_int(fk_world.World.mobility_edge_count()))
         out = json.set(out, "knowledge_definition_count", json.from_int(fk_world.World.knowledge_definition_count()))
@@ -51,7 +66,24 @@ Block Snapshot {
         out = json.set(out, "capability_application_count", json.from_int(fk_world.World.capability_application_field(-1, 0)))
         out = json.set(out, "relation_context_count", json.from_int(fk_world.World.relation_context_count()))
         out = json.set(out, "settlement_count", json.from_int(fk_simulation.Simulation.active_settlement_count()))
+        out = json.set(out, "agglomeration_spatial_state_version", json.from_int(5))
+        out = json.set(out, "maximum_center_prominence_ppm", json.from_int(
+            fk_simulation.CenterProminence.maximum_persistent()))
+        out = json.set(out, "center_prominence_checksum", json.from_int(
+            fk_simulation.CenterProminence.checksum()))
+        out = json.set(out, "maximum_place_attachment_ppm", json.from_int(
+            fk_simulation.PlaceUse.maximum_attachment()))
+        out = json.set(out, "place_use_checksum", json.from_int(
+            fk_simulation.PlaceUse.checksum()))
+        out = json.set(out, "maximum_urban_absorption_ppm", json.from_int(
+            fk_simulation.Simulation.maximum_urban_absorption()))
+        out = json.set(out, "maximum_urban_congestion_ppm", json.from_int(
+            fk_simulation.Simulation.maximum_urban_congestion()))
+        out = json.set(out, "settlement_formation_event_count", json.from_int(
+            fk_simulation.SettlementEmergence.formation_event_count()))
         out = json.set(out, "active_trade_route_count", json.from_int(fk_simulation.Simulation.active_trade_route_count()))
+        out = json.set(out, "settlements_above_local_food_capacity", json.from_int(
+            fk_simulation.Simulation.settlements_above_local_food_capacity()))
         out = json.set(out, "knowledge_state_count", json.from_int(fk_knowledge.Knowledge.knowledge_state_count()))
         out = json.set(out, "adopted_knowledge_count", json.from_int(fk_knowledge.Knowledge.adopted_knowledge_count()))
         out = json.set(out, "active_institution_count", json.from_int(fk_knowledge.Knowledge.active_institution_count()))

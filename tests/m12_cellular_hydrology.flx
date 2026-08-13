@@ -1,0 +1,99 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load schema-11 hydrology pack")
+expect(fk_world.World.hydrology_enabled() == 1, "hydrology activated by pack")
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create hydrology session")
+expect(fk_session.Session.start() == 1, "start hydrology session")
+int year = 0
+int total_rain = 0
+int total_river = 0
+int total_et = 0
+int total_runoff = 0
+int minimum_factor = 1000000
+int maximum_factor = 0
+while year < 10 {
+    expect(fk_session.Session.advance(1) == 1, "advance hydrology tick")
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        expect(fk_simulation.Hydrology.conservation_error(cell) == 0,
+            "cellular water mass conserved")
+        expect(fk_simulation.Hydrology.soil(cell) >= 0, "soil stock nonnegative")
+        expect(fk_simulation.Hydrology.ground(cell) >= 0, "ground stock nonnegative")
+        expect(fk_simulation.Hydrology.surface(cell) >= 0, "surface stock nonnegative")
+        int factor = fk_simulation.Hydrology.raw_production_factor(cell)
+        expect(factor >= 0 && factor <= 1000000, "water response bounded")
+        if factor < minimum_factor { minimum_factor = factor }
+        if factor > maximum_factor { maximum_factor = factor }
+        total_rain = total_rain + fk_simulation.Hydrology.rain(cell)
+        total_river = total_river + fk_simulation.Hydrology.river(cell)
+        total_et = total_et + fk_simulation.Hydrology.actual_et(cell)
+        total_runoff = total_runoff + fk_simulation.Hydrology.runoff(cell)
+        if fk_world.World.cell_river(cell) == 0 {
+            expect(fk_simulation.Hydrology.river(cell) == 0,
+                "river boundary input follows physical river class")
+        }
+        cursor = cursor + 1
+    }
+    year = year + 1
+}
+expect(total_rain > 0, "precipitation enters water ledger")
+expect(total_river > 0, "river renewal enters water ledger")
+expect(total_et > 0, "evapotranspiration exits water ledger")
+expect(total_runoff > 0, "runoff exits water ledger")
+expect(minimum_factor < maximum_factor, "water access differentiates cells")
+int active_hydrology_checksum = fk_simulation.Hydrology.causal_checksum()
+int active_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+expect(fk_session.Session.close() == 1, "close active hydrology session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create hydrology ablation session")
+fk_simulation.Hydrology.set_consumers_enabled(0)
+expect(fk_session.Session.start() == 1, "start hydrology ablation session")
+year = 0
+while year < 10 {
+    expect(fk_session.Session.advance(1) == 1, "advance hydrology ablation tick")
+    year = year + 1
+}
+expect(active_hydrology_checksum == fk_simulation.Hydrology.causal_checksum(),
+    "consumer ablation preserves physical water trajectory")
+expect(active_simulation_checksum != fk_simulation.Simulation.causal_checksum(),
+    "water availability closes into later causal state")
+expect(fk_session.Session.close() == 1, "close hydrology ablation session")
+print(total_rain)
+print(total_river)
+print(total_et)
+print(total_runoff)
+print(minimum_factor)
+print(maximum_factor)
+print("PASS m12_cellular_hydrology")

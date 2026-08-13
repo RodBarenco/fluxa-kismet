@@ -6,36 +6,38 @@ Block Relations {
     int rows = 0
     int last_tick = 0
     int interaction_consumers_enabled = 1
-    int arr settlement_a[64] = 0
-    int arr settlement_b[64] = 0
-    int arr accessibility_ppm[64] = 0
-    int arr trade_interdependence_ppm[64] = 0
-    int arr migration_contact_ppm[64] = 0
-    int arr food_security_similarity_ppm[64] = 0
-    int arr price_convergence_ppm[64] = 0
-    int arr knowledge_overlap_ppm[64] = 0
-    int arr coordination_overlap_ppm[64] = 0
-    int arr trust_memory_ppm[64] = 0
-    int arr tension_ppm[64] = 0
-    int arr agglutination_ppm[64] = 0
-    int arr kinship_overlap_ppm[64] = 0
-    int arr language_overlap_ppm[64] = 0
-    int arr custom_overlap_ppm[64] = 0
-    int arr symbolic_affinity_ppm[64] = 0
-    int arr ritual_contact_ppm[64] = 0
-    int arr common_threat_ppm[64] = 0
-    int arr conflict_memory_ppm[64] = 0
-    int arr expected_extraction_ppm[64] = 0
-    int arr interaction_contact_ppm[64] = 0
-    int arr interaction_pace_ppm[64] = 0
-    int arr settlement_density_ppm[16] = 0
-    int arr settlement_reach_ppm[16] = 0
-    int arr settlement_interaction_ppm[16] = 0
-    int arr settlement_pace_ppm[16] = 0
+    int arr settlement_a[2016] = 0
+    int arr settlement_b[2016] = 0
+    int arr accessibility_ppm[2016] = 0
+    int arr trade_interdependence_ppm[2016] = 0
+    int arr migration_contact_ppm[2016] = 0
+    int arr food_security_similarity_ppm[2016] = 0
+    int arr price_convergence_ppm[2016] = 0
+    int arr knowledge_overlap_ppm[2016] = 0
+    int arr coordination_overlap_ppm[2016] = 0
+    int arr trust_memory_ppm[2016] = 0
+    int arr tension_ppm[2016] = 0
+    int arr agglutination_ppm[2016] = 0
+    int arr kinship_overlap_ppm[2016] = 0
+    int arr language_overlap_ppm[2016] = 0
+    int arr custom_overlap_ppm[2016] = 0
+    int arr symbolic_affinity_ppm[2016] = 0
+    int arr ritual_contact_ppm[2016] = 0
+    int arr common_threat_ppm[2016] = 0
+    int arr conflict_memory_ppm[2016] = 0
+    int arr expected_extraction_ppm[2016] = 0
+    int arr interaction_contact_ppm[2016] = 0
+    int arr interaction_pace_ppm[2016] = 0
+    int arr settlement_density_ppm[64] = 0
+    int arr settlement_reach_ppm[64] = 0
+    int arr settlement_interaction_ppm[64] = 0
+    int arr settlement_pace_ppm[64] = 0
+    int accessibility_cache_count = 0
+    int arr accessibility_by_pair[4096] = 0
 
-    fn clear_rows() nil {
+    fn clear_rows(int row_count, int settlement_count) nil {
         int i = 0
-        while i < 64 {
+        while i < row_count {
             settlement_a[i] = 0  settlement_b[i] = 0
             accessibility_ppm[i] = 0  trade_interdependence_ppm[i] = 0
             migration_contact_ppm[i] = 0  food_security_similarity_ppm[i] = 0
@@ -50,16 +52,29 @@ Block Relations {
             i = i + 1
         }
         i = 0
-        while i < 16 {
+        while i < settlement_count {
             settlement_density_ppm[i] = 0  settlement_reach_ppm[i] = 0
             settlement_interaction_ppm[i] = 0  settlement_pace_ppm[i] = 0
             i = i + 1
         }
+        int a = 0
+        while a < settlement_count {
+            int b = 0
+            while b < settlement_count {
+                accessibility_by_pair[a * 64 + b] = 0
+                b = b + 1
+            }
+            a = a + 1
+        }
+        accessibility_cache_count = 0
     }
 
     fn initialize() int {
-        initialized = 0  last_error = 0  rows = 0  last_tick = 0
-        clear_rows()
+        int previous_rows = rows
+        int previous_settlements = accessibility_cache_count
+        initialized = 0  last_error = 0  last_tick = 0
+        clear_rows(previous_rows, previous_settlements)
+        rows = 0
         fk_relation_bus.RelationBus.clear()
         if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
         initialized = 1
@@ -67,36 +82,36 @@ Block Relations {
     }
 
     fn direct_accessibility(int cell_a, int cell_b) int {
-        int id_a = fk_world.World.cell_identifier(cell_a)
         int id_b = fk_world.World.cell_identifier(cell_b)
         int best_cost = 2147483647
-        int edge = 0
-        while edge < fk_world.World.mobility_edge_count() {
-            int from_id = fk_world.World.mobility_from(edge)
-            int to_id = fk_world.World.mobility_to(edge)
-            if from_id == id_a && to_id == id_b {
+        int edge = fk_world.World.mobility_first_outgoing(cell_a)
+        int remaining = fk_world.World.mobility_outgoing_count(cell_a)
+        while edge >= 0 && remaining > 0 {
+            if fk_world.World.mobility_to(edge) == id_b {
                 int cost = fk_world.World.mobility_cost(edge)
                 if cost < best_cost { best_cost = cost }
             }
-            edge = edge + 1
+            edge = fk_world.World.mobility_next_outgoing(edge)
+            remaining = remaining - 1
         }
         if best_cost == 2147483647 {
-            int first = 0
-            while first < fk_world.World.mobility_edge_count() {
-                if fk_world.World.mobility_from(first) == id_a {
-                    int transit = fk_world.World.mobility_to(first)
-                    int second = 0
-                    while second < fk_world.World.mobility_edge_count() {
-                        if fk_world.World.mobility_from(second) == transit
-                            && fk_world.World.mobility_to(second) == id_b {
+            int first = fk_world.World.mobility_first_outgoing(cell_a)
+            int first_remaining = fk_world.World.mobility_outgoing_count(cell_a)
+            while first >= 0 && first_remaining > 0 {
+                int transit = fk_world.World.mobility_to_slot(first)
+                int second = fk_world.World.mobility_first_outgoing(transit)
+                int second_remaining = fk_world.World.mobility_outgoing_count(transit)
+                while second >= 0 && second_remaining > 0 {
+                        if fk_world.World.mobility_to(second) == id_b {
                             int path_cost = fk_world.World.mobility_cost(first)
                                 + fk_world.World.mobility_cost(second)
                             if path_cost < best_cost { best_cost = path_cost }
                         }
-                        second = second + 1
-                    }
+                    second = fk_world.World.mobility_next_outgoing(second)
+                    second_remaining = second_remaining - 1
                 }
-                first = first + 1
+                first = fk_world.World.mobility_next_outgoing(first)
+                first_remaining = first_remaining - 1
             }
         }
         if best_cost == 2147483647 { return 0 }
@@ -104,21 +119,48 @@ Block Relations {
     }
 
     fn pair_trade(int cell_a, int cell_b) int {
-        int id_a = fk_world.World.cell_identifier(cell_a)
-        int id_b = fk_world.World.cell_identifier(cell_b)
         int delivered = 0
-        int edge = 0
-        while edge < fk_world.World.mobility_edge_count() {
-            int from_id = fk_world.World.mobility_from(edge)
-            int to_id = fk_world.World.mobility_to(edge)
-            if from_id == id_a && to_id == id_b { delivered = delivered + fk_simulation.Simulation.route_delivered(edge) }
-            if from_id == id_b && to_id == id_a { delivered = delivered + fk_simulation.Simulation.route_delivered(edge) }
-            edge = edge + 1
+        int edge = fk_world.World.mobility_first_outgoing(cell_a)
+        int remaining = fk_world.World.mobility_outgoing_count(cell_a)
+        while edge >= 0 && remaining > 0 {
+            if fk_world.World.mobility_to_slot(edge) == cell_b {
+                delivered = delivered + fk_simulation.Simulation.route_delivered(edge)
+            }
+            edge = fk_world.World.mobility_next_outgoing(edge)
+            remaining = remaining - 1
+        }
+        edge = fk_world.World.mobility_first_outgoing(cell_b)
+        remaining = fk_world.World.mobility_outgoing_count(cell_b)
+        while edge >= 0 && remaining > 0 {
+            if fk_world.World.mobility_to_slot(edge) == cell_a {
+                delivered = delivered + fk_simulation.Simulation.route_delivered(edge)
+            }
+            edge = fk_world.World.mobility_next_outgoing(edge)
+            remaining = remaining - 1
         }
         int need = fk_simulation.Simulation.required(cell_a) + fk_simulation.Simulation.required(cell_b)
         int ratio = fk_math.MathContract.ratio_ppm(delivered, need)
         if ratio > 1000000 { return 1000000 }
         return ratio
+    }
+
+    fn rebuild_accessibility_cache(int count) nil {
+        int a = 0
+        while a < count {
+            int cell_a = fk_simulation.Simulation.settlement_anchor_slot(a)
+            int b = 0
+            while b < count {
+                int value = 1000000
+                if a != b {
+                    int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
+                    value = direct_accessibility(cell_a, cell_b)
+                }
+                accessibility_by_pair[a * 64 + b] = value
+                b = b + 1
+            }
+            a = a + 1
+        }
+        accessibility_cache_count = count
     }
 
     fn pair_migration(int cell_a, int cell_b) int {
@@ -184,12 +226,10 @@ Block Relations {
         int reference_density = fk_parameters.Parameters.settlement_density_people_per_km2()
         settlement_density_ppm[settlement] = fk_math.MathContract.ratio_ppm(
             density, density + reference_density)
-        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
         int reach = 0  int peers = 0  int other = 0
         while other < count {
             if other != settlement {
-                int other_cell = fk_simulation.Simulation.settlement_anchor_slot(other)
-                reach = reach + direct_accessibility(cell, other_cell)
+                reach = reach + accessibility_by_pair[settlement * 64 + other]
                 peers = peers + 1
             }
             other = other + 1
@@ -236,7 +276,7 @@ Block Relations {
         int cell_a = fk_simulation.Simulation.settlement_anchor_slot(a)
         int cell_b = fk_simulation.Simulation.settlement_anchor_slot(b)
         settlement_a[row] = a  settlement_b[row] = b
-        accessibility_ppm[row] = direct_accessibility(cell_a, cell_b)
+        accessibility_ppm[row] = accessibility_by_pair[a * 64 + b]
         trade_interdependence_ppm[row] = pair_trade(cell_a, cell_b)
         migration_contact_ppm[row] = pair_migration(cell_a, cell_b)
         int far_a = fk_simulation.Simulation.food_adequacy_ppm(cell_a)
@@ -322,6 +362,7 @@ Block Relations {
         fk_relation_bus.RelationBus.clear()
         rows = 0
         int count = fk_simulation.Simulation.active_settlement_count()
+        if count != accessibility_cache_count { rebuild_accessibility_cache(count) }
         int a = 0
         while a < count {
             calculate_settlement_interaction(a, count)
@@ -335,7 +376,7 @@ Block Relations {
         while a < count {
             int b = a + 1
             while b < count {
-                if rows >= 64 { last_error = 10002 return 0 }
+                if rows >= 2016 { last_error = 10002 return 0 }
                 update_row(rows, a, b)
                 update_memory(rows)
                 update_agglutination(rows)
@@ -393,7 +434,7 @@ Block Relations {
     }
     fn settlement_pace(int settlement) int {
         if interaction_consumers_enabled == 0 { return 1000000 }
-        if settlement < 0 || settlement >= 16 { return 1000000 }
+        if settlement < 0 || settlement >= 64 { return 1000000 }
         if settlement_pace_ppm[settlement] <= 0 { return 1000000 }
         return settlement_pace_ppm[settlement]
     }
@@ -509,28 +550,46 @@ Block GroupRelations {
         if fk_simulation.Groups.cell_group_population(cell, target) > 0 {
             return 1000000
         }
-        int best = 0  int other = 0
-        while other < fk_world.World.cell_count() {
-            if fk_simulation.Groups.cell_group_population(other, target) > 0 {
-                int access = Relations.direct_accessibility(cell, other)
-                if access > best { best = access }
-            }
-            other = other + 1
+        int best_cost = 2147483647
+        int first = fk_world.World.mobility_first_outgoing(cell)
+        int first_remaining = fk_world.World.mobility_outgoing_count(cell)
+        while first >= 0 && first_remaining > 0 {
+                int transit_id = fk_world.World.mobility_to(first)
+                int transit = fk_world.World.mobility_to_slot(first)
+                int first_cost = fk_world.World.mobility_cost(first)
+                if transit >= 0
+                    && fk_simulation.Groups.cell_group_population(transit, target) > 0
+                    && first_cost < best_cost { best_cost = first_cost }
+                int second = fk_world.World.mobility_first_outgoing(transit)
+                int second_remaining = fk_world.World.mobility_outgoing_count(transit)
+                while second >= 0 && second_remaining > 0 {
+                        int destination = fk_world.World.mobility_to_slot(second)
+                        int path_cost = first_cost + fk_world.World.mobility_cost(second)
+                        if destination >= 0
+                            && fk_simulation.Groups.cell_group_population(destination, target) > 0
+                            && path_cost < best_cost { best_cost = path_cost }
+                    second = fk_world.World.mobility_next_outgoing(second)
+                    second_remaining = second_remaining - 1
+                }
+            first = fk_world.World.mobility_next_outgoing(first)
+            first_remaining = first_remaining - 1
         }
-        return best
+        if best_cost == 2147483647 { return 0 }
+        return fk_math.MathContract.ratio_ppm(1000, 1000 + best_cost)
     }
 
     fn directed_exposure(int source, int target) int {
         int source_total = fk_simulation.Groups.group_total_population(source)
         if source_total <= 0 { return 0 }
-        float weighted = 0.0  int cell = 0
-        while cell < fk_world.World.cell_count() {
+        float weighted = 0.0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             int people = fk_simulation.Groups.cell_group_population(cell, source)
             if people > 0 {
                 int access = best_access_to_group(cell, target)
                 weighted = weighted + math.to_float(people) * math.to_float(access)
             }
-            cell = cell + 1
+            cursor = cursor + 1
         }
         return math.to_int(math.round(weighted / math.to_float(source_total)))
     }
@@ -538,14 +597,15 @@ Block GroupRelations {
     fn group_food_stress(int group) int {
         int total = fk_simulation.Groups.group_total_population(group)
         if total <= 0 { return 0 }
-        float weighted = 0.0  int cell = 0
-        while cell < fk_world.World.cell_count() {
+        float weighted = 0.0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             int people = fk_simulation.Groups.cell_group_population(cell, group)
             int adequacy = fk_simulation.Simulation.food_adequacy_ppm(cell)
             if adequacy > 1000000 { adequacy = 1000000 }
             int stress = 1000000 - adequacy
             weighted = weighted + math.to_float(people) * math.to_float(stress)
-            cell = cell + 1
+            cursor = cursor + 1
         }
         return math.to_int(math.round(weighted / math.to_float(total)))
     }
@@ -637,8 +697,9 @@ Block GroupRelations {
             effective_cooperation(row), feedback)
         int rivalry = fk_math.MathContract.multiply_ppm(
             effective_rivalry(row), feedback)
-        int cell = 0
-        while cell < fk_world.World.cell_count() {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             int people = fk_simulation.Groups.cell_group_population(cell, source)
             if people > 0 {
                 int share = fk_math.MathContract.ratio_ppm(people, source_total)
@@ -646,7 +707,7 @@ Block GroupRelations {
                 int local_rivalry = fk_math.MathContract.multiply_ppm(rivalry, share)
                 fk_relation_bus.RelationBus.publish(cell, local_cooperation, local_rivalry)
             }
-            cell = cell + 1
+            cursor = cursor + 1
         }
     }
 
@@ -754,23 +815,23 @@ Block Leadership {
     int centralization_ppm = 0
     int previous_centralization_ppm = 0
     int dominant_settlement = -1
-    int arr evidence_ppm[16] = 0
-    int arr evidence_weight[16] = 0
-    int arr influence_ppm[16] = 0
-    int arr population_share_ppm[16] = 0
-    int arr export_share_ppm[16] = 0
-    int arr coordination_ppm[16] = 0
-    int arr information_ppm[16] = 0
-    int arr administration_ppm[16] = 0
-    int arr institution_ppm[16] = 0
-    int arr network_support_ppm[16] = 0
+    int arr evidence_ppm[64] = 0
+    int arr evidence_weight[64] = 0
+    int arr influence_ppm[64] = 0
+    int arr population_share_ppm[64] = 0
+    int arr export_share_ppm[64] = 0
+    int arr coordination_ppm[64] = 0
+    int arr information_ppm[64] = 0
+    int arr administration_ppm[64] = 0
+    int arr institution_ppm[64] = 0
+    int arr network_support_ppm[64] = 0
 
     fn initialize() int {
         initialized = 1  last_error = 0  rows = 0  last_tick = 0
         centralization_ppm = 0  previous_centralization_ppm = 0
         dominant_settlement = -1
         int i = 0
-        while i < 16 {
+        while i < 64 {
             evidence_ppm[i] = 0  evidence_weight[i] = 0  influence_ppm[i] = 0
             population_share_ppm[i] = 0  export_share_ppm[i] = 0
             coordination_ppm[i] = 0  information_ppm[i] = 0
@@ -1041,8 +1102,8 @@ Block Legitimacy {
     int arr row_settlement[128] = 0
     int arr row_group[128] = 0
     int arr row_key[128] = 0
-    int arr observed_by_key[128] = 0
-    int arr legitimacy_by_key[128] = 0
+    int arr observed_by_key[512] = 0
+    int arr legitimacy_by_key[512] = 0
     int arr population[128] = 0
     int arr performance_ppm[128] = 0
     int arr procedure_ppm[128] = 0
@@ -1061,13 +1122,16 @@ Block Legitimacy {
     int arr raw_pressure_ppm[128] = 0
     int arr effective_coordination_ppm[128] = 0
     int arr effective_pressure_ppm[128] = 0
+    int cached_global_population = 0
+    int cached_centralization_ppm = 0
+    int cached_centralization_change_ppm = 0
+    int arr cached_group_population[8] = 0
 
     fn initialize() int {
         initialized = 0  last_error = 0  rows = 0  last_tick = 0
         int i = 0
         while i < 128 {
             row_settlement[i] = 0  row_group[i] = 0  row_key[i] = 0
-            observed_by_key[i] = 0  legitimacy_by_key[i] = 0
             population[i] = 0  performance_ppm[i] = 0
             procedure_ppm[i] = 0  participation_ppm[i] = 0
             symbolic_ppm[i] = 0  burden_ppm[i] = 0
@@ -1079,8 +1143,30 @@ Block Legitimacy {
             effective_coordination_ppm[i] = 0  effective_pressure_ppm[i] = 0
             i = i + 1
         }
+        i = 0
+        while i < 512 {
+            observed_by_key[i] = 0  legitimacy_by_key[i] = 0
+            i = i + 1
+        }
+        cached_global_population = 0
+        cached_centralization_ppm = 0
+        cached_centralization_change_ppm = 0
+        i = 0
+        while i < 8 { cached_group_population[i] = 0  i = i + 1 }
         initialized = 1
         return 1
+    }
+
+    fn prepare_aggregates() nil {
+        cached_global_population = fk_simulation.Simulation.total_population_all()
+        cached_centralization_ppm = Leadership.centralization()
+        cached_centralization_change_ppm = Leadership.centralization_change()
+        int group = 0
+        while group < fk_simulation.Groups.group_count() {
+            cached_group_population[group]
+                = fk_simulation.Groups.group_total_population(group)
+            group = group + 1
+        }
     }
 
     fn relation_between(int settlement, int other, int field) int {
@@ -1102,7 +1188,6 @@ Block Legitimacy {
 
     fn calculate_observations(int row, int settlement, int group, int dominant) nil {
         int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
-        population[row] = fk_simulation.Groups.settlement_group_population(settlement, group)
         raw_coordination_ppm[row] = fk_relation_bus.RelationBus.political_coordination(cell)
         raw_pressure_ppm[row] = fk_relation_bus.RelationBus.imposition_pressure(cell)
         int food = fk_simulation.Simulation.food_adequacy_ppm(cell)
@@ -1115,15 +1200,14 @@ Block Legitimacy {
         int political_share = fk_math.MathContract.multiply_ppm(
             Leadership.source_field(settlement, 2), group_share)
         int population_share = fk_math.MathContract.ratio_ppm(
-            fk_simulation.Groups.group_total_population(group),
-            fk_simulation.Simulation.total_population_all())
+            cached_group_population[group], cached_global_population)
         int participation = fk_math.MathContract.ratio_ppm(
             political_share, population_share)
         if participation > 1000000 { participation = 1000000 }
         participation_ppm[row] = participation
         int trust = relation_between(settlement, dominant, 9)
         int extraction = relation_between(settlement, dominant, 19)
-        int stability = 1000000 - Leadership.centralization_change()
+        int stability = 1000000 - cached_centralization_change_ppm
         if stability < 0 { stability = 0 }
         procedure_ppm[row] = (participation + trust
             + (1000000 - extraction) + stability) / 4
@@ -1142,7 +1226,7 @@ Block Legitimacy {
     }
 
     fn calculate_power_costs(int row, int settlement, int group) nil {
-        int centralization = Leadership.centralization()
+        int centralization = cached_centralization_ppm
         autonomy_loss_ppm[row] = fk_math.MathContract.multiply_ppm(
             centralization, 1000000 - participation_ppm[row])
         int settlement_total = fk_simulation.Simulation.settlement_population(settlement)
@@ -1150,13 +1234,12 @@ Block Legitimacy {
         int political_share = fk_math.MathContract.multiply_ppm(
             Leadership.source_field(settlement, 2), local_share)
         int population_share = fk_math.MathContract.ratio_ppm(
-            fk_simulation.Groups.group_total_population(group),
-            fk_simulation.Simulation.total_population_all())
+            cached_group_population[group], cached_global_population)
         int gap = population_share - political_share
         if gap < 0 { gap = 0 }
         inequality_ppm[row] = fk_math.MathContract.multiply_ppm(
             centralization, gap)
-        rule_change_ppm[row] = Leadership.centralization_change()
+        rule_change_ppm[row] = cached_centralization_change_ppm
     }
 
     fn update_legitimacy(int row, int key) nil {
@@ -1190,7 +1273,7 @@ Block Legitimacy {
         compliance_ppm[row] = fk_math.MathContract.multiply_ppm(
             legitimacy_ppm[row], 1000000 - grievance_ppm[row])
         resistance_ppm[row] = fk_math.MathContract.multiply_ppm(
-            Leadership.centralization(), grievance_ppm[row])
+            cached_centralization_ppm, grievance_ppm[row])
         int floor = fk_parameters.Parameters.legitimate_coordination_floor_ppm()
         int multiplier = floor + fk_math.MathContract.multiply_ppm(
             1000000 - floor, compliance_ppm[row])
@@ -1240,11 +1323,14 @@ Block Legitimacy {
         while settlement < Leadership.source_count() {
             int group = 0
             while group < fk_simulation.Groups.group_count() {
-                if fk_simulation.Groups.settlement_group_population(settlement, group) > 0 {
+                int constituency_population
+                    = fk_simulation.Groups.settlement_group_population(settlement, group)
+                if constituency_population > 0 {
                     if rows >= 128 { return 0 }
                     row_settlement[rows] = settlement
                     row_group[rows] = group
                     row_key[rows] = settlement * 8 + group
+                    population[rows] = constituency_population
                     rows = rows + 1
                 }
                 group = group + 1
@@ -1256,6 +1342,7 @@ Block Legitimacy {
 
     fn step(int tick) int {
         if initialized == 0 { last_error = 12001 return 0 }
+        prepare_aggregates()
         if build_rows() == 0 { last_error = 12002 return 0 }
         int dominant = Leadership.dominant_source() - 1
         int row = 0
@@ -1368,35 +1455,35 @@ Block SurplusCapital {
     int rows = 0
     int last_tick = 0
     int consumers_enabled = 1
-    int arr net_surplus_kcal_thousands[16] = 0
-    int arr nonagricultural_labor[16] = 0
-    int arr food_supportable_labor[16] = 0
-    int arr realization_ppm[16] = 0
-    int arr invested_worker_years[16] = 0
-    int arr productive_allocation[16] = 0
-    int arr preservation_allocation[16] = 0
-    int arr exchange_allocation[16] = 0
-    int arr knowledge_allocation[16] = 0
-    int arr administration_allocation[16] = 0
-    int arr productive_stock[16] = 0
-    int arr preservation_stock[16] = 0
-    int arr exchange_stock[16] = 0
-    int arr knowledge_stock[16] = 0
-    int arr administration_stock[16] = 0
-    int arr productive_effect_ppm[16] = 0
-    int arr preservation_effect_ppm[16] = 0
-    int arr exchange_effect_ppm[16] = 0
-    int arr transport_effect_ppm[16] = 0
-    int arr knowledge_effect_ppm[16] = 0
-    int arr administration_effect_ppm[16] = 0
-    int arr allocation_inclusion_ppm[16] = 0
-    int arr control_concentration_ppm[16] = 0
+    int arr net_surplus_kcal_thousands[64] = 0
+    int arr nonagricultural_labor[64] = 0
+    int arr food_supportable_labor[64] = 0
+    int arr realization_ppm[64] = 0
+    int arr invested_worker_years[64] = 0
+    int arr productive_allocation[64] = 0
+    int arr preservation_allocation[64] = 0
+    int arr exchange_allocation[64] = 0
+    int arr knowledge_allocation[64] = 0
+    int arr administration_allocation[64] = 0
+    int arr productive_stock[64] = 0
+    int arr preservation_stock[64] = 0
+    int arr exchange_stock[64] = 0
+    int arr knowledge_stock[64] = 0
+    int arr administration_stock[64] = 0
+    int arr productive_effect_ppm[64] = 0
+    int arr preservation_effect_ppm[64] = 0
+    int arr exchange_effect_ppm[64] = 0
+    int arr transport_effect_ppm[64] = 0
+    int arr knowledge_effect_ppm[64] = 0
+    int arr administration_effect_ppm[64] = 0
+    int arr allocation_inclusion_ppm[64] = 0
+    int arr control_concentration_ppm[64] = 0
 
     fn initialize() int {
         initialized = 0  last_error = 0  rows = 0  last_tick = 0
         fk_capability_bus.CapitalBus.clear()
         int i = 0
-        while i < 16 {
+        while i < 64 {
             net_surplus_kcal_thousands[i] = 0  nonagricultural_labor[i] = 0
             food_supportable_labor[i] = 0  realization_ppm[i] = 0
             invested_worker_years[i] = 0  productive_allocation[i] = 0

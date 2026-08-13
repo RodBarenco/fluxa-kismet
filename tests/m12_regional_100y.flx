@@ -1,0 +1,117 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import std libv
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+if fk_world.World.load("packs/lower-mesopotamia-engineering") != 1 {
+    int load_failure = 1 / 0
+}
+fk_session.SessionProfiler.set_enabled(1)
+fk_simulation.SimulationProfiler.set_enabled(1)
+if fk_protocol.Protocol.create_session(4000) <= 0 { int create_failure = 1 / 0 }
+if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+int cumulative_opportunity_origins = 0
+int cumulative_migrated_people = 0
+int replay_year = 0
+int previous_population = fk_simulation.Simulation.total_population_all()
+while replay_year < 100 {
+    if fk_session.Session.advance(1) != 1 { int advance_failure = 1 / 0 }
+    int yearly_cursor = 0
+    int yearly_births = 0
+    int yearly_deaths = 0
+    int yearly_immigration = 0
+    int yearly_emigration = 0
+    while yearly_cursor < fk_world.World.simulation_cell_count() {
+        int yearly_cell = fk_world.World.simulation_cell(yearly_cursor)
+        if fk_simulation.Simulation.migration_cause(yearly_cell) == 2 {
+            cumulative_opportunity_origins = cumulative_opportunity_origins + 1
+        }
+        cumulative_migrated_people = cumulative_migrated_people
+            + fk_simulation.Simulation.emigration_count(yearly_cell)
+        yearly_births = yearly_births + fk_simulation.Simulation.birth_count(yearly_cell)
+        yearly_deaths = yearly_deaths + fk_simulation.Simulation.death_count(yearly_cell)
+        yearly_immigration = yearly_immigration
+            + fk_simulation.Simulation.immigration_count(yearly_cell)
+        yearly_emigration = yearly_emigration
+            + fk_simulation.Simulation.emigration_count(yearly_cell)
+        yearly_cursor = yearly_cursor + 1
+    }
+    if yearly_immigration != yearly_emigration { int migration_conservation_failure = 1 / 0 }
+    int current_population = fk_simulation.Simulation.total_population_all()
+    if current_population != previous_population + yearly_births - yearly_deaths {
+        int population_conservation_failure = 1 / 0
+    }
+    previous_population = current_population
+    replay_year = replay_year + 1
+}
+if fk_simulation.Simulation.total_population_all() <= 0 { int population_failure = 1 / 0 }
+if cumulative_opportunity_origins <= 0 { int opportunity_migration_failure = 1 / 0 }
+print(fk_simulation.Simulation.total_population_all())
+print(fk_simulation.Simulation.active_settlement_count())
+print(fk_simulation.SettlementEmergence.formation_event_count())
+print(fk_simulation.Simulation.causal_checksum())
+print(fk_relations.Relations.causal_checksum())
+print(cumulative_opportunity_origins)
+print(cumulative_migrated_people)
+int min_attraction = 1000001
+int max_attraction = 0
+int positive_edges = 0
+int scan_cursor = 0
+while scan_cursor < fk_world.World.simulation_cell_count() {
+    int scan_cell = fk_world.World.simulation_cell(scan_cursor)
+    int scan_attraction = fk_simulation.Simulation.attraction_ppm(scan_cell)
+    if scan_attraction < min_attraction { min_attraction = scan_attraction }
+    if scan_attraction > max_attraction { max_attraction = scan_attraction }
+    int scan_edge = fk_world.World.mobility_first_outgoing(scan_cell)
+    int scan_remaining = fk_world.World.mobility_outgoing_count(scan_cell)
+    while scan_edge >= 0 && scan_remaining > 0 {
+        int scan_destination = fk_world.World.mobility_to_slot(scan_edge)
+        int scan_cost = fk_world.World.mobility_cost(scan_edge)
+        int scan_cost_fraction = fk_math.MathContract.ratio_ppm(scan_cost, scan_cost + 1000)
+        int scan_penalty = fk_math.MathContract.multiply_ppm(scan_cost_fraction,
+            fk_parameters.Parameters.mobility_cost_opportunity_weight_ppm())
+        if fk_simulation.Simulation.attraction_ppm(scan_destination) - scan_penalty > scan_attraction {
+            positive_edges = positive_edges + 1
+        }
+        scan_edge = fk_world.World.mobility_next_outgoing(scan_edge)
+        scan_remaining = scan_remaining - 1
+    }
+    scan_cursor = scan_cursor + 1
+}
+print(min_attraction)
+print(max_attraction)
+print(positive_edges)
+int profile = 0
+while profile < 11 {
+    print(fk_session.SessionProfiler.value(profile))
+    profile = profile + 1
+}
+int simulation_phase = 0
+while simulation_phase < 8 {
+    print(fk_simulation.SimulationProfiler.value(simulation_phase))
+    simulation_phase = simulation_phase + 1
+}
+int final_population = fk_simulation.Simulation.total_population_all()
+if fk_session.Session.close() != 1 { int close_failure = 1 / 0 }
+print(strings.concat("PASS m12_regional_100y population=", strings.from_int(final_population)))

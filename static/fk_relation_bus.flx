@@ -2,21 +2,22 @@
 Block RelationBus {
     int enabled = 1
     int political_enabled = 1
-    int arr cooperation_ppm[16] = 0
-    int arr insecurity_ppm[16] = 0
-    int arr political_coordination_ppm[16] = 0
-    int arr imposition_pressure_ppm[16] = 0
-    int arr interaction_pace_ppm[16] = 0
+    int arr cooperation_ppm[2048] = 0
+    int arr insecurity_ppm[2048] = 0
+    int arr political_coordination_ppm[2048] = 0
+    int arr imposition_pressure_ppm[2048] = 0
+    int arr interaction_pace_ppm[2048] = 0
 
     fn clear() nil {
-        int cell = 0
-        while cell < 16 {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             cooperation_ppm[cell] = 0
             insecurity_ppm[cell] = 0
             political_coordination_ppm[cell] = 0
             imposition_pressure_ppm[cell] = 0
             interaction_pace_ppm[cell] = 0
-            cell = cell + 1
+            cursor = cursor + 1
         }
     }
 
@@ -43,11 +44,12 @@ Block RelationBus {
     }
 
     fn clear_political() nil {
-        int cell = 0
-        while cell < 16 {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             political_coordination_ppm[cell] = 0
             imposition_pressure_ppm[cell] = 0
-            cell = cell + 1
+            cursor = cursor + 1
         }
     }
 
@@ -65,7 +67,7 @@ Block RelationBus {
     }
     fn maximum_cooperation() int {
         int maximum = 0  int cell = 0
-        while cell < 16 {
+        while cell < fk_world.World.cell_count() {
             if cooperation_ppm[cell] > maximum { maximum = cooperation_ppm[cell] }
             cell = cell + 1
         }
@@ -73,7 +75,7 @@ Block RelationBus {
     }
     fn maximum_insecurity() int {
         int maximum = 0  int cell = 0
-        while cell < 16 {
+        while cell < fk_world.World.cell_count() {
             if insecurity_ppm[cell] > maximum { maximum = insecurity_ppm[cell] }
             cell = cell + 1
         }
@@ -81,7 +83,7 @@ Block RelationBus {
     }
     fn maximum_political_coordination() int {
         int maximum = 0  int cell = 0
-        while cell < 16 {
+        while cell < fk_world.World.cell_count() {
             if political_coordination_ppm[cell] > maximum {
                 maximum = political_coordination_ppm[cell]
             }
@@ -91,7 +93,7 @@ Block RelationBus {
     }
     fn maximum_imposition_pressure() int {
         int maximum = 0  int cell = 0
-        while cell < 16 {
+        while cell < fk_world.World.cell_count() {
             if imposition_pressure_ppm[cell] > maximum {
                 maximum = imposition_pressure_ppm[cell]
             }

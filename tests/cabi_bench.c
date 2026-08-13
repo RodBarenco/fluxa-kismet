@@ -61,12 +61,17 @@ static int run_case(fluxa_cabi_runtime *runtime,
     return 1;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     fluxa_cabi_runtime *runtime = NULL;
     fluxa_cabi_error error = {0};
     fluxa_cabi_message request;
     fluxa_cabi_view response = {0};
     int exit_code = 1;
+    int only_m13 = argc == 2 && strcmp(argv[1], "m13") == 0;
+    if (argc > 2 || (argc == 2 && !only_m13)) {
+        fprintf(stderr, "usage: %s [m13]\n", argv[0]);
+        return 2;
+    }
     fluxa_cabi_config config = {
         .struct_size = sizeof(fluxa_cabi_config),
         .abi_version = FLUXA_CABI_ABI_VERSION,
@@ -100,6 +105,8 @@ int main(void) {
     request_int(&request, 6);
     request_int(&request, 9);
     if (!exchange(runtime, &request, &response)) goto done;
+
+    if (only_m13) goto agglomeration_case;
 
     fluxa_cabi_message_reset(&request);
     request_int(&request, 14);
@@ -213,6 +220,11 @@ int main(void) {
     fluxa_cabi_message_reset(&request);
     request_int(&request, 44);
     if (!run_case(runtime, &request, "SURPLUS_CAPITAL_STATE")) goto done;
+
+agglomeration_case:
+    fluxa_cabi_message_reset(&request);
+    request_int(&request, 51);
+    if (!run_case(runtime, &request, "AGGLOMERATION_SPATIAL_V5")) goto done;
 
     puts("PASS cabi_bench");
     exit_code = 0;

@@ -24,8 +24,8 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-fn expect(int condition, str label) nil {
-    if condition == 0 {
+fn expect(bool condition, str label) nil {
+    if condition == false {
         print(strings.concat("FAIL ", label))
         int fail = 1 / 0
     }
@@ -49,7 +49,7 @@ expect(fk_world.World.loaded() == 0, "invalid capability leaves world unloaded")
 expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load synthetic pack")
 expect(fk_world.World.loaded() == 1, "world marked loaded")
 expect(fk_world.World.world_pack_id() == "fk.synthetic.minimal", "pack identity")
-expect(fk_world.World.world_schema_version() == "6.0.0", "schema identity")
+expect(fk_world.World.world_schema_version() == "7.0.0", "schema identity")
 expect(fk_world.World.capability_application_field(-1, 0) == 5, "capability applications loaded")
 expect(fk_world.World.relation_context_count() == 1, "relation contexts loaded")
 expect(fk_world.World.width() == 3, "grid width")
@@ -80,6 +80,12 @@ expect(fk_world.World.occurrence_cell(0) == 101, "occurrence cell foreign key")
 expect(fk_world.World.occurrence_resource(0) == 201, "occurrence resource foreign key")
 expect(fk_world.World.population_cell(0) == 102, "population cell foreign key")
 expect(fk_world.World.population_size(0) == 1000, "population quantity")
+expect(fk_world.World.labor_life_course_row_count() == 72, "labor profiles loaded")
+expect(fk_world.World.labor_profile_field(0, 0, 1, 1, 0) > 0,
+    "children may participate by population profile")
+expect(fk_world.World.labor_profile_field(0, 1, 2, 1, 1)
+    != fk_world.World.labor_profile_field(1, 1, 2, 1, 1),
+    "population task profiles differ")
 int baseline_checksum = fk_world.World.causal_checksum()
 expect(fk_world.World.load("tests/fixtures/world-packs/renamed") == 1, "load renamed pack")
 expect(fk_world.World.world_pack_id() == "fk.synthetic.renamed", "renamed identity differs")

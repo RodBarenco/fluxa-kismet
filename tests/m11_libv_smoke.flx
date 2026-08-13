@@ -1,0 +1,12 @@
+import std math
+import std libv
+
+float arr source[32768] = 0.0
+float arr destination[32768] = 0.0
+
+libv.fill(source, 2.0)
+libv.copy(destination, source)
+float product = libv.dot(source, destination)
+if math.abs(product - 131072.0) > 0.01 { int dot_failure = 1 / 0 }
+print(product)
+print("PASS m11_libv_smoke")

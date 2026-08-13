@@ -34,6 +34,8 @@ Block Status {
         if code == 10001 { return "relations_not_initialized" }
         if code == 10002 { return "relation_state_capacity_exceeded" }
         if code == 11001 { return "influence_not_initialized" }
+        if code == 19001 { return "agglomeration_spatial_state_not_ready" }
+        if code == 19002 { return "center_prominence_not_ready" }
         return "unknown_error"
     }
 }

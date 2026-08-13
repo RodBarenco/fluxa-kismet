@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.15.0` (M9.2), protocolo
-`0.16.0` e fórmula `fk-formulas-m9-surplus-capital/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.18.0` (M11.2), protocolo
+`0.17.0` e fórmula `fk-formulas-m11-attraction/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -156,59 +156,55 @@ potencial ambiental e trabalho.
 
 ## 6. Trabalho, comércio e preços
 
-### 6.1 Conservação do trabalho
+### 6.1 Perfis populacionais de trabalho
 
-Classe A/D:
-
-```text
-available_labor = adults * 0.70
-available = agriculture + market + knowledge + administration + other
-```
-
-Sem mercado, agricultura recebe `0,85` do trabalho disponível. Com mercado,
-recebe `0,70`; mercado e conhecimento recebem `0,10` cada, administração
-`0,05`, e o restante fica em outras atividades.
-
-Esse é um contrato temporário, não uma definição histórica de população ativa.
-Ele omite trabalho de crianças e idosos, cuidado, trabalho doméstico, variação
-por tarefa e curso de vida, saúde, sexo, gênero, estação e aprendizagem. O ADR
-0029 reserva sua substituição por perfis específicos de população:
+Classe A para conservação e C/D para a estrutura/coeficientes. O schema 7 exige
+um perfil para cada população. Para contexto com ou sem mercado, três coortes e
+seis tarefas, o dataset declara participação `p`, fração de tempo `tau` e
+capacidade específica `eta`, todos em `[0,1]`:
 
 ```text
-L_d = sum(g,a,s,r,q,
-  P[g,a,s,r] * participation[g,a,s,r,d,q]
-  * time_share[g,a,s,r,d,q] * health[g,a,s,d]
-  * skill[g,a,s,r,d] * tool_access[g,a,s,r,d])
+profile_effect_gad = floor(p_gad*tau_gad*eta_gad*1.000.000)
+L_gadc = mul_ppm(P_gac, profile_effect_gad)
+L_effective_gadct = mul_ppm(L_gadc, condition_ct)
+L_dct = sum_g,a(L_effective_gadct)
+L_total_ct = sum_d(L_dct)
 
-sum_d(time_share[g,a,s,r,d,q]) + recovery_share <= 1
+sum_d(tau_gad) <= 1
 ```
 
-`s` registra sexo quando conhecido; `r` registra organização social de papéis,
-inclusive gênero, sem confundir um com o outro. As curvas serão entradas
-calibráveis do World Pack, não constantes universais. Trabalho de cuidado,
-doméstico e de subsistência participa do orçamento mesmo quando não passa por
-mercado. Até essa migração, `0,70` permanece classe D e não deve ser interpretado
-como estimativa de nenhuma sociedade real.
+As tarefas são agricultura, troca/mercado, conhecimento, administração, outras
+atividades produtivas e cuidado. `P_gac` reparte exatamente cada coorte da célula
+pela composição corrente dos grupos; resíduos inteiros são atribuídos de forma
+determinística. Portanto crianças e idosos podem contribuir se — e somente se —
+seu perfil declarar tempo, participação e capacidade positivos. Não existe mais
+`adultos * 0,70` nem divisão global de tarefas no código.
 
-A forma mínima planejada é classe C/D: observações sustentam que participação,
-habilidade e produtividade variam com idade, tarefa e população; interpolação,
-quantização e coeficientes concretos continuam contratos D até calibração. Para
-cada fator `f` haverá pontos `(idade, valor)` no World Pack:
+Os 72 registros dos fixtures são priors sintéticos classe D, não medições
+históricas. A literatura sustenta somente a forma heterogênea: idade, tarefa,
+aprendizagem, ecologia, família e população mudam participação e produtividade.
+A resolução atual ainda usa as três coortes conservadas. Pontos por idade,
+sexo/gênero, estação, saúde, gestação, deficiência, coerção e aprendizagem
+continuam como refinamentos definidos no ADR 0029.
+
+### 6.2 Condição material e capacidade posterior
+
+Classe D:
 
 ```text
-f(x) = f_i + (f_(i+1)-f_i)*(x-a_i)/(a_(i+1)-a_i), a_i <= x <= a_(i+1)
-
-capacity[g,d] = sum_x P[g,x] * participation[g,d](x)
-  * time[g,d](x) * productivity[g,d](x)
+condition_next = 0.25 + 0.75*clamp(FAR,0,1)
 ```
 
-Não existe idade ativa no código. Agricultura, cuidado, artesanato, transporte,
-administração ou aprendizagem podem possuir curvas distintas, inclusive dentro
-da mesma população. O perfil pode descrever trabalho infantil documentado em
-uma economia pré-industrial, mas não presume sua presença, segurança ou igual
-produtividade em outro contexto.
+Esse prior transmite inadequação alimentar para a capacidade do ano seguinte;
+não é um escore genérico de qualidade de vida. A nutrição afeta mortalidade por
+outro caminho, e a sobrevivência altera naturalmente a composição etária que
+entra no trabalho. Gini ainda não existe: sem distribuição explícita de acesso,
+renda, estoque ou consumo por grupo/domicílio, calculá-lo seria falsa precisão.
+Quando implementado, desigualdade deverá alterar os mecanismos concretos de
+nutrição, saúde, fecundidade, tempo e acesso a tarefas, nunca multiplicar uma
+“qualidade de vida” abstrata.
 
-### 6.2 Rotas e perdas
+### 6.3 Rotas e perdas
 
 Classe A para conservação e B/C para sobrevivência exponencial:
 
@@ -222,7 +218,7 @@ loss = shipment - delivered
 O baseline usa capacidade `100.000 kcal_thousands` e hazard `0,000010` por
 minuto. Rotas de duas arestas aplicam conservação e perda em cada aresta.
 
-### 6.3 Preço por excesso de demanda
+### 6.4 Preço por excesso de demanda
 
 Classe C/D, forma de tâtonnement:
 
@@ -251,17 +247,26 @@ A distribuição inicial é `30%` crianças, `60%` adultos e `10%` idosos. As
 transições anuais usam `1/15` das crianças sobreviventes e `1/35` dos adultos
 sobreviventes. Migração conserva pessoas por coorte.
 
-### 7.2 Nascimentos
+### 7.2 Nascimentos e reposição coerente entre coortes
 
-Classe C/D:
+Classe B para a estrutura de renovação; D para o alvo do fixture:
 
 ```text
 reproductive_females = surviving_adults * 0.50
-births_expected = reproductive_females * 0.08
+s_c = exp(-h_child)                 q_c = 1/child_span
+s_a = exp(-h_adult)                 q_a = 1/adult_span
+P_enter_adult = s_c*q_c / (1 - s_c*(1-q_c))
+E_adult_years = s_a / (1 - s_a*(1-q_a))
+ASFR_base = R_target / (female_share * P_enter_adult * E_adult_years)
+births_expected = reproductive_females * ASFR_effective
 ```
 
-A contagem usa arredondamento estocástico determinístico. `0,08` é uma ASFR
-sintética anual agregada, não uma estimativa para uma sociedade histórica.
+A contagem usa arredondamento estocástico determinístico. `R_target = 1,02` é
+um prior sintético de engenharia e produz a ASFR agregada compatível com os
+hazards e transições do próprio fixture. A taxa é derivada dos hazards-base,
+não dos hazards realizados a cada tick; assim nutrição e relações continuam
+alterando sobrevivência e população. Isso evita que um escalar isolado imponha
+sub-reposição oculta, mas não é uma estimativa de fertilidade histórica.
 
 ### 7.3 Mortalidade por hazard
 
@@ -302,10 +307,13 @@ menor que modelos gravitacionais, radiation ou random utility.
 
 ### 8.1 Surgimento e concentração
 
-Classe D. Um assentamento exige ao menos 10 pessoas, produção positiva, conexão
-de mobilidade e dois anos consecutivos de qualificação. Sua população inicial é
-`20%` da população da célula. Havendo alimento suficiente, `5%` da população
-ainda dispersa se concentra por ano.
+Classe D. O antigo mínimo de 10 pessoas, produção, conexão e dois anos foi
+removido por M13.3 e sua resposta populacional íngreme foi supersedida por
+M13.4. A formação agora é um hazard contínuo sobre proeminência, recorrência de
+uso, vínculo material/funcional com o lugar, contexto físico e competição. Sua
+população inicial continua sendo `20%` da população existente na célula;
+havendo alimento suficiente, `5%` da população ainda dispersa se concentra por
+ano. Ambos são priors de engenharia, não definições de cidade.
 
 ### 8.2 Área ocupada
 
@@ -343,6 +351,182 @@ O contato é neutro quanto à valência: amplia oportunidades cooperativas e
 insegurança. O ritmo acelera adoção, não descoberta automática. O valor `0,05`
 da meia-saturação foi escolhido para manter uma ablação mensurável nos fixtures;
 não é uma medição histórica.
+
+### 8.4 M13: escala celular e pertencimento espacial suave
+
+Classe B/D. A área terrestre real da célula, em `10^-3 km2`, é:
+
+```text
+L_c = 10 * area_hectares_c * land_fraction_c
+q_s = A_s/L_anchor
+b_s = 2*sqrt(A_s/pi)/sqrt(L_anchor)
+```
+
+`q` mede equivalentes de célula e `b` compara o diâmetro de uma mancha circular
+centrada com o lado de uma célula quadrada de mesma área. São observáveis
+geométricos, não categorias urbanas. Para a célula terrestre média do pack da
+Baixa Mesopotâmia (`291,584 km2`), a própria lei de área do motor implica:
+
+```text
+N_area=L = 1000*(291,584)^(3/2) ~= 4.979.040 pessoas
+N_borda  = 1000*(pi*291,584/4)^(3/2) ~= 3.465.616 pessoas
+```
+
+O segundo número assume âncora no centro e forma circular; coordenada subcelular,
+forma, rio, costa, estrada e relevo alterarão o cruzamento real. Com 250 mil
+pessoas integralmente concentradas, a lei atual dá apenas `39,685 km2`.
+
+O primeiro pertencimento funcional M13 usa uma curva contínua:
+
+```text
+m_sc = [N_s/(N_s+N_ref)]
+       * exp(-d_grid(s,c)^2 / (2*(sigma_0+sqrt(q_s))^2))
+sigma_0 = 0,75 tile                         [Classe D]
+U_c = 1-product_s(1-m_sc)
+core_c = clamp(sum area_s/L_c nas ancoras)
+fringe_c = (1-core_c)*U_c
+dispersed_c = 1-core_c-fringe_c
+```
+
+A composição preserva sobreposição entre franjas sem transformar proximidade em
+fusão, obediência ou identidade. Nesta resolução ela é uma projeção observável;
+o consumidor causal só será ativado depois de distância por acessibilidade,
+congestionamento e validação de área ocupada esparsa.
+
+### 8.5 M13.1: franja por rede e proeminência persistente
+
+ADR 0042 substitui a distância raster experimental de 8.4 pela acessibilidade
+de custo generalizado já usada nas relações:
+
+```text
+a_xy = 1000/(1000 + minimum_path_cost_xy)
+A_sc = mean(a_cell,anchor, a_anchor,cell)
+m_sc = N_s/(N_s+N_ref) * A_sc
+```
+
+O contrato atual procura caminhos declarados de até duas arestas. A média das
+duas direções admite acesso assimétrico sem confundi-lo com reciprocidade total.
+
+A proeminência celular separa evidência instantânea de persistência histórica:
+
+```text
+population_mass = N/(N+N_ref)
+connectivity = out_degree/(out_degree+2)
+specialization = (market+knowledge+administration+other_labor)/available_labor
+trade = (imports+exports)/(required_food+imports+exports)
+
+R_c = mean(population_mass, attraction, connectivity, specialization, trade)
+P_c(t+1) = 0,90*P_c(t) + 0,10*R_c(t)
+I_c = P_c(t)*(1-U_c)
+```
+
+Os cinco pesos iguais e a retenção `0,90` são Classe D. `I_c` é zerado onde já
+existe uma âncora e permanece um sinal contínuo nos demais lugares. Nenhum dos
+valores cria cidade, colônia ou fusão nesta etapa.
+
+### 8.6 M13.2: capacidade de absorção e congestionamento causal
+
+Capacidade não é população nem tecnologia abstrata. A primeira resolução usa
+cinco mecanismos observáveis:
+
+```text
+food_c = min(network_food_coverage_c, 1)
+land_room_c = 1-built_area_c/land_area_c
+network_c = out_degree_c/(out_degree_c+2)
+care_c = care_labor_c/(care_labor_c + population_c/10)
+coordination_c = political_coordination_c
+
+B_c = mean(food, land_room, network, care, coordination)
+D_c = urban_density_c/(urban_density_c+reference_density)
+G_c = D_c*(1-B_c)
+```
+
+`B` é absorção e `G` congestionamento. Densidade só se torna pressão quando a
+capacidade fica para trás. Em células sem assentamento explícito, `D=0`; isso
+não elimina a absorção potencial do sítio.
+
+Com atraso causal de um tick:
+
+```text
+attraction'_c = clamp(attraction_c + 0,10*B_c - 0,15*G_c, 0, 1)
+```
+
+Os pesos, a média igual e a referência de cuidado `N/10` são Classe D. Os dois
+pesos de atração pertencem à família `K_urban`. O teste contrafactual neutraliza
+apenas o consumidor: os estados continuam calculados, mas a atração resultante
+diverge.
+
+### 8.7 M13.3: emergência contínua de assentamentos (supersedida em parte)
+
+O antigo mínimo populacional persistente foi substituído por tempo de evento:
+
+```text
+M_i = (N_i/(N_i+N_half))^q
+C_i = 1 - product_s(1-foundation_membership_si)
+X_i = P_i*(1-C_i)
+H_i = (land_i + B_i + 1-G_i)/3
+E_i = X_i*M_i*H_i
+lambda_i = lambda_max*E_i/(E_i+E_half)
+p_i = 1-exp(-lambda_i)
+```
+
+`P` é proeminência persistente, `C` é a reivindicação estabelecida combinada
+quando os centros existentes se formaram, `B` é absorção e `G` congestionamento.
+Esse cache é memória dependente de trajetória e não a associação funcional
+corrente da ABI; expansão/decaimento do catchment permanece pendente. `M` torna população
+uma curva suave; não existe população que por si só “vira cidade”. Somente
+`N>0`, terra positiva, conservação e capacidade finita de armazenamento são
+restrições duras nesta resolução.
+
+Os priors Classe D são `q=4`, `E_half=0,05` e
+`lambda_max=0,02 ano^-1`. O campo legado do World Pack
+`settlement_minimum_population` funciona provisoriamente como `N_half`; será
+renomeado numa futura revisão de schema. Propostas anuais são resolvidas por
+evidência decrescente e cada centro aceito atualiza a competição antes da
+próxima proposta. Isso evita simultaneidade artificial sem impor distância
+mínima ou limite anual de centros. O sorteio é determinístico por
+seed/célula/tick, e a formação apenas concentra moradores existentes.
+
+O termo `M_i` e seus priors `N_half,q` foram removidos por ADR 0045. Eles
+permanecem acima somente como registro reproduzível do perfil M13.3.
+
+### 8.8 M13.4: uso recorrente e vínculo com o lugar
+
+Classe B/D na escolha de observáveis; Classe D nos pesos iniciais:
+
+```text
+Z_t = 1[N_t>0]
+R_t = 0,90*R_(t-1) + 0,10*Z_t
+T_t = (I_t+O_t)/(N_t+I_t+O_t)
+S_t = Stock_t/(Stock_t+Need_t)
+L_t = (labor_market+labor_knowledge+labor_administration)/labor_available
+F_t = mean(1-T_t, S_t, L_t)
+A_t = R_t*[0,35+0,65*F_t]
+
+X_i = P_i*(1-C_i)
+H_i = mean(land_i, absorption_i, 1-congestion_i)
+E_i = X_i*A_i*H_i
+lambda_i = lambda_max*E_i/(E_i+E_half)
+p_i = 1-exp(-lambda_i)
+```
+
+`R` mede recorrência observada na resolução anual/celular; `T` mede somente
+rotatividade intercelular permanente observada; `S` e `L` são indícios de
+atividade ligada ao lugar. `A` não é uma classificação de sedentarismo nem um
+estado político. O piso positivo permite centros recorrentes móveis/sazonais
+sem torná-los cidades automaticamente. A grade atual não observa circulação
+sazonal ou dentro da célula, e estoque ainda não distingue armazenamento fixo
+de carga portátil; esses limites permanecem explícitos.
+
+Organização política será uma dimensão ortogonal, com filiação conservada e
+capaz de atravessar células, proveniências e assentamentos. Logo, alta ou baixa
+`A` não concede liderança, Estado, coalizão ou legitimidade.
+
+O perfil M13.4 mantém `E_half=0,05` e usa `lambda_max=0,001 ano^-1`. A taxa foi
+re-normalizada conjuntamente com a troca de evidência: manter `0,02` saturou a
+capacidade de 64 entidades antes de 30 anos. É um prior Classe D de estabilidade
+e deve variar em análise de sensibilidade, não um ajuste ao número histórico de
+cidades.
 
 ## 9. Conhecimento, instituições e capacidades
 
@@ -607,6 +791,40 @@ tributação ou direito decisório. ADR 0027 exige uma matriz futura de controle
 por grupo/instituição. ADR 0028 reserva pessoas rastreadas, impacto,
 reconhecimento e memória, sempre conservando população.
 
+### 11.4 Provisão urbana além do solo local
+
+O teto biofísico local limita produção local, não o alimento que uma população
+pode acessar por uma rede. O balanço implementado já inclui importações
+entregues antes do consumo. Portanto uma cidade pode sustentar população acima
+da capacidade agrícola imediata, desde que origens reais produzam o excedente,
+as rotas o entreguem e as perdas sejam pagas:
+
+```text
+P_local = local_food_available/per_person_need
+P_network = (local_food_available + delivered_net_imports)/per_person_need
+```
+
+São diagnósticos contínuos, não caps. A cadeia demográfica permanece alimento
+acessível → FAR → mortalidade/migração/atração. A dependência externa traz
+resiliência quando fornecedores são diversos e shocks pouco correlacionados,
+mas vulnerabilidade quando há concentração, route closure, guerra, drought,
+depleção rural ou quebra dos termos de troca.
+
+O mecanismo econômico completo ainda não está implementado. M4 transfere
+alimento conservado, mas não conserva contraprestação. M9.2 conserva capacidade
+organizada em trabalhador-anos, não riqueza gastável. A futura troca por
+artesanato, material, serviço, tributo ou crédito exigirá estoque/produção do
+produto, dono/controlador, comprador, preço/termos, pagamento simétrico e, para
+crédito, ativo e passivo. Assim capital poderá habilitar produção, estoque e
+rotas sem ser convertido magicamente em comida. ADR 0040 define essa fronteira.
+
+O primeiro corte observacional está implementado no engine `0.22.0`: ABI 50
+expõe por assentamento comida local após exportação, importação, disponibilidade
+de rede, cobertura local/de rede e população sustentada externamente. A
+atribuição consome comida local primeiro e conta somente a parcela importada
+necessária ao consumo restante. Isso mede o mecanismo físico já causal; não
+finge que a contraprestação econômica existe.
+
 ## 12. Ordem causal anual
 
 O estado usa atrasos explícitos para evitar ciclos algébricos. A ordem atual é:
@@ -631,7 +849,7 @@ Uma capacidade ou relação precisa existir antes de produzir efeito físico no
 tick seguinte. Testes de ablação desligam consumidores sem apagar observações,
 permitindo verificar fechamento causal.
 
-## 13. Parâmetros globais do baseline M9.2
+## 13. Parâmetros globais do baseline M9.4
 
 | Família | Parâmetro | Valor inicial |
 |---|---|---:|
@@ -643,13 +861,15 @@ permitindo verificar fechamento causal.
 | demografia | fração feminina agregada | 0,50 |
 | demografia | hazards criança/adulto/idoso | 0,02 / 0,01 / 0,08 ano⁻¹ |
 | demografia | beta nutricional | 2,50 |
-| demografia | ASFR adulta | 0,08 ano⁻¹ |
+| demografia | reprodução líquida alvo / ASFR adulta | 1,02 / derivada pelas coortes |
 | migração | gatilho FAR / taxa máxima | 0,90 / 0,15 |
-| trabalho | participação adulta | 0,70 |
+| trabalho | perfis de participação/tempo/capacidade | World Pack por população/coorte/tarefa |
+| trabalho | condição material piso / peso FAR | 0,25 / 0,75 |
 | produção | saída plena por trabalhador | 15.000 kcal_thousands |
 | transporte | capacidade / hazard por minuto | 100.000 / 0,000010 |
 | mercado | kappa / preço mínimo / máximo | 0,15 / 0,250 / 4,000 |
-| assentamento | mínimo / persistência | 10 pessoas / 2 anos |
+| assentamento | retenção de uso / piso de atividade recorrente | `0,90 / 0,35` |
+| assentamento | meia-saturação de evidência / hazard máximo | 0,05 / 0,001 ano⁻¹ |
 | assentamento | concentração inicial / anual | 0,20 / 0,05 |
 | urbano | N_ref / densidade_ref | 1000 / 1000 pessoas/km² |
 | urbano | alpha área / delta ritmo | 2/3 / 1/6 |
@@ -682,10 +902,10 @@ relações pertencem aos World Packs, não a esta tabela global.
   histórica.
 - Dimensão: grade 3x2, 6 células, 2 populações iniciais, 10 arestas, 2
   conhecimentos, 1 instituição, 6 efeitos de capacidade, 5 aplicações e 1
-  contexto relacional.
+  contexto relacional e 72 linhas de curso de vida laboral.
 - População inicial: 1.600 pessoas.
 - Hash de dados BLAKE2b-256:
-  `6de0865aaeb4fcbe7e55ddb0dfebe104ba8d6084bf3662ae50d219ce6a9da493`.
+  `d107687a66b9dbd93e88ba15ddebfa95fceb10a5a57fc7ea4cc052f867cd7e52`.
 
 ### 14.2 Babylonia-Inspired Alluvial Slice
 
@@ -697,10 +917,10 @@ relações pertencem aos World Packs, não a esta tabela global.
   Mesopotâmia; não é reconstrução da Babilônia.
 - Dimensão: grade 3x3, 9 células, 6 populações iniciais, 24 arestas, 3
   conhecimentos, 2 instituições, 9 efeitos de capacidade, 5 aplicações e 10
-  contextos relacionais.
+  contextos relacionais e 72 linhas de curso de vida laboral.
 - População inicial: 6.400 pessoas.
 - Hash de dados BLAKE2b-256:
-  `ef12501dd95f44e24c4227d5d0d9db188c9148ea89ba8db79418c7254247a5ef`.
+  `8ff1c2c9572c85afa6023186cae39322c841d9a95dd29308bd89879e550c74de`.
 
 Todos os valores numéricos de geografia, mobilidade, conhecimento e relações
 estão nos JSONs acima. Eles são mantidos ali, em vez de duplicados neste texto,
@@ -710,7 +930,7 @@ para que hash, parser, simulação e leitor humano apontem para a mesma fonte.
 
 A bibliografia geral, incluindo referências reservadas para etapas futuras e o
 estado de uso de cada obra, está em [`BIBLIOGRAPHY.md`](BIBLIOGRAPHY.md). Esta
-seção mantém apenas o subconjunto diretamente ligado ao motor M9.2.
+seção mantém apenas o subconjunto diretamente ligado ao motor M9.4.
 
 ### Demografia, hazard e sobrevivência
 
@@ -724,45 +944,49 @@ seção mantém apenas o subconjunto diretamente ligado ao motor M9.2.
 3. Davenport, R. J. (2021). *Mortality, migration and epidemiological change
    in English cities, 1600–1870*. Sustenta a decisão de não reduzir mortalidade
    urbana a tamanho populacional: <https://doi.org/10.1016/j.ijpp.2021.05.001>.
+4. Leslie, P. H. (1945). *On the Use of Matrices in Certain Population
+   Mathematics*. Sustenta a estrutura de renovação que torna sobrevivência,
+   transição e fertilidade compatíveis; o alvo numérico do fixture é sintético:
+   <https://doi.org/10.1093/biomet/33.3.183>.
 
 ### Cidades, interação e escala
 
-4. Bettencourt, L. M. A. et al. (2007). *Growth, innovation, scaling, and the
+5. Bettencourt, L. M. A. et al. (2007). *Growth, innovation, scaling, and the
    pace of life in cities*: <https://doi.org/10.1073/pnas.0610172104>.
-5. Bettencourt, L. M. A. (2013). *The Origins of Scaling in Cities*. Base do
+6. Bettencourt, L. M. A. (2013). *The Origins of Scaling in Cities*. Base do
    modelo de oportunidades locais `N²/A` e dos priors teóricos `2/3` e `1/6`:
    <https://doi.org/10.1126/science.1235823>.
-6. Ortman, S. G. et al. (2015). *Settlement scaling and increasing returns in
+7. Ortman, S. G. et al. (2015). *Settlement scaling and increasing returns in
    an ancient society*. Referência para a possibilidade de scaling fora de
    cidades modernas; não calibra os fixtures atuais:
    <https://doi.org/10.1126/sciadv.1400066>.
 
 ### Redes, influência e coordenação
 
-7. Shannon, C. E. (1948). *A Mathematical Theory of Communication*. Fonte da
+8. Shannon, C. E. (1948). *A Mathematical Theory of Communication*. Fonte da
    entropia usada para medir concentração da distribuição de influência:
    <https://doi.org/10.1002/j.1538-7305.1948.tb01338.x>.
-8. Freeman, L. C. (1978/1979). *Centrality in Social Networks: Conceptual
+9. Freeman, L. C. (1978/1979). *Centrality in Social Networks: Conceptual
    Clarification*. Apoia a distinção entre centralidade individual e
    centralização da rede: <https://doi.org/10.1016/0378-8733(78)90021-7>.
-9. De Cremer, D.; van Dijk, E. (2011). *Centralized sanctioning and legitimate
+10. De Cremer, D.; van Dijk, E. (2011). *Centralized sanctioning and legitimate
    authority promote cooperation in humans*. Evidência para separar
    coordenação, autoridade legítima e custos da centralização:
    <https://pmc.ncbi.nlm.nih.gov/articles/PMC3131358/>.
 
 ### Base histórica do fixture aluvial
 
-10. Charpin, D. *La politique hydraulique des rois paléo-babyloniens*:
+11. Charpin, D. *La politique hydraulique des rois paléo-babyloniens*:
     <https://www.cambridge.org/core/services/aop-cambridge-core/content/view/894755C5A9CCC379418E27B88566CA03/S0395264900034569a.pdf/la-politique-hydraulique-des-rois-paleo-babyloniens.pdf>.
-11. Joannès, F. *Les droits sur l’eau en Babylonie récente*:
+12. Joannès, F. *Les droits sur l’eau en Babylonie récente*:
     <https://www.cambridge.org/core/journals/annales-histoire-sciences-sociales/article/les-droits-surleau-en-babylonie-recente/02B10D108B55270032835E9F3A7F3B97>.
-12. Jursa, M. *Cuneiform Writing in Neo-Babylonian Temple Communities*:
+13. Jursa, M. *Cuneiform Writing in Neo-Babylonian Temple Communities*:
     <https://academic.oup.com/edited-volume/27992/chapter-abstract/211698375>.
-13. Waerzeggers, C. *The Pious King: Royal Patronage of Temples*:
+14. Waerzeggers, C. *The Pious King: Royal Patronage of Temples*:
     <https://academic.oup.com/edited-volume/27992/chapter-abstract/211713903>.
-14. *The City of Babylon*, capítulo *Land and Peoples*:
+15. *The City of Babylon*, capítulo *Land and Peoples*:
     <https://www.cambridge.org/core/books/abs/city-of-babylon/land-and-peoples/CF620E7DF0F8F20D4EED6CB9376D3F10>.
-15. Lawrence, D. et al. *Hubs and upstarts: pathways to urbanism in the northern
+16. Lawrence, D. et al. *Hubs and upstarts: pathways to urbanism in the northern
     Fertile Crescent*:
     <https://www.cambridge.org/core/journals/antiquity/article/hubs-and-upstarts-pathways-to-urbanism-in-the-northern-fertile-crescent/C6EF072AF89E57B79532EB1551CA7EE5>.
 
@@ -779,7 +1003,7 @@ Cobb-Douglas, CES, Leontief, curva de Wright, structural gravity, Gini, Palma,
 SIR/SEIR, Bass diffusion, Weibull, capacidade fiscal, mobilização, organização,
 cisão de facções, rebelião e Lanchester.
 
-Eles são candidatos, não dependências silenciosas do M9.2. Só devem migrar para
+Eles são candidatos, não dependências silenciosas do M9.4. Só devem migrar para
 as seções implementadas quando houver estado causal, unidades, parâmetros,
 proveniência, invariantes, testes e uma versão de fórmula correspondente.
 
@@ -879,6 +1103,92 @@ Produtividade regional futura será um vetor — alimento, pasto, biomassa, pesc
 extração, energia, transporte, manufatura e resiliência sanitária — porque uma
 transformação pode beneficiar um domínio e degradar outro.
 
+### 16.3.1 Primeira forçante climática anual implementada
+
+M12.1 separa a média climática imutável do World Pack de uma anomalia anual
+persistente. Um sinal regional e sinais locais seguem processos autorregressivos
+limitados; a coerência espacial mistura ambos. O sinal final produz um fator
+limitado sobre o potencial biofísico basal antes de capital, trabalho e produção.
+
+Essa forma preserva três limites: uma região inicialmente pobre continua
+partindo de seu potencial pequeno; tecnologia não cria clima; e cada tick
+continua interruptível. Os coeficientes `120000/700000/850000/600000 ppm` do
+pack regional são priors sintéticos Classe D. Não são reconstrução da chuva da
+Baixa Mesopotâmia nem substituem balanço hídrico, evapotranspiração ou culturas.
+
+### 16.3.2 Extremos, exposição, vulnerabilidade e recuperação
+
+M12.2 separa o evento físico do dano realizado. Para cada família `h`, o World
+Pack fornece um hazard-base anual, raio máximo e duração máxima. Anomalia seca
+eleva o hazard de seca; anomalia úmida eleva o de cheia. Seca ativa pode elevar
+o hazard de incêndio, e tempestade ativa pode elevar o de cheia, sempre pela
+composição limitada:
+
+```text
+p' = p + (1-p)*coupling
+```
+
+Depois do sorteio determinístico, intensidade e footprint definem a exposição
+celular. Múltiplos eventos ativos se combinam sem ultrapassar um:
+
+```text
+E_combined = 1 - product_h(1 - intensity_h*exposure_h)
+impact = E_combined*(1-coping_capacity)*maximum_damage
+D_recovered = D_t*(1-recovery_rate)
+D_(t+1) = D_recovered + (1-D_recovered)*impact
+production_factor = 1-D_(t+1)
+```
+
+Todas as grandezas autoritativas são ppm. Capacidade administrativa acumulada
+é a primeira redução de vulnerabilidade; o evento não cria nem remove pessoas.
+Seus efeitos demográficos surgem somente pela cadeia produção→alimento→saúde
+nutricional→migração/demografia. Frequências, raios, duração, dano máximo e
+recuperação do pack regional são priors Classe D, não estimativas antigas.
+
+O footprint Manhattan e as exposições agregadas são limitações explícitas da
+primeira resolução. Hidrologia, solo, edifícios, estradas, aviso, mortalidade
+direta e reconstrução exigem estoques e funções de vulnerabilidade próprios.
+ADR 0037 e `tests/m12_extreme_events.flx` registram decisão e ablação.
+
+### 16.3.3 Balanço hídrico celular conservativo
+
+M12.3 materializa água em `10^3 m3`; `1 mm` sobre `1 ha` equivale a
+`0,01 * 10^3 m3`. Para cada célula e ano, a identidade autoritativa é:
+
+```text
+soil_t + groundwater_t + surface_t + precipitation + river + flood
+  = soil_(t+1) + groundwater_(t+1) + surface_(t+1) + ET + runoff
+```
+
+Infiltração, recarga e baseflow são transferências internas. Chuva, renovação
+fluvial e cheia são entradas de contorno declaradas; ET e runoff são saídas.
+O teste exige residual inteiro exatamente zero em cada célula, não apenas
+igualdade regional aproximada. Clima altera chuva, seca a reduz e cheia adiciona
+água superficial. Nenhum desses fluxos cria população diretamente.
+
+Como o tick é anual, infiltração é fluxo acumulado durante o ano e pode exceder
+o espaço instantaneamente vazio: água pode infiltrar, ser consumida e infiltrar
+novamente. Somente o estoque final é limitado pela capacidade; excesso após ET
+e retenção percola para o aquífero. Limitar fluxo anual à lacuna inicial foi
+rejeitado pelo teste por subestimar sistematicamente células fluviais.
+
+Quando o schema 11 ativa esse ledger, o multiplicador climático produtivo
+anterior vira identidade para impedir dupla contagem. A consequência agrícola
+usa Doorenbos–Kassam:
+
+```text
+water_factor = max(0, 1 - Ky*(1 - ET_actual/ET_required))
+managed_potential = baseline * extreme_factor * water_factor
+```
+
+A estrutura do balanço e a resposta `Ky` são Classe B (FAO 56, 33 e 66). Os
+valores de capacidade, infiltração, retenção, recarga, baseflow, ET de referência,
+renovação fluvial e acoplamento de extremos do pack de engenharia são Classe D.
+Não são ajuste da Mesopotâmia. A primeira resolução é anual: ainda faltam
+roteamento intercelular, sazonalidade, culturas, Penman–Monteith completo,
+irrigação, drenagem, salinidade e retirada humana. ADR 0039 e
+`tests/m12_cellular_hydrology.flx` registram contrato e ablação.
+
 ### 16.4 Envelope geofísico duro
 
 ADR 0025 determina que tecnologia altera acesso e eficiência, nunca a
@@ -917,6 +1227,24 @@ da renovação é depleção de estoque, não produtividade renovável.
   [`benchmarks/M9_1_BASELINE.md`](benchmarks/M9_1_BASELINE.md).
 - Resultado M9.2, excedente, alocação de trabalhador-anos e capital causal:
   [`benchmarks/M9_2_BASELINE.md`](benchmarks/M9_2_BASELINE.md).
+- Resultado M9.3, perfis populacionais de curso de vida laboral:
+  [`benchmarks/M9_3_BASELINE.md`](benchmarks/M9_3_BASELINE.md).
+- Resultado M9.4, reposição demográfica coerente entre coortes:
+  [`benchmarks/M9_4_BASELINE.md`](benchmarks/M9_4_BASELINE.md).
+- Resultado M12.2, extremos, risco produtivo e ablação física:
+  [`benchmarks/M12_2_BASELINE.md`](benchmarks/M12_2_BASELINE.md).
+- Resultado M12.3, balanço hídrico conservativo e resposta produtiva:
+  [`benchmarks/M12_3_BASELINE.md`](benchmarks/M12_3_BASELINE.md).
+- Primeira projeção M12.5 de população sustentada pela rede alimentar:
+  [`benchmarks/M12_5_NETWORK_PROVISIONING_BASELINE.md`](benchmarks/M12_5_NETWORK_PROVISIONING_BASELINE.md).
+- Franja por acessibilidade, proeminência persistente e custo regional M13.1:
+  [`benchmarks/M13_1_NETWORK_PROMINENCE_BASELINE.md`](benchmarks/M13_1_NETWORK_PROMINENCE_BASELINE.md).
+- Absorção/congestionamento causal e trajetória regional M13.2:
+  [`benchmarks/M13_2_URBAN_CAPACITY_BASELINE.md`](benchmarks/M13_2_URBAN_CAPACITY_BASELINE.md).
+- Emergência probabilística conservativa e custo regional M13.3:
+  [`benchmarks/M13_3_SETTLEMENT_EMERGENCE_BASELINE.md`](benchmarks/M13_3_SETTLEMENT_EMERGENCE_BASELINE.md).
+- Uso recorrente, vínculo com lugar e correção M13.4:
+  [`benchmarks/M13_4_PLACE_USE_BASELINE.md`](benchmarks/M13_4_PLACE_USE_BASELINE.md).
 
 Uma fórmula só é considerada integrada quando muda o estado por uma cadeia
 causal explícita, preserva os invariantes aplicáveis, participa de determinismo

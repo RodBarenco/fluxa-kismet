@@ -1,3 +1,107 @@
+import std time
+
+// Optional short-run profiler. Disabled execution does not read the clock.
+Block SessionProfiler {
+    int enabled = 0
+    int arr elapsed_us[11] = 0
+
+    fn set_enabled(int value) nil {
+        enabled = 0
+        if value != 0 { enabled = 1 }
+        int i = 0
+        while i < 11 { elapsed_us[i] = 0  i = i + 1 }
+    }
+
+    fn begin() int {
+        if enabled == 0 { return 0 }
+        return time.now_us()
+    }
+
+    fn finish(int slot, int started) nil {
+        if enabled == 0 { return }
+        int ended = time.now_us()
+        int duration = ended - started
+        if duration < 0 { duration = 0 }
+        elapsed_us[slot] = elapsed_us[slot] + duration
+    }
+
+    fn simulation(int seed, int tick) int {
+        int started = begin()
+        int result = fk_simulation.Simulation.step(seed, tick)
+        finish(1, started)
+        return result
+    }
+
+    fn groups(int tick) int {
+        int started = begin()
+        int result = fk_simulation.Groups.step(tick)
+        finish(2, started)
+        return result
+    }
+
+    fn prominence_and_emergence(int seed, int tick) int {
+        int started = begin()
+        int result = fk_simulation.PlaceUse.step()
+        if result == 1 { result = fk_simulation.CenterProminence.step() }
+        if result == 1 {
+            result = fk_simulation.SettlementEmergence.step(seed, tick)
+        }
+        finish(10, started)
+        return result
+    }
+
+    fn knowledge(int seed, int tick) int {
+        int started = begin()
+        int result = fk_knowledge.Knowledge.step(seed, tick)
+        finish(3, started)
+        return result
+    }
+
+    fn capabilities(int tick) int {
+        int started = begin()
+        int result = fk_capabilities.Capabilities.step(tick)
+        finish(4, started)
+        return result
+    }
+
+    fn relations(int tick) int {
+        int started = begin()
+        int result = fk_relations.Relations.step(tick)
+        finish(5, started)
+        return result
+    }
+
+    fn group_relations(int tick) int {
+        int started = begin()
+        int result = fk_relations.GroupRelations.step(tick)
+        finish(6, started)
+        return result
+    }
+
+    fn leadership(int tick) int {
+        int started = begin()
+        int result = fk_relations.Leadership.step(tick)
+        finish(7, started)
+        return result
+    }
+
+    fn legitimacy(int tick) int {
+        int started = begin()
+        int result = fk_relations.Legitimacy.step(tick)
+        finish(8, started)
+        return result
+    }
+
+    fn capital(int tick) int {
+        int started = begin()
+        int result = fk_relations.SurplusCapital.step(tick)
+        finish(9, started)
+        return result
+    }
+
+    fn value(int slot) int { return elapsed_us[slot] }
+}
+
 // One in-process M0A session. Multi-session allocation is deferred until the
 // public handle/ABI mechanism is specified.
 Block Session {
@@ -24,6 +128,30 @@ Block Session {
             state = 0
             session_id = 0
             last_error = fk_simulation.Simulation.error_code()
+            return 0
+        }
+        if fk_simulation.Agglomeration.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.Agglomeration.error_code()
+            return 0
+        }
+        if fk_simulation.CenterProminence.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.CenterProminence.error_code()
+            return 0
+        }
+        if fk_simulation.PlaceUse.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.PlaceUse.error_code()
+            return 0
+        }
+        if fk_simulation.SettlementEmergence.initialize() == 0 {
+            state = 0
+            session_id = 0
+            last_error = fk_simulation.SettlementEmergence.error_code()
             return 0
         }
         if fk_simulation.Groups.initialize() == 0 {
@@ -142,9 +270,12 @@ Block Session {
         }
         int remaining = steps
         while remaining > 0 {
+            int profile_year = SessionProfiler.begin()
             int next_tick = tick + 1
             if fk_simulation.Simulation.ready() == 0 { last_error = 7002 return 0 }
             if fk_simulation.Groups.ready() == 0 { last_error = 13001 return 0 }
+            if fk_simulation.SettlementEmergence.ready() == 0 { last_error = 20001 return 0 }
+            if fk_simulation.PlaceUse.ready() == 0 { last_error = 21001 return 0 }
             if fk_capabilities.Capabilities.ready() == 0 { last_error = 9001 return 0 }
             if fk_relations.Relations.ready() == 0 { last_error = 10001 return 0 }
             if fk_relations.GroupRelations.ready() == 0 { last_error = 14001 return 0 }
@@ -152,43 +283,48 @@ Block Session {
             if fk_relations.Legitimacy.ready() == 0 { last_error = 12001 return 0 }
             if fk_relations.SurplusCapital.ready() == 0 { last_error = 15001 return 0 }
             prepare_capability_inputs()
-            if fk_simulation.Simulation.step(seed, next_tick) == 0 {
+            if SessionProfiler.simulation(seed, next_tick) == 0 {
                 last_error = fk_simulation.Simulation.error_code()
                 return 0
             }
-            if fk_simulation.Groups.step(next_tick) == 0 {
+            if SessionProfiler.prominence_and_emergence(seed, next_tick) == 0 {
+                last_error = fk_simulation.SettlementEmergence.error_code()
+                return 0
+            }
+            if SessionProfiler.groups(next_tick) == 0 {
                 last_error = fk_simulation.Groups.error_code()
                 return 0
             }
-            if fk_knowledge.Knowledge.step(seed, next_tick) == 0 {
+            if SessionProfiler.knowledge(seed, next_tick) == 0 {
                 last_error = fk_knowledge.Knowledge.error_code()
                 return 0
             }
-            if fk_capabilities.Capabilities.step(next_tick) == 0 {
+            if SessionProfiler.capabilities(next_tick) == 0 {
                 last_error = fk_capabilities.Capabilities.error_code()
                 return 0
             }
-            if fk_relations.Relations.step(next_tick) == 0 {
+            if SessionProfiler.relations(next_tick) == 0 {
                 last_error = 10001
                 return 0
             }
-            if fk_relations.GroupRelations.step(next_tick) == 0 {
+            if SessionProfiler.group_relations(next_tick) == 0 {
                 last_error = fk_relations.GroupRelations.error_code()
                 return 0
             }
-            if fk_relations.Leadership.step(next_tick) == 0 {
+            if SessionProfiler.leadership(next_tick) == 0 {
                 last_error = 11001
                 return 0
             }
-            if fk_relations.Legitimacy.step(next_tick) == 0 {
+            if SessionProfiler.legitimacy(next_tick) == 0 {
                 last_error = fk_relations.Legitimacy.error_code()
                 return 0
             }
-            if fk_relations.SurplusCapital.step(next_tick) == 0 {
+            if SessionProfiler.capital(next_tick) == 0 {
                 last_error = fk_relations.SurplusCapital.error_code()
                 return 0
             }
             tick = next_tick
+            SessionProfiler.finish(0, profile_year)
             remaining = remaining - 1
         }
         revision = revision + 1

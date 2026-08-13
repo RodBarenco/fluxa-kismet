@@ -8,6 +8,7 @@
     {"cell_id": 1, "resource_id": 999, "amount_units": 1}
   ],
   "populations": [],
+  "labor_life_course": [],
   "knowledge_definitions": [],
   "institution_definitions": [],
   "capability_effects": [],

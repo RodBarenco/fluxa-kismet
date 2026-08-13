@@ -15,4 +15,4 @@ cc -std=c11 -O2 -Wall -Wextra -Werror \
     -o "$binary"
 
 cd "$project_dir"
-"$binary"
+"$binary" "$@"

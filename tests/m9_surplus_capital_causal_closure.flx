@@ -33,6 +33,9 @@ Block CapitalCounterfactual {
 
     fn run(int slot, int effects_enabled) nil {
         if fk_protocol.Protocol.create_session(189400) <= 0 { int create_failure = 1 / 0 }
+        if fk_simulation.Simulation.form_settlement(1) != 1 { int first_fixture_failure = 1 / 0 }
+        if fk_simulation.Simulation.form_settlement(4) != 1 { int second_fixture_failure = 1 / 0 }
+        if fk_simulation.Simulation.form_settlement(7) != 1 { int third_fixture_failure = 1 / 0 }
         fk_relations.SurplusCapital.set_consumers_enabled(effects_enabled)
         if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
         int year = 0

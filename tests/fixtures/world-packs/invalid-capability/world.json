@@ -6,6 +6,7 @@
   "resources": [],
   "resource_occurrences": [],
   "populations": [],
+  "labor_life_course": [],
   "knowledge_definitions": [
     {"knowledge_id":1,"domain_code":1,"required_knowledge_id":0,"discovery_hazard_ppm":0,"diffusion_external_ppm":0,"diffusion_imitation_ppm":0,"adoption_threshold_ppm":500000,"loss_hazard_ppm":0,"min_specialists":1}
   ],

@@ -3,13 +3,18 @@
 Block CapabilityBus {
     int enabled = 1
     int mechanism_capacity = 16
-    int arr cell_effect[256] = 0
+    int arr cell_effect[32768] = 0
 
     fn clear() nil {
-        int i = 0
-        while i < 256 {
-            cell_effect[i] = 0
-            i = i + 1
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int mechanism = 0
+            while mechanism < mechanism_capacity {
+                cell_effect[cell * mechanism_capacity + mechanism] = 0
+                mechanism = mechanism + 1
+            }
+            cursor = cursor + 1
         }
     }
 
@@ -37,15 +42,16 @@ Block CapabilityBus {
 // One-tick support from surplus-backed organizational capacity. These signals
 // do not contain matter, people, knowledge, or infrastructure.
 Block CapitalBus {
-    int arr knowledge_support_ppm[16] = 0
-    int arr administration_support_ppm[16] = 0
+    int arr knowledge_support_ppm[2048] = 0
+    int arr administration_support_ppm[2048] = 0
 
     fn clear() nil {
-        int i = 0
-        while i < 16 {
-            knowledge_support_ppm[i] = 0
-            administration_support_ppm[i] = 0
-            i = i + 1
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            knowledge_support_ppm[cell] = 0
+            administration_support_ppm[cell] = 0
+            cursor = cursor + 1
         }
     }
 

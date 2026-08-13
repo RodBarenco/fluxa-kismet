@@ -1,4 +1,4 @@
-// Fluxa Kismet M9.2 surplus-supported-capital C ABI dispatcher.
+// Fluxa Kismet M13 forecast-capable C ABI dispatcher.
 //
 // The host wire carries only typed values. This dispatcher translates operation
 // envelopes into the same protocol/session Blocks used by the headless runner.
@@ -182,6 +182,255 @@ fn write_surplus_capital() nil {
             field = field + 1
         }
         row = row + 1
+    }
+}
+
+fn write_century_observation() nil {
+    int population_total = fk_simulation.Simulation.total_population_all()
+    int settlement_count = fk_simulation.Simulation.active_settlement_count()
+    int concentrated = 0
+    int largest = 0
+    int second_largest = 0
+    int urban_hhi_ppm = 0
+    int settlement = 0
+    while settlement < settlement_count {
+        int people = fk_simulation.Simulation.settlement_population(settlement)
+        concentrated = concentrated + people
+        if people > largest {
+            second_largest = largest
+            largest = people
+        } else {
+            if people > second_largest { second_largest = people }
+        }
+        settlement = settlement + 1
+    }
+    if concentrated > population_total { concentrated = population_total }
+    int dispersed = population_total - concentrated
+    int urban_share_ppm = fk_math.MathContract.ratio_ppm(concentrated, population_total)
+    int largest_share_ppm = fk_math.MathContract.ratio_ppm(largest, concentrated)
+    settlement = 0
+    while settlement < settlement_count {
+        int share = fk_math.MathContract.ratio_ppm(
+            fk_simulation.Simulation.settlement_population(settlement), concentrated)
+        urban_hhi_ppm = urban_hhi_ppm
+            + fk_math.MathContract.multiply_ppm(share, share)
+        settlement = settlement + 1
+    }
+
+    int production_kcal_thousands = 0
+    int required_kcal_thousands = 0
+    int stock_kcal_thousands = 0
+    int weighted_far_ppm = 0
+    int births = 0
+    int deaths = 0
+    int immigration = 0
+    int emigration = 0
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        production_kcal_thousands = production_kcal_thousands
+            + fk_simulation.Simulation.produced(cell)
+        required_kcal_thousands = required_kcal_thousands
+            + fk_simulation.Simulation.required(cell)
+        stock_kcal_thousands = stock_kcal_thousands
+            + fk_simulation.Simulation.stock(cell)
+        int population_share = fk_math.MathContract.ratio_ppm(
+            fk_simulation.Simulation.total_population(cell), population_total)
+        weighted_far_ppm = weighted_far_ppm + fk_math.MathContract.multiply_ppm(
+            fk_simulation.Simulation.food_adequacy_ppm(cell), population_share)
+        births = births + fk_simulation.Simulation.birth_count(cell)
+        deaths = deaths + fk_simulation.Simulation.death_count(cell)
+        immigration = immigration + fk_simulation.Simulation.immigration_count(cell)
+        emigration = emigration + fk_simulation.Simulation.emigration_count(cell)
+        cell = cell + 1
+    }
+
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(population_total)
+    cabi.write_int(settlement_count)
+    cabi.write_int(concentrated)
+    cabi.write_int(dispersed)
+    cabi.write_int(urban_share_ppm)
+    cabi.write_int(largest)
+    cabi.write_int(second_largest)
+    cabi.write_int(largest_share_ppm)
+    cabi.write_int(urban_hhi_ppm)
+    cabi.write_int(production_kcal_thousands / 1000)
+    cabi.write_int(required_kcal_thousands / 1000)
+    cabi.write_int(stock_kcal_thousands / 1000)
+    cabi.write_int(weighted_far_ppm)
+    cabi.write_int(births)
+    cabi.write_int(deaths)
+    cabi.write_int(immigration)
+    cabi.write_int(emigration)
+    cabi.write_int(fk_simulation.Simulation.active_trade_route_count())
+    cabi.write_int(fk_knowledge.Knowledge.adopted_knowledge_count())
+    cabi.write_int(fk_knowledge.Knowledge.active_institution_count())
+    cabi.write_int(fk_simulation.Climate.regional_anomaly_ppm())
+    cabi.write_int(fk_relation_bus.RelationBus.maximum_cooperation())
+    cabi.write_int(fk_relation_bus.RelationBus.maximum_insecurity())
+    cabi.write_int(fk_relations.Leadership.centralization())
+    cabi.write_int(fk_relations.Legitimacy.average_legitimacy())
+    cabi.write_int(fk_relations.GroupRelations.maximum_cooperation())
+    cabi.write_int(fk_relations.GroupRelations.maximum_rivalry())
+    cabi.write_int(fk_relations.SurplusCapital.total_surplus() / 1000)
+    cabi.write_int(fk_relations.SurplusCapital.total_invested_worker_years())
+}
+
+fn write_spatial_observation() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        int settlement_population = 0
+        int settlement = 0
+        while settlement < fk_simulation.Simulation.active_settlement_count() {
+            if fk_simulation.Simulation.settlement_anchor_slot(settlement) == cell {
+                settlement_population = fk_simulation.Simulation.settlement_population(settlement)
+            }
+            settlement = settlement + 1
+        }
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_world.World.cell_grid_x(cell))
+        cabi.write_int(fk_world.World.cell_grid_y(cell))
+        cabi.write_int(fk_simulation.Simulation.total_population(cell))
+        cabi.write_int(fk_simulation.Simulation.child_population(cell))
+        cabi.write_int(fk_simulation.Simulation.adult_population(cell))
+        cabi.write_int(fk_simulation.Simulation.elder_population(cell))
+        cabi.write_int(fk_simulation.Simulation.stock(cell))
+        cabi.write_int(fk_simulation.Simulation.produced(cell))
+        cabi.write_int(fk_simulation.Simulation.required(cell))
+        cabi.write_int(fk_simulation.Simulation.food_adequacy_ppm(cell))
+        cabi.write_int(fk_simulation.Simulation.birth_count(cell))
+        cabi.write_int(fk_simulation.Simulation.death_count(cell))
+        cabi.write_int(fk_simulation.Simulation.immigration_count(cell))
+        cabi.write_int(fk_simulation.Simulation.emigration_count(cell))
+        cabi.write_int(fk_simulation.Simulation.attraction_ppm(cell))
+        cabi.write_int(settlement_population)
+        cell = cell + 1
+    }
+}
+
+fn write_extreme_observation() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(5)
+    cabi.write_int(fk_world.World.cell_count())
+    int hazard = 0
+    while hazard < 5 {
+        cabi.write_int(hazard + 1)
+        cabi.write_int(fk_simulation.Extremes.total_events(hazard))
+        cabi.write_int(fk_simulation.Extremes.regional_intensity(hazard))
+        hazard = hazard + 1
+    }
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_simulation.Extremes.raw_production_damage_ppm(cell))
+        hazard = 0
+        while hazard < 5 {
+            cabi.write_int(fk_simulation.Extremes.active_intensity_ppm(hazard, cell))
+            cabi.write_int(fk_simulation.Extremes.active_years(hazard, cell))
+            hazard = hazard + 1
+        }
+        cell = cell + 1
+    }
+}
+
+fn write_hydrology_observation() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_simulation.Hydrology.soil(cell))
+        cabi.write_int(fk_simulation.Hydrology.ground(cell))
+        cabi.write_int(fk_simulation.Hydrology.surface(cell))
+        cabi.write_int(fk_simulation.Hydrology.rain(cell))
+        cabi.write_int(fk_simulation.Hydrology.river(cell))
+        cabi.write_int(fk_simulation.Hydrology.flood(cell))
+        cabi.write_int(fk_simulation.Hydrology.infiltrated(cell))
+        cabi.write_int(fk_simulation.Hydrology.recharged(cell))
+        cabi.write_int(fk_simulation.Hydrology.returned_baseflow(cell))
+        cabi.write_int(fk_simulation.Hydrology.actual_et(cell))
+        cabi.write_int(fk_simulation.Hydrology.runoff(cell))
+        cabi.write_int(fk_simulation.Hydrology.raw_production_factor(cell))
+        cabi.write_int(fk_simulation.Hydrology.conservation_error(cell))
+        cell = cell + 1
+    }
+}
+
+fn write_network_provisioning() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_simulation.Simulation.active_settlement_count())
+    int settlement = 0
+    while settlement < fk_simulation.Simulation.active_settlement_count() {
+        int cell = fk_simulation.Simulation.settlement_anchor_slot(settlement)
+        cabi.write_int(fk_simulation.Simulation.settlement_identifier(settlement))
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_simulation.Simulation.total_population(cell))
+        cabi.write_int(fk_simulation.Simulation.local_food_after_exports(cell))
+        cabi.write_int(fk_simulation.Simulation.food_imported(cell))
+        cabi.write_int(fk_simulation.Simulation.food_exported(cell))
+        cabi.write_int(fk_simulation.Simulation.network_food_available(cell))
+        cabi.write_int(fk_simulation.Simulation.required(cell))
+        cabi.write_int(fk_simulation.Simulation.eaten(cell))
+        cabi.write_int(fk_simulation.Simulation.local_food_coverage_ppm(cell))
+        cabi.write_int(fk_simulation.Simulation.network_food_coverage_ppm(cell))
+        cabi.write_int(fk_simulation.Simulation.import_dependency_ppm(cell))
+        cabi.write_int(fk_simulation.Simulation.local_supportable_population(cell))
+        cabi.write_int(fk_simulation.Simulation.network_supportable_population(cell))
+        cabi.write_int(fk_simulation.Simulation.externally_supported_population(cell))
+        settlement = settlement + 1
+    }
+}
+
+fn write_agglomeration_spatial_state() nil {
+    int settlements = fk_simulation.Simulation.active_settlement_count()
+    int cells = fk_world.World.cell_count()
+    cabi.write_int(5)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(settlements)
+    cabi.write_int(8)
+    cabi.write_int(cells)
+    cabi.write_int(19)
+    int settlement = 0
+    while settlement < settlements {
+        cabi.write_int(fk_simulation.Simulation.settlement_identifier(settlement))
+        cabi.write_int(fk_simulation.Simulation.settlement_anchor_cell(settlement))
+        cabi.write_int(fk_simulation.Simulation.settlement_population(settlement))
+        cabi.write_int(fk_simulation.Simulation.settlement_area(settlement))
+        cabi.write_int(fk_simulation.Agglomeration.anchor_land_area(settlement))
+        cabi.write_int(fk_simulation.Agglomeration.settlement_tile_equivalent_ppm(settlement))
+        cabi.write_int(fk_simulation.Agglomeration.settlement_boundary_reach_ppm(settlement))
+        cabi.write_int(fk_simulation.Agglomeration.settlement_minimum_cells(settlement))
+        settlement = settlement + 1
+    }
+    int cell = 0
+    while cell < cells {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_dominant_settlement(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_dominant_membership_ppm(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_core_ppm(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_fringe_ppm(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_dispersed_ppm(cell))
+        cabi.write_int(fk_simulation.CenterProminence.raw(cell))
+        cabi.write_int(fk_simulation.CenterProminence.persistent(cell))
+        cabi.write_int(fk_simulation.Agglomeration.cell_independent_center_signal_ppm(cell))
+        cabi.write_int(fk_simulation.Simulation.urban_absorption(cell))
+        cabi.write_int(fk_simulation.Simulation.urban_congestion(cell))
+        cabi.write_int(fk_simulation.SettlementEmergence.evidence(cell))
+        cabi.write_int(fk_simulation.SettlementEmergence.probability(cell))
+        cabi.write_int(fk_simulation.SettlementEmergence.formed(cell))
+        cabi.write_int(fk_simulation.PlaceUse.recurrence(cell))
+        cabi.write_int(fk_simulation.PlaceUse.turnover(cell))
+        cabi.write_int(fk_simulation.PlaceUse.storage_attachment(cell))
+        cabi.write_int(fk_simulation.PlaceUse.localized_labor(cell))
+        cabi.write_int(fk_simulation.PlaceUse.attachment(cell))
+        cell = cell + 1
     }
 }
 
@@ -661,14 +910,15 @@ fn cabi_dispatch() int {
         return 0
     }
 
-    // 26: LABOR_BUFFER v2 rows
-    // [cell, available, agriculture, market, knowledge, administration, other].
+    // 26: LABOR_BUFFER v3 rows
+    // [cell, effective total, agriculture, market, knowledge, administration,
+    // other, care, child capacity, elder capacity, material condition].
     if operation == 26 {
         int ok = fk_simulation.Simulation.ready()
         int error_code = 0
         if ok == 0 { error_code = 7002 }
         response_begin(ok, error_code)
-        cabi.write_int(2)
+        cabi.write_int(3)
         cabi.write_int(fk_session.Session.rev())
         cabi.write_int(fk_world.World.cell_count())
         int i = 0
@@ -680,6 +930,10 @@ fn cabi_dispatch() int {
             cabi.write_int(fk_simulation.Simulation.labor_knowledge(i))
             cabi.write_int(fk_simulation.Simulation.labor_administration(i))
             cabi.write_int(fk_simulation.Simulation.labor_other(i))
+            cabi.write_int(fk_simulation.Simulation.labor_care(i))
+            cabi.write_int(fk_simulation.Simulation.labor_child_capacity(i))
+            cabi.write_int(fk_simulation.Simulation.labor_elder_capacity(i))
+            cabi.write_int(fk_simulation.Simulation.labor_material_condition(i))
             i = i + 1
         }
         return 0
@@ -977,6 +1231,133 @@ fn cabi_dispatch() int {
         if ok == 0 { error_code = 15001 }
         response_begin(ok, error_code)
         write_surplus_capital()
+        return 0
+    }
+
+    // 45: FORECAST_CAUSAL_FINGERPRINT v4. This is a read-only comparison
+    // surface. Protocol revision is deliberately excluded because one
+    // advance(N) call and N advance(1) calls have different transport
+    // revisions while representing the same causal state.
+    if operation == 45 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        cabi.write_int(4)
+        cabi.write_int(fk_session.Session.now())
+        cabi.write_int(fk_simulation.Simulation.total_population_all())
+        cabi.write_int(fk_simulation.Simulation.active_settlement_count())
+        cabi.write_int(fk_simulation.Simulation.causal_checksum())
+        cabi.write_int(fk_simulation.Groups.causal_checksum())
+        cabi.write_int(fk_knowledge.Knowledge.causal_checksum())
+        cabi.write_int(fk_capabilities.Capabilities.causal_checksum())
+        cabi.write_int(fk_relations.Relations.causal_checksum())
+        cabi.write_int(fk_relations.GroupRelations.causal_checksum())
+        cabi.write_int(fk_relations.Leadership.causal_checksum())
+        cabi.write_int(fk_relations.Legitimacy.causal_checksum())
+        cabi.write_int(fk_relations.SurplusCapital.causal_checksum())
+        cabi.write_int(fk_simulation.Climate.causal_checksum())
+        cabi.write_int(fk_simulation.Extremes.causal_checksum())
+        cabi.write_int(fk_simulation.Hydrology.causal_checksum())
+        cabi.write_int(fk_simulation.CenterProminence.checksum())
+        cabi.write_int(fk_simulation.PlaceUse.checksum())
+        cabi.write_int(fk_simulation.SettlementEmergence.checksum())
+        cabi.write_int(fk_world.World.causal_checksum())
+        return 0
+    }
+
+    // 46: CENTURY_OBSERVATION_BUFFER v1. Read-only continuous observables for
+    // shared-prefix historical checkpoint comparison; no pass/fail targets.
+    if operation == 46 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_century_observation() }
+        return 0
+    }
+
+    // 47: SPATIAL_CHECKPOINT_BUFFER v1. Read-only per-cell state for maps and
+    // other external observers. It never writes simulation state.
+    if operation == 47 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_spatial_observation() }
+        return 0
+    }
+
+    // 48: EXTREME_EVENT_STATE_BUFFER v1. Regional event counts/intensities
+    // followed by per-cell realized productive damage and active event state.
+    if operation == 48 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_extreme_observation() }
+        return 0
+    }
+
+    // 49: CELLULAR_HYDROLOGY_BUFFER v1. Per-cell conservative water stocks,
+    // boundary/internal flows, productive response, and balance residual.
+    if operation == 49 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_hydrology_observation() }
+        return 0
+    }
+
+    // 50: NETWORK_PROVISIONING_BUFFER v1. Read-only local versus delivered
+    // food support. It attributes consumed imports after local retained food;
+    // no payment, product, or capital conversion is implied.
+    if operation == 50 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 7002 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_network_provisioning() }
+        return 0
+    }
+
+    // 51: AGGLOMERATION_SPATIAL_STATE_BUFFER v5. Settlement area, network
+    // membership, prominence, capacity, recurring place use, and emergence.
+    if operation == 51 {
+        int ok = fk_simulation.Agglomeration.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 19001 }
+        if ok == 1 {
+            ok = fk_simulation.Agglomeration.step(fk_session.Session.now())
+            if ok == 0 { error_code = fk_simulation.Agglomeration.error_code() }
+        }
+        response_begin(ok, error_code)
+        if ok == 1 { write_agglomeration_spatial_state() }
+        return 0
+    }
+
+    // 52: SPATIAL_ACTIVITY_BUFFER v1. ACTIVE/FRONTIER/DORMANT accounting on demand.
+    // First resolution: ACTIVE = total_population>0; FRONTIER = Chebyshev neighbor.
+    if operation == 52 {
+        int ok = fk_simulation.SpatialActivity.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 19002 }
+        if ok == 1 {
+            ok = fk_simulation.SpatialActivity.refresh(fk_session.Session.now())
+            if ok == 0 { error_code = 19003 }
+        }
+        response_begin(ok, error_code)
+        if ok == 1 {
+            cabi.write_int(1)
+            cabi.write_int(fk_session.Session.now())
+            cabi.write_int(fk_simulation.SpatialActivity.total())
+            cabi.write_int(fk_simulation.SpatialActivity.active())
+            cabi.write_int(fk_simulation.SpatialActivity.frontier())
+            cabi.write_int(fk_simulation.SpatialActivity.dormant())
+            cabi.write_int(fk_simulation.SpatialActivity.active_edge_count())
+            cabi.write_int(fk_simulation.SpatialActivity.frontier_edge_count())
+        }
         return 0
     }
 

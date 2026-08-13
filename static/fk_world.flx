@@ -1,15 +1,17 @@
 // M1 World Pack loader and fixed-capacity hot buffers.
 // Authoring JSON is parsed once; no dyn cursor survives the load boundary.
 Block World {
-    int max_cells = 16
+    int max_cells = 2048
     int max_resources = 8
     int max_occurrences = 32
     int max_populations = 8
-    int max_mobility_edges = 48
+    int max_population_placements = 2048
+    int max_mobility_edges = 8192
     int max_knowledge_definitions = 8
     int max_institution_definitions = 8
     int max_initial_knowledge = 16
     int max_relation_contexts = 32
+    int max_labor_profile_rows = 256
 
     int is_loaded = 0
     int last_error = 0
@@ -28,6 +30,7 @@ Block World {
     int resources = 0
     int occurrences = 0
     int populations = 0
+    int population_placements = 0
     int mobility_edges = 0
     int knowledge_definitions = 0
     int institution_definitions = 0
@@ -35,30 +38,69 @@ Block World {
     int settlements = 0
     int polities = 0
     int relation_contexts = 0
+    int labor_profile_rows = 0
+    int scenario_settlement_minimum_population = 10
+    int scenario_climate_variability_ppm = 0
+    int scenario_climate_persistence_ppm = 0
+    int scenario_climate_spatial_coherence_ppm = 0
+    int scenario_climate_production_sensitivity_ppm = 1000000
+    // M12.2 regional hazard priors. Type order: drought, flood, storm,
+    // wildfire, geological. Zero is the backward-compatible identity.
+    int arr scenario_extreme_hazard_ppm[5] = 0
+    int arr scenario_extreme_radius_cells[5] = 0
+    int arr scenario_extreme_max_duration_years[5] = 1
+    int scenario_extreme_minimum_intensity_ppm = 250000
+    int scenario_extreme_climate_coupling_ppm = 0
+    int scenario_extreme_cascade_coupling_ppm = 0
+    int scenario_extreme_damage_recovery_ppm = 1000000
+    int scenario_extreme_max_production_damage_ppm = 0
+    // M12.3 annual water-balance priors. Volumes are materialized by the
+    // simulation in thousands of cubic metres; zero capacity disables it.
+    int scenario_soil_water_capacity_mm = 0
+    int scenario_initial_soil_water_fraction_ppm = 0
+    int scenario_infiltration_fraction_ppm = 0
+    int scenario_surface_retention_fraction_ppm = 0
+    int scenario_groundwater_recharge_fraction_ppm = 0
+    int scenario_groundwater_baseflow_fraction_ppm = 0
+    int scenario_reference_evapotranspiration_mm = 0
+    int scenario_river_renewal_mm_per_class = 0
+    int scenario_crop_water_response_ppm = 0
+    int scenario_drought_precipitation_reduction_ppm = 0
+    int scenario_flood_surface_water_mm = 0
 
-    int arr cell_id[16] = 0
-    int arr cell_x[16] = 0
-    int arr cell_y[16] = 0
-    int arr cell_area_hectares[16] = 0
-    int arr cell_land_fraction_ppm[16] = 0
-    int arr cell_elevation_m[16] = 0
-    int arr cell_slope_permille[16] = 0
-    int arr cell_coast_flag[16] = 0
-    int arr cell_river_class[16] = 0
-    int arr cell_precip_mm[16] = 0
-    int arr cell_temp_millic[16] = 0
-    int arr cell_temp_seasonality_millic[16] = 0
-    int arr cell_soil_fertility_milli[16] = 0
-    int arr cell_cultivable_fraction_ppm[16] = 0
-    int arr cell_pasture_fraction_ppm[16] = 0
-    int arr cell_bioproductive_kcal_year[16] = 0
+    int arr cell_id[2048] = 0
+    int arr cell_x[2048] = 0
+    int arr cell_y[2048] = 0
+    int arr cell_area_hectares[2048] = 0
+    int arr cell_land_fraction_ppm[2048] = 0
+    int arr cell_elevation_m[2048] = 0
+    int arr cell_slope_permille[2048] = 0
+    int arr cell_coast_flag[2048] = 0
+    int arr cell_river_class[2048] = 0
+    int arr cell_precip_mm[2048] = 0
+    int arr cell_temp_millic[2048] = 0
+    int arr cell_temp_seasonality_millic[2048] = 0
+    int arr cell_soil_fertility_milli[2048] = 0
+    int arr cell_cultivable_fraction_ppm[2048] = 0
+    int arr cell_pasture_fraction_ppm[2048] = 0
+    int arr cell_bioproductive_kcal_year[2048] = 0
 
-    int arr edge_from_cell_id[48] = 0
-    int arr edge_to_cell_id[48] = 0
-    int arr edge_distance_m[48] = 0
-    int arr edge_travel_minutes[48] = 0
-    int arr edge_cost_milli[48] = 0
-    int arr edge_flags[48] = 0
+    int arr edge_from_cell_id[8192] = 0
+    int arr edge_to_cell_id[8192] = 0
+    int arr edge_distance_m[8192] = 0
+    int arr edge_travel_minutes[8192] = 0
+    int arr edge_cost_milli[8192] = 0
+    int arr edge_flags[8192] = 0
+    int arr edge_from_cell_slot[8192] = 0
+    int arr edge_to_cell_slot[8192] = 0
+    int arr cell_first_outgoing_edge[2048] = 0
+    int arr cell_last_outgoing_edge[2048] = 0
+    int arr edge_next_outgoing[8192] = 0
+    int arr cell_mobility_connected[2048] = 0
+    int arr cell_outgoing_edge_count[2048] = 0
+    int active_simulation_cells = 0
+    int arr simulation_cell_slot[2048] = 0
+    int arr simulation_cell_flag[2048] = 0
 
     int arr resource_id[8] = 0
     int arr resource_class[8] = 0
@@ -71,6 +113,13 @@ Block World {
     int arr population_id[8] = 0
     int arr population_cell_id[8] = 0
     int arr population_people[8] = 0
+    int arr population_labor_profile_id[8] = 0
+
+    // Optional schema-8 sparse distribution. Schema-7 packs derive one
+    // placement from each population group for backward compatibility.
+    int arr placement_population_slot[2048] = 0
+    int arr placement_cell_id[2048] = 0
+    int arr placement_people[2048] = 0
 
     int arr knowledge_id[8] = 0
     int arr knowledge_domain[8] = 0
@@ -97,6 +146,11 @@ Block World {
     // Rows: cell A, cell B, kinship, language, custom, symbolic, ritual,
     // common threat, conflict memory, expected extraction.
     int arr relation_context_data[320] = 0
+    // Rows: profile, market context, cohort, task, participation, time, capacity.
+    int arr labor_profile_data[1792] = 0
+    // Dense population/context/cohort/task/field cache for the simulation path.
+    int arr population_labor_values[864] = 0
+    int arr population_labor_effective_ppm[288] = 0
 
     fn reset() nil {
         is_loaded = 0
@@ -115,6 +169,7 @@ Block World {
         resources = 0
         occurrences = 0
         populations = 0
+        population_placements = 0
         mobility_edges = 0
         knowledge_definitions = 0
         institution_definitions = 0
@@ -125,12 +180,70 @@ Block World {
         settlements = 0
         polities = 0
         relation_contexts = 0
+        labor_profile_rows = 0
+        scenario_settlement_minimum_population = 10
+        scenario_climate_variability_ppm = 0
+        scenario_climate_persistence_ppm = 0
+        scenario_climate_spatial_coherence_ppm = 0
+        scenario_climate_production_sensitivity_ppm = 1000000
+        int hazard = 0
+        while hazard < 5 {
+            scenario_extreme_hazard_ppm[hazard] = 0
+            scenario_extreme_radius_cells[hazard] = 0
+            scenario_extreme_max_duration_years[hazard] = 1
+            hazard = hazard + 1
+        }
+        scenario_extreme_minimum_intensity_ppm = 250000
+        scenario_extreme_climate_coupling_ppm = 0
+        scenario_extreme_cascade_coupling_ppm = 0
+        scenario_extreme_damage_recovery_ppm = 1000000
+        scenario_extreme_max_production_damage_ppm = 0
+        scenario_soil_water_capacity_mm = 0
+        scenario_initial_soil_water_fraction_ppm = 0
+        scenario_infiltration_fraction_ppm = 0
+        scenario_surface_retention_fraction_ppm = 0
+        scenario_groundwater_recharge_fraction_ppm = 0
+        scenario_groundwater_baseflow_fraction_ppm = 0
+        scenario_reference_evapotranspiration_mm = 0
+        scenario_river_renewal_mm_per_class = 0
+        scenario_crop_water_response_ppm = 0
+        scenario_drought_precipitation_reduction_ppm = 0
+        scenario_flood_surface_water_mm = 0
     }
 
     fn fail(int code) int {
         reset()
         last_error = code
         return 0
+    }
+
+    fn rebuild_simulation_cells() nil {
+        active_simulation_cells = 0
+        int cell = 0
+        while cell < cells {
+            simulation_cell_flag[cell] = cell_mobility_connected[cell]
+            cell = cell + 1
+        }
+        int row = 0
+        while row < population_placements {
+            int slot = cell_slot(placement_cell_id[row])
+            if slot >= 0 { simulation_cell_flag[slot] = 1 }
+            row = row + 1
+        }
+        row = 0
+        while row < occurrences {
+            int slot = cell_slot(occurrence_cell_id[row])
+            if slot >= 0 { simulation_cell_flag[slot] = 1 }
+            row = row + 1
+        }
+        cell = 0
+        while cell < cells {
+            if simulation_cell_flag[cell] == 1 {
+                simulation_cell_slot[active_simulation_cells] = cell
+                active_simulation_cells = active_simulation_cells + 1
+            }
+            cell = cell + 1
+        }
     }
 
     fn has_cell(int id) int {
@@ -149,6 +262,15 @@ Block World {
             i = i + 1
         }
         return 0
+    }
+
+    fn population_slot_for_identifier(int id) int {
+        int i = 0
+        while i < populations {
+            if population_id[i] == id { return i }
+            i = i + 1
+        }
+        return -1
     }
 
     fn has_knowledge(int id) int {
@@ -287,6 +409,96 @@ Block World {
         return ok
     }
 
+    fn parse_labor_profiles(dyn data, int ok) int {
+        int row = 0
+        while row < labor_profile_rows && ok == 1 {
+            str base = strings.concat("labor_life_course[", strings.from_int(row), "]")
+            str arr names[7] = ""
+            names[0] = ".profile_id"  names[1] = ".market_context"
+            names[2] = ".cohort_code"  names[3] = ".task_code"
+            names[4] = ".participation_ppm"  names[5] = ".time_share_ppm"
+            names[6] = ".capacity_ppm"
+            int field = 0
+            while field < 7 {
+                str path = strings.concat(base, names[field])
+                if json2.type(data, path) != "int" { ok = 0 }
+                if ok == 1 { labor_profile_data[row * 7 + field] = json2.get_int(data, path) }
+                field = field + 1
+            }
+            if ok == 1 {
+                int offset = row * 7
+                if labor_profile_data[offset] < 1 { ok = 0 }
+                if labor_profile_data[offset + 1] < 0 || labor_profile_data[offset + 1] > 1 { ok = 0 }
+                if labor_profile_data[offset + 2] < 1 || labor_profile_data[offset + 2] > 3 { ok = 0 }
+                if labor_profile_data[offset + 3] < 1 || labor_profile_data[offset + 3] > 6 { ok = 0 }
+                field = 4
+                while field < 7 {
+                    if labor_profile_data[offset + field] < 0
+                        || labor_profile_data[offset + field] > 1000000 { ok = 0 }
+                    field = field + 1
+                }
+                int previous = 0
+                while previous < row {
+                    int prior = previous * 7
+                    if labor_profile_data[prior] == labor_profile_data[offset]
+                        && labor_profile_data[prior + 1] == labor_profile_data[offset + 1]
+                        && labor_profile_data[prior + 2] == labor_profile_data[offset + 2]
+                        && labor_profile_data[prior + 3] == labor_profile_data[offset + 3] { ok = 0 }
+                    previous = previous + 1
+                }
+            }
+            row = row + 1
+        }
+        return ok
+    }
+
+    fn validate_labor_profiles(int ok) int {
+        int clear = 0
+        while clear < 864 { population_labor_values[clear] = 0  clear = clear + 1 }
+        clear = 0
+        while clear < 288 { population_labor_effective_ppm[clear] = 0  clear = clear + 1 }
+        int population = 0
+        while population < populations && ok == 1 {
+            int profile = population_labor_profile_id[population]
+            if profile < 1 { ok = 0 }
+            int context = 0
+            while context < 2 && ok == 1 {
+                int cohort = 1
+                while cohort <= 3 && ok == 1 {
+                    int found = 0  int time_total = 0  int row = 0
+                    while row < labor_profile_rows {
+                        int offset = row * 7
+                        if labor_profile_data[offset] == profile
+                            && labor_profile_data[offset + 1] == context
+                            && labor_profile_data[offset + 2] == cohort {
+                            found = found + 1
+                            time_total = time_total + labor_profile_data[offset + 5]
+                            int task = labor_profile_data[offset + 3]
+                            int dense = (((population * 2 + context) * 3
+                                + cohort - 1) * 6 + task - 1) * 3
+                            population_labor_values[dense] = labor_profile_data[offset + 4]
+                            population_labor_values[dense + 1] = labor_profile_data[offset + 5]
+                            population_labor_values[dense + 2] = labor_profile_data[offset + 6]
+                            int compact = dense / 3
+                            float product = math.to_float(labor_profile_data[offset + 4])
+                                * math.to_float(labor_profile_data[offset + 5])
+                                * math.to_float(labor_profile_data[offset + 6])
+                                / 1000000000000.0
+                            population_labor_effective_ppm[compact]
+                                = math.to_int(math.floor(product))
+                        }
+                        row = row + 1
+                    }
+                    if found != 6 || time_total > 1000000 { ok = 0 }
+                    cohort = cohort + 1
+                }
+                context = context + 1
+            }
+            population = population + 1
+        }
+        return ok
+    }
+
     fn load(str root) int {
         reset()
         if root == "" { return fail(6004) }
@@ -304,11 +516,13 @@ Block World {
         int expected_resources = 0
         int expected_occurrences = 0
         int expected_populations = 0
+        int expected_population_placements = 0
         int expected_mobility_edges = 0
         int expected_knowledge_definitions = 0
         int expected_institution_definitions = 0
         int expected_capability_effects = 0
         int expected_relation_contexts = 0
+        int expected_labor_profile_rows = 0
         int expected_initial_knowledge = 0
         int expected_settlements = 0
         int expected_polities = 0
@@ -331,19 +545,78 @@ Block World {
                 expected_resources = json2.get_int(manifest, "budget.resource_definition_count")
                 expected_occurrences = json2.get_int(manifest, "budget.resource_occurrence_count")
                 expected_populations = json2.get_int(manifest, "budget.initial_population_group_count")
+                expected_population_placements = expected_populations
+                if json2.has(manifest, "budget.initial_population_placement_count") {
+                    expected_population_placements = json2.get_int(manifest,
+                        "budget.initial_population_placement_count")
+                }
                 expected_mobility_edges = json2.get_int(manifest, "budget.mobility_edge_count")
                 expected_knowledge_definitions = json2.get_int(manifest, "budget.knowledge_definition_count")
                 expected_institution_definitions = json2.get_int(manifest, "budget.institution_definition_count")
                 expected_capability_effects = json2.get_int(manifest, "budget.capability_effect_count")
                 capability_effect_data[159] = json2.get_int(manifest, "budget.capability_application_count")
                 expected_relation_contexts = json2.get_int(manifest, "budget.relation_context_count")
+                expected_labor_profile_rows = json2.get_int(manifest, "budget.labor_life_course_row_count")
                 expected_initial_knowledge = json2.get_int(manifest, "budget.initial_knowledge_state_count")
                 expected_settlements = json2.get_int(manifest, "budget.initial_settlement_count")
                 expected_polities = json2.get_int(manifest, "budget.initial_polity_count")
+                if json2.has(manifest, "simulation_parameters.settlement_minimum_population") {
+                    scenario_settlement_minimum_population = json2.get_int(manifest,
+                        "simulation_parameters.settlement_minimum_population")
+                }
+                if json2.has(manifest, "simulation_parameters.climate_variability_ppm") {
+                    scenario_climate_variability_ppm = json2.get_int(manifest,
+                        "simulation_parameters.climate_variability_ppm")
+                    scenario_climate_persistence_ppm = json2.get_int(manifest,
+                        "simulation_parameters.climate_persistence_ppm")
+                    scenario_climate_spatial_coherence_ppm = json2.get_int(manifest,
+                        "simulation_parameters.climate_spatial_coherence_ppm")
+                    scenario_climate_production_sensitivity_ppm = json2.get_int(manifest,
+                        "simulation_parameters.climate_production_sensitivity_ppm")
+                }
+                if json2.has(manifest, "simulation_parameters.drought_hazard_ppm") {
+                    scenario_extreme_hazard_ppm[0] = json2.get_int(manifest, "simulation_parameters.drought_hazard_ppm")
+                    scenario_extreme_hazard_ppm[1] = json2.get_int(manifest, "simulation_parameters.flood_hazard_ppm")
+                    scenario_extreme_hazard_ppm[2] = json2.get_int(manifest, "simulation_parameters.storm_hazard_ppm")
+                    scenario_extreme_hazard_ppm[3] = json2.get_int(manifest, "simulation_parameters.wildfire_hazard_ppm")
+                    scenario_extreme_hazard_ppm[4] = json2.get_int(manifest, "simulation_parameters.geological_hazard_ppm")
+                    scenario_extreme_radius_cells[0] = json2.get_int(manifest, "simulation_parameters.drought_radius_cells")
+                    scenario_extreme_radius_cells[1] = json2.get_int(manifest, "simulation_parameters.flood_radius_cells")
+                    scenario_extreme_radius_cells[2] = json2.get_int(manifest, "simulation_parameters.storm_radius_cells")
+                    scenario_extreme_radius_cells[3] = json2.get_int(manifest, "simulation_parameters.wildfire_radius_cells")
+                    scenario_extreme_radius_cells[4] = json2.get_int(manifest, "simulation_parameters.geological_radius_cells")
+                    scenario_extreme_max_duration_years[0] = json2.get_int(manifest, "simulation_parameters.drought_max_duration_years")
+                    scenario_extreme_max_duration_years[1] = json2.get_int(manifest, "simulation_parameters.flood_max_duration_years")
+                    scenario_extreme_max_duration_years[2] = json2.get_int(manifest, "simulation_parameters.storm_max_duration_years")
+                    scenario_extreme_max_duration_years[3] = json2.get_int(manifest, "simulation_parameters.wildfire_max_duration_years")
+                    scenario_extreme_max_duration_years[4] = json2.get_int(manifest, "simulation_parameters.geological_max_duration_years")
+                    scenario_extreme_minimum_intensity_ppm = json2.get_int(manifest, "simulation_parameters.extreme_minimum_intensity_ppm")
+                    scenario_extreme_climate_coupling_ppm = json2.get_int(manifest, "simulation_parameters.extreme_climate_coupling_ppm")
+                    scenario_extreme_cascade_coupling_ppm = json2.get_int(manifest, "simulation_parameters.extreme_cascade_coupling_ppm")
+                    scenario_extreme_damage_recovery_ppm = json2.get_int(manifest, "simulation_parameters.extreme_damage_recovery_ppm")
+                    scenario_extreme_max_production_damage_ppm = json2.get_int(manifest, "simulation_parameters.extreme_max_production_damage_ppm")
+                }
+                if json2.has(manifest, "simulation_parameters.soil_water_capacity_mm") {
+                    scenario_soil_water_capacity_mm = json2.get_int(manifest, "simulation_parameters.soil_water_capacity_mm")
+                    scenario_initial_soil_water_fraction_ppm = json2.get_int(manifest, "simulation_parameters.initial_soil_water_fraction_ppm")
+                    scenario_infiltration_fraction_ppm = json2.get_int(manifest, "simulation_parameters.infiltration_fraction_ppm")
+                    scenario_surface_retention_fraction_ppm = json2.get_int(manifest, "simulation_parameters.surface_retention_fraction_ppm")
+                    scenario_groundwater_recharge_fraction_ppm = json2.get_int(manifest, "simulation_parameters.groundwater_recharge_fraction_ppm")
+                    scenario_groundwater_baseflow_fraction_ppm = json2.get_int(manifest, "simulation_parameters.groundwater_baseflow_fraction_ppm")
+                    scenario_reference_evapotranspiration_mm = json2.get_int(manifest, "simulation_parameters.reference_evapotranspiration_mm")
+                    scenario_river_renewal_mm_per_class = json2.get_int(manifest, "simulation_parameters.river_renewal_mm_per_class")
+                    scenario_crop_water_response_ppm = json2.get_int(manifest, "simulation_parameters.crop_water_response_ppm")
+                    scenario_drought_precipitation_reduction_ppm = json2.get_int(manifest, "simulation_parameters.drought_precipitation_reduction_ppm")
+                    scenario_flood_surface_water_mm = json2.get_int(manifest, "simulation_parameters.flood_surface_water_mm")
+                }
 
-                if json2.get(manifest, "minimum_fk_engine_version") != "0.8.0" { manifest_ok = 0 }
-                if json2.get(manifest, "minimum_fk_protocol_version") != "0.9.0" { manifest_ok = 0 }
-                if schema_version != "6.0.0" { manifest_ok = 0 }
+                str minimum_engine = json2.get(manifest, "minimum_fk_engine_version")
+                if minimum_engine != "0.19.0" && minimum_engine != "0.20.0"
+                    && minimum_engine != "0.21.0" { manifest_ok = 0 }
+                if json2.get(manifest, "minimum_fk_protocol_version") != "0.17.0" { manifest_ok = 0 }
+                if schema_version != "7.0.0" && schema_version != "8.0.0"
+                    && schema_version != "9.0.0" && schema_version != "10.0.0"
+                    && schema_version != "11.0.0" { manifest_ok = 0 }
                 if json2.get(manifest, "data_hash_algorithm") != "blake2b-256" { manifest_ok = 0 }
                 if json2.get(manifest, "world_pack_name") == "" { manifest_ok = 0 }
                 if json2.get(manifest, "calendar_model") == "" { manifest_ok = 0 }
@@ -357,15 +630,61 @@ Block World {
                 if json2.type(manifest, "budget.resource_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.resource_occurrence_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_population_group_count") != "int" { manifest_ok = 0 }
+                if schema_version == "8.0.0"
+                    && json2.type(manifest, "budget.initial_population_placement_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.mobility_edge_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.knowledge_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.institution_definition_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.capability_effect_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.capability_application_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.relation_context_count") != "int" { manifest_ok = 0 }
+                if json2.type(manifest, "budget.labor_life_course_row_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_knowledge_state_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_settlement_count") != "int" { manifest_ok = 0 }
                 if json2.type(manifest, "budget.initial_polity_count") != "int" { manifest_ok = 0 }
+                if json2.has(manifest, "simulation_parameters.settlement_minimum_population")
+                    && json2.type(manifest, "simulation_parameters.settlement_minimum_population") != "int" { manifest_ok = 0 }
+                if schema_version == "9.0.0" {
+                    if json2.type(manifest, "simulation_parameters.climate_variability_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.climate_persistence_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.climate_spatial_coherence_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.climate_production_sensitivity_ppm") != "int" { manifest_ok = 0 }
+                }
+                if schema_version == "10.0.0" {
+                    if json2.type(manifest, "simulation_parameters.drought_hazard_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.flood_hazard_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.storm_hazard_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.wildfire_hazard_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.geological_hazard_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.drought_radius_cells") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.flood_radius_cells") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.storm_radius_cells") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.wildfire_radius_cells") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.geological_radius_cells") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.drought_max_duration_years") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.flood_max_duration_years") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.storm_max_duration_years") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.wildfire_max_duration_years") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.geological_max_duration_years") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.extreme_minimum_intensity_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.extreme_climate_coupling_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.extreme_cascade_coupling_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.extreme_damage_recovery_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.extreme_max_production_damage_ppm") != "int" { manifest_ok = 0 }
+                }
+                if schema_version == "11.0.0" {
+                    if json2.type(manifest, "simulation_parameters.soil_water_capacity_mm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.initial_soil_water_fraction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.infiltration_fraction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.surface_retention_fraction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.groundwater_recharge_fraction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.groundwater_baseflow_fraction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.reference_evapotranspiration_mm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.river_renewal_mm_per_class") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.crop_water_response_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.drought_precipitation_reduction_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.flood_surface_water_mm") != "int" { manifest_ok = 0 }
+                }
                 if json2.length(manifest, "required_modules") != 0 { manifest_ok = 0 }
                 if json2.length(manifest, "optional_modules") != 0 { manifest_ok = 0 }
                 if json2.get(manifest, "license") == "" { manifest_ok = 0 }
@@ -382,14 +701,65 @@ Block World {
         if expected_resources < 0 || expected_resources > max_resources { return fail(6003) }
         if expected_occurrences < 0 || expected_occurrences > max_occurrences { return fail(6003) }
         if expected_populations < 0 || expected_populations > max_populations { return fail(6003) }
+        if expected_population_placements < 0
+            || expected_population_placements > max_population_placements { return fail(6003) }
         if expected_mobility_edges < 0 || expected_mobility_edges > max_mobility_edges { return fail(6003) }
         if expected_knowledge_definitions < 0 || expected_knowledge_definitions > max_knowledge_definitions { return fail(6003) }
         if expected_institution_definitions < 0 || expected_institution_definitions > max_institution_definitions { return fail(6003) }
         if expected_capability_effects < 0 || expected_capability_effects > 32 { return fail(6003) }
         if capability_effect_data[159] < 0 || capability_effect_data[159] > 20 { return fail(6003) }
         if expected_relation_contexts < 0 || expected_relation_contexts > max_relation_contexts { return fail(6003) }
+        if expected_labor_profile_rows < 0
+            || expected_labor_profile_rows > max_labor_profile_rows { return fail(6003) }
         if expected_initial_knowledge < 0 || expected_initial_knowledge > max_initial_knowledge { return fail(6003) }
         if expected_settlements != 0 || expected_polities != 0 { return fail(6003) }
+        if scenario_settlement_minimum_population < 1 { return fail(6003) }
+        if scenario_climate_variability_ppm < 0 || scenario_climate_variability_ppm > 1000000 { return fail(6003) }
+        if scenario_climate_persistence_ppm < 0 || scenario_climate_persistence_ppm > 1000000 { return fail(6003) }
+        if scenario_climate_spatial_coherence_ppm < 0 || scenario_climate_spatial_coherence_ppm > 1000000 { return fail(6003) }
+        if scenario_climate_production_sensitivity_ppm < 0
+            || scenario_climate_production_sensitivity_ppm > 1000000 { return fail(6003) }
+        int hazard = 0
+        while hazard < 5 {
+            if scenario_extreme_hazard_ppm[hazard] < 0
+                || scenario_extreme_hazard_ppm[hazard] > 1000000 { return fail(6003) }
+            if scenario_extreme_radius_cells[hazard] < 0
+                || scenario_extreme_radius_cells[hazard] > 2048 { return fail(6003) }
+            if scenario_extreme_max_duration_years[hazard] < 1
+                || scenario_extreme_max_duration_years[hazard] > 1000 { return fail(6003) }
+            hazard = hazard + 1
+        }
+        if scenario_extreme_minimum_intensity_ppm < 0
+            || scenario_extreme_minimum_intensity_ppm > 1000000 { return fail(6003) }
+        if scenario_extreme_climate_coupling_ppm < 0
+            || scenario_extreme_climate_coupling_ppm > 1000000 { return fail(6003) }
+        if scenario_extreme_cascade_coupling_ppm < 0
+            || scenario_extreme_cascade_coupling_ppm > 1000000 { return fail(6003) }
+        if scenario_extreme_damage_recovery_ppm < 0
+            || scenario_extreme_damage_recovery_ppm > 1000000 { return fail(6003) }
+        if scenario_extreme_max_production_damage_ppm < 0
+            || scenario_extreme_max_production_damage_ppm > 1000000 { return fail(6003) }
+        if scenario_soil_water_capacity_mm < 0 || scenario_soil_water_capacity_mm > 10000 { return fail(6003) }
+        if scenario_reference_evapotranspiration_mm < 0
+            || scenario_reference_evapotranspiration_mm > 10000 { return fail(6003) }
+        if scenario_river_renewal_mm_per_class < 0
+            || scenario_river_renewal_mm_per_class > 100000 { return fail(6003) }
+        if scenario_flood_surface_water_mm < 0
+            || scenario_flood_surface_water_mm > 100000 { return fail(6003) }
+        if scenario_initial_soil_water_fraction_ppm < 0
+            || scenario_initial_soil_water_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_infiltration_fraction_ppm < 0
+            || scenario_infiltration_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_surface_retention_fraction_ppm < 0
+            || scenario_surface_retention_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_groundwater_recharge_fraction_ppm < 0
+            || scenario_groundwater_recharge_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_groundwater_baseflow_fraction_ppm < 0
+            || scenario_groundwater_baseflow_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_crop_water_response_ppm < 0
+            || scenario_crop_water_response_ppm > 2000000 { return fail(6003) }
+        if scenario_drought_precipitation_reduction_ppm < 0
+            || scenario_drought_precipitation_reduction_ppm > 1000000 { return fail(6003) }
         if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
 
         str data_path = fs.join(root, data_file)
@@ -409,12 +779,17 @@ Block World {
                 resources = json2.length(data, "resources")
                 occurrences = json2.length(data, "resource_occurrences")
                 populations = json2.length(data, "populations")
+                population_placements = populations
+                if json2.has(data, "population_placements") {
+                    population_placements = json2.length(data, "population_placements")
+                }
                 mobility_edges = json2.length(data, "mobility_edges")
                 knowledge_definitions = json2.length(data, "knowledge_definitions")
                 institution_definitions = json2.length(data, "institution_definitions")
                 capability_effect_data[0] = json2.length(data, "capability_effects")
                 capability_effect_data[160] = json2.length(data, "capability_applications")
                 relation_contexts = json2.length(data, "relation_contexts")
+                labor_profile_rows = json2.length(data, "labor_life_course")
                 initial_knowledge_states = json2.length(data, "initial_knowledge")
                 settlements = json2.length(data, "settlements")
                 polities = json2.length(data, "polities")
@@ -422,12 +797,14 @@ Block World {
                 if resources != expected_resources { data_ok = 0 }
                 if occurrences != expected_occurrences { data_ok = 0 }
                 if populations != expected_populations { data_ok = 0 }
+                if population_placements != expected_population_placements { data_ok = 0 }
                 if mobility_edges != expected_mobility_edges { data_ok = 0 }
                 if knowledge_definitions != expected_knowledge_definitions { data_ok = 0 }
                 if institution_definitions != expected_institution_definitions { data_ok = 0 }
                 if capability_effect_data[0] != expected_capability_effects { data_ok = 0 }
                 if capability_effect_data[160] != capability_effect_data[159] { data_ok = 0 }
                 if relation_contexts != expected_relation_contexts { data_ok = 0 }
+                if labor_profile_rows != expected_labor_profile_rows { data_ok = 0 }
                 if initial_knowledge_states != expected_initial_knowledge { data_ok = 0 }
                 if settlements != expected_settlements { data_ok = 0 }
                 if polities != expected_polities { data_ok = 0 }
@@ -511,6 +888,14 @@ Block World {
             }
 
             i = 0
+            while i < cells {
+                cell_first_outgoing_edge[i] = -1
+                cell_last_outgoing_edge[i] = -1
+                cell_mobility_connected[i] = 0
+                cell_outgoing_edge_count[i] = 0
+                i = i + 1
+            }
+            i = 0
             while i < mobility_edges && data_ok == 1 {
                 str base = strings.concat("mobility_edges[", strings.from_int(i), "]")
                 str p_from = strings.concat(base, ".from_cell_id")
@@ -540,6 +925,24 @@ Block World {
                     while j < i {
                         if edge_from_cell_id[j] == edge_from_cell_id[i] && edge_to_cell_id[j] == edge_to_cell_id[i] { data_ok = 0 }
                         j = j + 1
+                    }
+                    if data_ok == 1 {
+                        int from_slot = cell_slot(edge_from_cell_id[i])
+                        int to_slot = cell_slot(edge_to_cell_id[i])
+                        edge_from_cell_slot[i] = from_slot
+                        edge_to_cell_slot[i] = to_slot
+                        edge_next_outgoing[i] = -1
+                        if cell_first_outgoing_edge[from_slot] < 0 {
+                            cell_first_outgoing_edge[from_slot] = i
+                        }
+                        if cell_last_outgoing_edge[from_slot] >= 0 {
+                            edge_next_outgoing[cell_last_outgoing_edge[from_slot]] = i
+                        }
+                        cell_last_outgoing_edge[from_slot] = i
+                        cell_mobility_connected[from_slot] = 1
+                        cell_mobility_connected[to_slot] = 1
+                        cell_outgoing_edge_count[from_slot]
+                            = cell_outgoing_edge_count[from_slot] + 1
                     }
                 }
                 i = i + 1
@@ -594,13 +997,16 @@ Block World {
                 str p_id = strings.concat(base, ".population_id")
                 str p_cell = strings.concat(base, ".cell_id")
                 str p_people = strings.concat(base, ".people")
+                str p_labor = strings.concat(base, ".labor_profile_id")
                 if json2.type(data, p_id) != "int" { data_ok = 0 }
                 if json2.type(data, p_cell) != "int" { data_ok = 0 }
                 if json2.type(data, p_people) != "int" { data_ok = 0 }
+                if json2.type(data, p_labor) != "int" { data_ok = 0 }
                 if data_ok == 1 {
                     population_id[i] = json2.get_int(data, p_id)
                     population_cell_id[i] = json2.get_int(data, p_cell)
                     population_people[i] = json2.get_int(data, p_people)
+                    population_labor_profile_id[i] = json2.get_int(data, p_labor)
                     if population_id[i] < 1 { data_ok = 0 }
                     if has_cell(population_cell_id[i]) == 0 { data_ok = 0 }
                     if population_people[i] < 0 { data_ok = 0 }
@@ -611,6 +1017,52 @@ Block World {
                     }
                 }
                 i = i + 1
+            }
+
+            if data_ok == 1 && json2.has(data, "population_placements") {
+                i = 0
+                while i < population_placements && data_ok == 1 {
+                    str base = strings.concat("population_placements[", strings.from_int(i), "]")
+                    str p_population = strings.concat(base, ".population_id")
+                    str p_cell = strings.concat(base, ".cell_id")
+                    str p_people = strings.concat(base, ".people")
+                    if json2.type(data, p_population) != "int" { data_ok = 0 }
+                    if json2.type(data, p_cell) != "int" { data_ok = 0 }
+                    if json2.type(data, p_people) != "int" { data_ok = 0 }
+                    if data_ok == 1 {
+                        int population_identifier = json2.get_int(data, p_population)
+                        placement_population_slot[i]
+                            = population_slot_for_identifier(population_identifier)
+                        placement_cell_id[i] = json2.get_int(data, p_cell)
+                        placement_people[i] = json2.get_int(data, p_people)
+                        if placement_population_slot[i] < 0 { data_ok = 0 }
+                        if has_cell(placement_cell_id[i]) == 0 { data_ok = 0 }
+                        if placement_people[i] < 0 { data_ok = 0 }
+                    }
+                    i = i + 1
+                }
+            }
+            if data_ok == 1 && !json2.has(data, "population_placements") {
+                i = 0
+                while i < populations {
+                    placement_population_slot[i] = i
+                    placement_cell_id[i] = population_cell_id[i]
+                    placement_people[i] = population_people[i]
+                    i = i + 1
+                }
+            }
+            int group = 0
+            while group < populations && data_ok == 1 {
+                int placement_total = 0
+                i = 0
+                while i < population_placements {
+                    if placement_population_slot[i] == group {
+                        placement_total = placement_total + placement_people[i]
+                    }
+                    i = i + 1
+                }
+                if placement_total != population_people[group] { data_ok = 0 }
+                group = group + 1
             }
 
             i = 0
@@ -757,6 +1209,8 @@ Block World {
 
             data_ok = parse_capability_applications(data, data_ok)
             data_ok = parse_relation_contexts(data, data_ok)
+            data_ok = parse_labor_profiles(data, data_ok)
+            data_ok = validate_labor_profiles(data_ok)
 
             i = 0
             while i < initial_knowledge_states && data_ok == 1 {
@@ -793,6 +1247,7 @@ Block World {
         }
         if err != nil { return fail(6006) }
         if data_ok == 0 { return fail(6007) }
+        rebuild_simulation_cells()
         str package_bytes = strings.concat(manifest_raw, raw)
         dyn package_digest = crypto.hash(package_bytes)
         package_hash = crypto.to_hex(package_digest)
@@ -817,6 +1272,7 @@ Block World {
     fn resource_count() int { return resources }
     fn occurrence_count() int { return occurrences }
     fn population_count() int { return populations }
+    fn population_placement_count() int { return population_placements }
     fn mobility_edge_count() int { return mobility_edges }
     fn knowledge_definition_count() int { return knowledge_definitions }
     fn institution_definition_count() int { return institution_definitions }
@@ -845,6 +1301,12 @@ Block World {
     fn mobility_travel_time(int i) int { return edge_travel_minutes[i] }
     fn mobility_cost(int i) int { return edge_cost_milli[i] }
     fn mobility_flags(int i) int { return edge_flags[i] }
+    fn mobility_from_slot(int i) int { return edge_from_cell_slot[i] }
+    fn mobility_to_slot(int i) int { return edge_to_cell_slot[i] }
+    fn mobility_first_outgoing(int cell) int { return cell_first_outgoing_edge[cell] }
+    fn mobility_next_outgoing(int edge) int { return edge_next_outgoing[edge] }
+    fn mobility_connected(int cell) int { return cell_mobility_connected[cell] }
+    fn mobility_outgoing_count(int cell) int { return cell_outgoing_edge_count[cell] }
     fn resource_identifier(int i) int { return resource_id[i] }
     fn resource_kind(int i) int { return resource_class[i] }
     fn resource_unit_code(int i) int { return resource_unit[i] }
@@ -854,6 +1316,58 @@ Block World {
     fn population_identifier(int i) int { return population_id[i] }
     fn population_cell(int i) int { return population_cell_id[i] }
     fn population_size(int i) int { return population_people[i] }
+    fn population_placement_group(int i) int { return placement_population_slot[i] }
+    fn population_placement_cell(int i) int { return placement_cell_id[i] }
+    fn population_placement_people(int i) int { return placement_people[i] }
+    fn simulation_cell_count() int { return active_simulation_cells }
+    fn simulation_cell(int i) int { return simulation_cell_slot[i] }
+    fn settlement_minimum_population() int { return scenario_settlement_minimum_population }
+    fn climate_variability_ppm() int { return scenario_climate_variability_ppm }
+    fn climate_persistence_ppm() int { return scenario_climate_persistence_ppm }
+    fn climate_spatial_coherence_ppm() int { return scenario_climate_spatial_coherence_ppm }
+    fn climate_production_sensitivity_ppm() int {
+        return scenario_climate_production_sensitivity_ppm
+    }
+    fn extreme_hazard_ppm(int hazard) int { return scenario_extreme_hazard_ppm[hazard] }
+    fn extreme_radius_cells(int hazard) int { return scenario_extreme_radius_cells[hazard] }
+    fn extreme_max_duration_years(int hazard) int {
+        return scenario_extreme_max_duration_years[hazard]
+    }
+    fn extreme_minimum_intensity_ppm() int { return scenario_extreme_minimum_intensity_ppm }
+    fn extreme_climate_coupling_ppm() int { return scenario_extreme_climate_coupling_ppm }
+    fn extreme_cascade_coupling_ppm() int { return scenario_extreme_cascade_coupling_ppm }
+    fn extreme_damage_recovery_ppm() int { return scenario_extreme_damage_recovery_ppm }
+    fn extreme_max_production_damage_ppm() int {
+        return scenario_extreme_max_production_damage_ppm
+    }
+    fn hydrology_enabled() int {
+        if scenario_soil_water_capacity_mm > 0 { return 1 }
+        return 0
+    }
+    fn soil_water_capacity_mm() int { return scenario_soil_water_capacity_mm }
+    fn initial_soil_water_fraction_ppm() int { return scenario_initial_soil_water_fraction_ppm }
+    fn infiltration_fraction_ppm() int { return scenario_infiltration_fraction_ppm }
+    fn surface_retention_fraction_ppm() int { return scenario_surface_retention_fraction_ppm }
+    fn groundwater_recharge_fraction_ppm() int { return scenario_groundwater_recharge_fraction_ppm }
+    fn groundwater_baseflow_fraction_ppm() int { return scenario_groundwater_baseflow_fraction_ppm }
+    fn reference_evapotranspiration_mm() int { return scenario_reference_evapotranspiration_mm }
+    fn river_renewal_mm_per_class() int { return scenario_river_renewal_mm_per_class }
+    fn crop_water_response_ppm() int { return scenario_crop_water_response_ppm }
+    fn drought_precipitation_reduction_ppm() int {
+        return scenario_drought_precipitation_reduction_ppm
+    }
+    fn flood_surface_water_mm() int { return scenario_flood_surface_water_mm }
+    fn labor_life_course_row_count() int { return labor_profile_rows }
+    fn labor_profile_field(int population, int context, int cohort, int task, int field) int {
+        int dense = (((population * 2 + context) * 3
+            + cohort - 1) * 6 + task - 1) * 3 + field
+        return population_labor_values[dense]
+    }
+    fn labor_profile_effective_ppm(int population, int context, int cohort, int task) int {
+        int compact = ((population * 2 + context) * 3
+            + cohort - 1) * 6 + task - 1
+        return population_labor_effective_ppm[compact]
+    }
     fn knowledge_identifier(int i) int { return knowledge_id[i] }
     fn knowledge_domain_code(int i) int { return knowledge_domain[i] }
     fn knowledge_required_identifier(int i) int { return knowledge_required_id[i] }
@@ -907,6 +1421,34 @@ Block World {
         int state = 17
         state = hash_value(state, grid_width)
         state = hash_value(state, grid_height)
+        state = hash_value(state, scenario_settlement_minimum_population)
+        state = hash_value(state, scenario_climate_variability_ppm)
+        state = hash_value(state, scenario_climate_persistence_ppm)
+        state = hash_value(state, scenario_climate_spatial_coherence_ppm)
+        state = hash_value(state, scenario_climate_production_sensitivity_ppm)
+        int hazard = 0
+        while hazard < 5 {
+            state = hash_value(state, scenario_extreme_hazard_ppm[hazard])
+            state = hash_value(state, scenario_extreme_radius_cells[hazard])
+            state = hash_value(state, scenario_extreme_max_duration_years[hazard])
+            hazard = hazard + 1
+        }
+        state = hash_value(state, scenario_extreme_minimum_intensity_ppm)
+        state = hash_value(state, scenario_extreme_climate_coupling_ppm)
+        state = hash_value(state, scenario_extreme_cascade_coupling_ppm)
+        state = hash_value(state, scenario_extreme_damage_recovery_ppm)
+        state = hash_value(state, scenario_extreme_max_production_damage_ppm)
+        state = hash_value(state, scenario_soil_water_capacity_mm)
+        state = hash_value(state, scenario_initial_soil_water_fraction_ppm)
+        state = hash_value(state, scenario_infiltration_fraction_ppm)
+        state = hash_value(state, scenario_surface_retention_fraction_ppm)
+        state = hash_value(state, scenario_groundwater_recharge_fraction_ppm)
+        state = hash_value(state, scenario_groundwater_baseflow_fraction_ppm)
+        state = hash_value(state, scenario_reference_evapotranspiration_mm)
+        state = hash_value(state, scenario_river_renewal_mm_per_class)
+        state = hash_value(state, scenario_crop_water_response_ppm)
+        state = hash_value(state, scenario_drought_precipitation_reduction_ppm)
+        state = hash_value(state, scenario_flood_surface_water_mm)
         int i = 0
         while i < cells {
             state = hash_value(state, cell_x[i])
@@ -953,6 +1495,28 @@ Block World {
         while i < populations {
             state = hash_value(state, cell_slot(population_cell_id[i]))
             state = hash_value(state, population_people[i])
+            int context = 0
+            while context < 2 {
+                int cohort = 1
+                while cohort <= 3 {
+                    int task = 1
+                    while task <= 6 {
+                        state = hash_value(state, labor_profile_field(i, context, cohort, task, 0))
+                        state = hash_value(state, labor_profile_field(i, context, cohort, task, 1))
+                        state = hash_value(state, labor_profile_field(i, context, cohort, task, 2))
+                        task = task + 1
+                    }
+                    cohort = cohort + 1
+                }
+                context = context + 1
+            }
+            i = i + 1
+        }
+        i = 0
+        while i < population_placements {
+            state = hash_value(state, placement_population_slot[i])
+            state = hash_value(state, cell_slot(placement_cell_id[i]))
+            state = hash_value(state, placement_people[i])
             i = i + 1
         }
         i = 0

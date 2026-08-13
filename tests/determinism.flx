@@ -23,8 +23,8 @@ import static fk_delta
 import static fk_status
 import static fk_protocol
 
-fn expect(int condition, str label) nil {
-    if condition == 0 {
+fn expect(bool condition, str label) nil {
+    if condition == false {
         print(strings.concat("FAIL ", label))
         int fail = 1 / 0
     }
@@ -37,12 +37,15 @@ expect(a == b, "same hierarchy produces same draw")
 expect(a != c, "event counter partitions draws")
 fk_protocol.Protocol.create_session(918273)
 fk_session.Session.start()
+int initial_population = fk_simulation.Simulation.total_population_all()
 fk_protocol.Protocol.enqueue_command(0, 4, 8, 12, 1)
 int world_before = fk_world.World.causal_checksum()
 int advanced_long_run = fk_session.Session.advance(5650)
 expect(advanced_long_run == 1, "long-run advance succeeds")
 expect(fk_session.Session.now() == 5650, "long-run target tick")
 expect(fk_world.World.causal_checksum() == world_before, "M1 static world remains invariant")
+expect(fk_simulation.Simulation.total_population_all() > initial_population,
+    "food-secure long run does not collapse from hidden sub-replacement")
 print(fk_protocol.Protocol.snapshot())
 print(fk_simulation.Simulation.causal_checksum())
 print(fk_knowledge.Knowledge.causal_checksum())

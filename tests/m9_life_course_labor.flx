@@ -1,0 +1,80 @@
+import std json
+import std math
+import std json2
+import std strings
+import std cabi
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1, "load labor World Pack")
+expect(fk_world.World.labor_life_course_row_count() == 72,
+    "versioned life-course rows loaded")
+expect(fk_protocol.Protocol.create_session(92301) > 0, "create labor session")
+expect(fk_session.Session.start() == 1, "start labor session")
+expect(fk_session.Session.advance(1) == 1, "advance labor year")
+
+int child_total = 0  int elder_total = 0  int care_total = 0
+int differs_from_old_scalar = 0  int cell = 0
+while cell < fk_world.World.cell_count() {
+    int allocated = fk_simulation.Simulation.labor_agriculture(cell)
+        + fk_simulation.Simulation.labor_market(cell)
+        + fk_simulation.Simulation.labor_knowledge(cell)
+        + fk_simulation.Simulation.labor_administration(cell)
+        + fk_simulation.Simulation.labor_other(cell)
+        + fk_simulation.Simulation.labor_care(cell)
+    expect(allocated == fk_simulation.Simulation.labor_available(cell),
+        "effective task capacity identity")
+    expect(allocated <= fk_simulation.Simulation.total_population(cell),
+        "effective capacity bounded by people")
+    expect(fk_simulation.Simulation.labor_material_condition(cell) >= 250000
+        && fk_simulation.Simulation.labor_material_condition(cell) <= 1000000,
+        "material condition bounded")
+    child_total = child_total + fk_simulation.Simulation.labor_child_capacity(cell)
+    elder_total = elder_total + fk_simulation.Simulation.labor_elder_capacity(cell)
+    care_total = care_total + fk_simulation.Simulation.labor_care(cell)
+    int old_scalar = fk_math.MathContract.multiply_ppm(
+        fk_simulation.Simulation.adult_population(cell), 700000)
+    if allocated != old_scalar { differs_from_old_scalar = 1 }
+    cell = cell + 1
+}
+expect(child_total > 0, "children contribute under declared profiles")
+expect(elder_total > 0, "elders contribute under declared profiles")
+expect(care_total > 0, "care is explicit productive capacity")
+expect(differs_from_old_scalar == 1, "fixed adult participation scalar removed")
+
+expect(fk_world.World.labor_profile_field(0, 1, 2, 1, 1)
+    != fk_world.World.labor_profile_field(1, 1, 2, 1, 1),
+    "population-specific agricultural time differs")
+expect(fk_world.World.labor_profile_field(0, 1, 3, 3, 2)
+    != fk_world.World.labor_profile_field(0, 1, 3, 1, 2),
+    "task-specific elder capacity differs")
+
+print(child_total)
+print(elder_total)
+print(care_total)
+print("PASS m9_life_course_labor")

@@ -1,72 +1,772 @@
+import std time
+
+// Optional fine-grained profiler for the annual cellular kernel.
+Block SimulationProfiler {
+    int enabled = 0
+    int arr elapsed_us[8] = 0
+
+    fn set_enabled(int value) nil {
+        enabled = 0
+        if value != 0 { enabled = 1 }
+        int i = 0
+        while i < 8 { elapsed_us[i] = 0  i = i + 1 }
+    }
+
+    fn begin() int {
+        if enabled == 0 { return 0 }
+        return time.now_us()
+    }
+
+    fn finish(int slot, int started) nil {
+        if enabled == 0 { return }
+        int duration = time.now_us() - started
+        if duration < 0 { duration = 0 }
+        elapsed_us[slot] = elapsed_us[slot] + duration
+    }
+
+    fn value(int slot) int { return elapsed_us[slot] }
+}
+
+// Shared group ledger used by labor before the full provenance updater runs.
+Block GroupLedger {
+    int groups = 0
+    int arr population[16384] = 0
+
+    fn offset(int group, int cell) int { return group * 2048 + cell }
+
+    fn initialize() int {
+        groups = fk_world.World.population_count()
+        int i = 0
+        while i < 16384 { population[i] = 0  i = i + 1 }
+        int placement = 0
+        while placement < fk_world.World.population_placement_count() {
+            int group = fk_world.World.population_placement_group(placement)
+            int cell = fk_world.World.cell_index(
+                fk_world.World.population_placement_cell(placement))
+            if cell < 0 { return 0 }
+            population[offset(group, cell)] = population[offset(group, cell)]
+                + fk_world.World.population_placement_people(placement)
+            placement = placement + 1
+        }
+        return 1
+    }
+
+    fn group_count() int { return groups }
+    fn cell_group_population(int cell, int group) int {
+        return population[offset(group, cell)]
+    }
+    fn set_cell_group_population(int cell, int group, int people) nil {
+        population[offset(group, cell)] = people
+    }
+}
+
+// Annual climate forcing. World Pack values define the stochastic process;
+// baseline cell geography remains immutable.
+Block Climate {
+    int initialized = 0
+    int consumers_enabled = 1
+    int regional_signal_ppm = 0
+    int arr local_signal_ppm[2048] = 0
+    int arr combined_signal_ppm[2048] = 0
+    int arr production_factor_ppm[2048] = 1000000
+
+    fn reset() nil {
+        initialized = 0
+        consumers_enabled = 1
+        regional_signal_ppm = 0
+        int i = 0
+        while i < 2048 {
+            local_signal_ppm[i] = 0
+            combined_signal_ppm[i] = 0
+            production_factor_ppm[i] = 1000000
+            i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        initialized = 1
+        return 1
+    }
+
+    fn signed_draw_ppm(int seed, int system_id, int entity, int tick) int {
+        int draw = fk_rng.Rng.draw(seed, system_id, entity, tick, 1)
+        return (draw * 2000000) / 65520 - 1000000
+    }
+
+    fn persistent_signal(int previous, int innovation, int retention) int {
+        int remembered = fk_math.MathContract.multiply_ppm(previous, retention)
+        int introduced = fk_math.MathContract.multiply_ppm(innovation, 1000000 - retention)
+        int signal = remembered + introduced
+        if signal < -1000000 { signal = -1000000 }
+        if signal > 1000000 { signal = 1000000 }
+        return signal
+    }
+
+    fn step(int seed, int tick) int {
+        if initialized == 0 { return 0 }
+        int variability = fk_world.World.climate_variability_ppm()
+        if variability == 0 { return 1 }
+        int retention = fk_world.World.climate_persistence_ppm()
+        int coherence = fk_world.World.climate_spatial_coherence_ppm()
+        int regional_innovation = signed_draw_ppm(seed, 41, 1, tick)
+        regional_signal_ppm = persistent_signal(
+            regional_signal_ppm, regional_innovation, retention)
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int entity = fk_world.World.cell_grid_y(cell) * fk_world.World.width()
+                + fk_world.World.cell_grid_x(cell) + 1
+            int local_innovation = signed_draw_ppm(seed, 42, entity, tick)
+            local_signal_ppm[cell] = persistent_signal(
+                local_signal_ppm[cell], local_innovation, retention)
+            int regional_part = fk_math.MathContract.multiply_ppm(
+                regional_signal_ppm, coherence)
+            int local_part = fk_math.MathContract.multiply_ppm(
+                local_signal_ppm[cell], 1000000 - coherence)
+            int combined = regional_part + local_part
+            if combined < -1000000 { combined = -1000000 }
+            if combined > 1000000 { combined = 1000000 }
+            combined_signal_ppm[cell] = combined
+            int anomaly = fk_math.MathContract.multiply_ppm(combined, variability)
+            int response = fk_math.MathContract.multiply_ppm(anomaly,
+                fk_world.World.climate_production_sensitivity_ppm())
+            int factor = 1000000 + response
+            if factor < 100000 { factor = 100000 }
+            if factor > 2000000 { factor = 2000000 }
+            production_factor_ppm[cell] = factor
+            cursor = cursor + 1
+        }
+        return 1
+    }
+
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+
+    fn production_factor(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        if fk_world.World.hydrology_enabled() == 1 { return 1000000 }
+        return production_factor_ppm[cell]
+    }
+    fn precipitation_factor_ppm(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        int anomaly = fk_math.MathContract.multiply_ppm(
+            combined_signal_ppm[cell], fk_world.World.climate_variability_ppm())
+        int factor = 1000000 + anomaly
+        if factor < 0 { return 0 }
+        if factor > 2000000 { return 2000000 }
+        return factor
+    }
+    fn regional_anomaly_ppm() int { return regional_signal_ppm }
+    fn cell_anomaly_ppm(int cell) int { return combined_signal_ppm[cell] }
+    fn raw_production_factor(int cell) int { return production_factor_ppm[cell] }
+
+    fn causal_checksum() int {
+        int state = regional_signal_ppm % 65521
+        if state < 0 { state = state + 65521 }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int local = local_signal_ppm[cell] % 65521
+            int combined = combined_signal_ppm[cell] % 65521
+            if local < 0 { local = local + 65521 }
+            if combined < 0 { combined = combined + 65521 }
+            state = (state * 75 + local + 74) % 65521
+            state = (state * 75 + combined + 74) % 65521
+            state = (state * 75 + production_factor_ppm[cell] % 65521 + 74) % 65521
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.2 physical disturbances. A hazard is distinct from its realized impact:
+// intensity and footprint are generated first, then combined with exposed
+// productive land, vulnerability, coping capacity, and persistent recovery.
+Block Extremes {
+    int initialized = 0
+    int process_enabled = 0
+    int consumers_enabled = 1
+    int arr regional_intensity_ppm[5] = 0
+    int arr regional_years_remaining[5] = 0
+    int arr event_count[5] = 0
+    int arr cell_intensity_ppm[10240] = 0
+    int arr cell_years_remaining[10240] = 0
+    int arr production_damage_ppm[2048] = 0
+
+    fn offset(int hazard, int cell) int { return hazard * 2048 + cell }
+
+    fn reset() nil {
+        initialized = 0
+        process_enabled = 0
+        consumers_enabled = 1
+        int hazard = 0
+        while hazard < 5 {
+            regional_intensity_ppm[hazard] = 0
+            regional_years_remaining[hazard] = 0
+            event_count[hazard] = 0
+            hazard = hazard + 1
+        }
+        int i = 0
+        while i < 10240 {
+            cell_intensity_ppm[i] = 0
+            cell_years_remaining[i] = 0
+            i = i + 1
+        }
+        i = 0
+        while i < 2048 { production_damage_ppm[i] = 0  i = i + 1 }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        int hazard = 0
+        while hazard < 5 {
+            if fk_world.World.extreme_hazard_ppm(hazard) > 0 { process_enabled = 1 }
+            hazard = hazard + 1
+        }
+        if fk_world.World.extreme_max_production_damage_ppm() > 0 { process_enabled = 1 }
+        initialized = 1
+        return 1
+    }
+
+    fn adjusted_hazard(int hazard) int {
+        int probability = fk_world.World.extreme_hazard_ppm(hazard)
+        int signal = Climate.regional_anomaly_ppm()
+        int climate_driver = 0
+        if hazard == 0 && signal < 0 { climate_driver = 0 - signal }
+        if hazard == 1 && signal > 0 { climate_driver = signal }
+        int climate_effect = math.to_int(math.floor(
+            (math.to_float(climate_driver)
+                * math.to_float(fk_world.World.extreme_climate_coupling_ppm())) / 1000000.0))
+        probability = probability + math.to_int(math.floor(
+            (math.to_float(1000000 - probability) * math.to_float(climate_effect)) / 1000000.0))
+        int cascade = 0
+        if hazard == 1 { cascade = regional_intensity_ppm[2] }
+        if hazard == 3 { cascade = regional_intensity_ppm[0] }
+        int cascade_effect = math.to_int(math.floor(
+            (math.to_float(cascade)
+                * math.to_float(fk_world.World.extreme_cascade_coupling_ppm())) / 1000000.0))
+        probability = probability + math.to_int(math.floor(
+            (math.to_float(1000000 - probability) * math.to_float(cascade_effect)) / 1000000.0))
+        if probability < 0 { return 0 }
+        if probability > 1000000 { return 1000000 }
+        return probability
+    }
+
+    fn exposure_ppm(int hazard, int cell) int {
+        int land = fk_world.World.cell_land_fraction(cell)
+        int worked_land = fk_world.World.cell_cultivable_fraction(cell)
+            + fk_world.World.cell_pasture_fraction(cell)
+        if worked_land > land { worked_land = land }
+        if hazard == 0 || hazard == 3 { return worked_land }
+        if hazard == 1 {
+            int exposure = 100000
+            if fk_world.World.cell_river(cell) > 0 { exposure = exposure + 600000 }
+            if fk_world.World.cell_coast(cell) != 0 { exposure = exposure + 200000 }
+            if exposure > land { exposure = land }
+            return exposure
+        }
+        return land
+    }
+
+    fn retire_old_state() nil {
+        int recovery = fk_world.World.extreme_damage_recovery_ppm()
+        int retained = 1000000 - recovery
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            production_damage_ppm[cell] = fk_math.MathContract.multiply_ppm(
+                production_damage_ppm[cell], retained)
+            int hazard = 0
+            while hazard < 5 {
+                int slot = offset(hazard, cell)
+                if cell_years_remaining[slot] > 0 {
+                    cell_years_remaining[slot] = cell_years_remaining[slot] - 1
+                    if cell_years_remaining[slot] == 0 { cell_intensity_ppm[slot] = 0 }
+                }
+                hazard = hazard + 1
+            }
+            cursor = cursor + 1
+        }
+        int hazard = 0
+        while hazard < 5 {
+            if regional_years_remaining[hazard] > 0 {
+                regional_years_remaining[hazard] = regional_years_remaining[hazard] - 1
+                if regional_years_remaining[hazard] == 0 { regional_intensity_ppm[hazard] = 0 }
+            }
+            hazard = hazard + 1
+        }
+    }
+
+    fn begin_event(int hazard, int seed, int tick) nil {
+        int minimum = fk_world.World.extreme_minimum_intensity_ppm()
+        int draw = fk_rng.Rng.draw(seed, 51 + hazard, hazard + 1, tick, 2)
+        int draw_ppm = math.to_int(math.floor(
+            (math.to_float(draw) * 1000000.0) / 65520.0))
+        int intensity = minimum + math.to_int(math.floor(
+            (math.to_float(1000000 - minimum) * math.to_float(draw_ppm)) / 1000000.0))
+        int max_duration = fk_world.World.extreme_max_duration_years(hazard)
+        int duration = 1 + fk_math.MathContract.multiply_ppm(max_duration - 1, intensity)
+        int center_x = fk_rng.Rng.draw(seed, 51 + hazard, hazard + 1, tick, 3)
+            % fk_world.World.width()
+        int center_y = fk_rng.Rng.draw(seed, 51 + hazard, hazard + 1, tick, 4)
+            % fk_world.World.height()
+        int radius = fk_math.MathContract.multiply_ppm(
+            fk_world.World.extreme_radius_cells(hazard), intensity)
+        if radius < 1 { radius = 1 }
+        regional_intensity_ppm[hazard] = intensity
+        regional_years_remaining[hazard] = duration
+        event_count[hazard] = event_count[hazard] + 1
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int dx = fk_world.World.cell_grid_x(cell) - center_x
+            int dy = fk_world.World.cell_grid_y(cell) - center_y
+            if dx < 0 { dx = 0 - dx }
+            if dy < 0 { dy = 0 - dy }
+            int distance = dx + dy
+            if distance <= radius {
+                int local = (intensity * (radius + 1 - distance)) / (radius + 1)
+                int slot = offset(hazard, cell)
+                if local > cell_intensity_ppm[slot] { cell_intensity_ppm[slot] = local }
+                if duration > cell_years_remaining[slot] { cell_years_remaining[slot] = duration }
+            }
+            cursor = cursor + 1
+        }
+    }
+
+    fn realize_impacts() nil {
+        int maximum = fk_world.World.extreme_max_production_damage_ppm()
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int combined = 0
+            int hazard = 0
+            while hazard < 5 {
+                int intensity = cell_intensity_ppm[offset(hazard, cell)]
+                int exposed = fk_math.MathContract.multiply_ppm(intensity,
+                    exposure_ppm(hazard, cell))
+                combined = combined + fk_math.MathContract.multiply_ppm(
+                    1000000 - combined, exposed)
+                hazard = hazard + 1
+            }
+            int capacity = fk_capability_bus.CapitalBus.administration(cell)
+            int vulnerability = 1000000 - capacity
+            if vulnerability < 0 { vulnerability = 0 }
+            int impact = fk_math.MathContract.multiply_ppm(combined, vulnerability)
+            impact = fk_math.MathContract.multiply_ppm(impact, maximum)
+            production_damage_ppm[cell] = production_damage_ppm[cell]
+                + fk_math.MathContract.multiply_ppm(
+                    1000000 - production_damage_ppm[cell], impact)
+            cursor = cursor + 1
+        }
+    }
+
+    fn step(int seed, int tick) int {
+        if initialized == 0 { return 0 }
+        if process_enabled == 0 { return 1 }
+        retire_old_state()
+        int hazard = 0
+        while hazard < 5 {
+            int probability = adjusted_hazard(hazard)
+            int draw = fk_rng.Rng.draw(seed, 51 + hazard, hazard + 1, tick, 1)
+            int threshold = math.to_int(math.floor(
+                (math.to_float(probability) * 65521.0) / 1000000.0))
+            if draw < threshold {
+                begin_event(hazard, seed, tick)
+            }
+            hazard = hazard + 1
+        }
+        realize_impacts()
+        return 1
+    }
+
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn production_factor(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        return 1000000 - production_damage_ppm[cell]
+    }
+    fn raw_production_damage_ppm(int cell) int { return production_damage_ppm[cell] }
+    fn active_intensity_ppm(int hazard, int cell) int {
+        return cell_intensity_ppm[offset(hazard, cell)]
+    }
+    fn active_years(int hazard, int cell) int {
+        return cell_years_remaining[offset(hazard, cell)]
+    }
+    fn regional_intensity(int hazard) int { return regional_intensity_ppm[hazard] }
+    fn total_events(int hazard) int { return event_count[hazard] }
+
+    fn hazard_checksum() int {
+        int state = 59
+        int hazard = 0
+        while hazard < 5 {
+            state = (state * 75 + regional_intensity_ppm[hazard] % 65521 + 74) % 65521
+            state = (state * 75 + regional_years_remaining[hazard] + 74) % 65521
+            state = (state * 75 + event_count[hazard] % 65521 + 74) % 65521
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                int slot = offset(hazard, cell)
+                state = (state * 75 + cell_intensity_ppm[slot] % 65521 + 74) % 65521
+                state = (state * 75 + cell_years_remaining[slot] + 74) % 65521
+                cursor = cursor + 1
+            }
+            hazard = hazard + 1
+        }
+        return state
+    }
+
+    fn causal_checksum() int {
+        int state = 53
+        int hazard = 0
+        while hazard < 5 {
+            state = (state * 75 + regional_intensity_ppm[hazard] % 65521 + 74) % 65521
+            state = (state * 75 + regional_years_remaining[hazard] + 74) % 65521
+            state = (state * 75 + event_count[hazard] % 65521 + 74) % 65521
+            hazard = hazard + 1
+        }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            state = (state * 75 + production_damage_ppm[cell] % 65521 + 74) % 65521
+            hazard = 0
+            while hazard < 5 {
+                int slot = offset(hazard, cell)
+                state = (state * 75 + cell_intensity_ppm[slot] % 65521 + 74) % 65521
+                state = (state * 75 + cell_years_remaining[slot] + 74) % 65521
+                hazard = hazard + 1
+            }
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.3 annual cellular water balance. Every stock and flow uses 10^3 m3.
+// Rain and river renewal are explicit boundary inputs; evapotranspiration and
+// runoff are explicit boundary outputs. The other flows are internal transfers.
+Block Hydrology {
+    int initialized = 0
+    int process_enabled = 0
+    int consumers_enabled = 1
+    int arr soil_water[2048] = 0
+    int arr groundwater[2048] = 0
+    int arr surface_water[2048] = 0
+    int arr precipitation_input[2048] = 0
+    int arr river_input[2048] = 0
+    int arr flood_input[2048] = 0
+    int arr infiltration[2048] = 0
+    int arr recharge[2048] = 0
+    int arr baseflow[2048] = 0
+    int arr evapotranspiration[2048] = 0
+    int arr runoff_output[2048] = 0
+    int arr water_factor_ppm[2048] = 1000000
+    int arr balance_error[2048] = 0
+
+    fn volume_for_mm(int millimetres, int area_hectares) int {
+        return millimetres * (area_hectares / 100)
+            + (millimetres * (area_hectares % 100)) / 100
+    }
+
+    fn land_area(int cell) int {
+        return fk_math.MathContract.multiply_ppm(fk_world.World.cell_area(cell),
+            fk_world.World.cell_land_fraction(cell))
+    }
+
+    fn reset() nil {
+        initialized = 0  process_enabled = 0  consumers_enabled = 1
+        int i = 0
+        while i < 2048 {
+            soil_water[i] = 0  groundwater[i] = 0  surface_water[i] = 0
+            precipitation_input[i] = 0  river_input[i] = 0  flood_input[i] = 0
+            infiltration[i] = 0  recharge[i] = 0  baseflow[i] = 0
+            evapotranspiration[i] = 0  runoff_output[i] = 0
+            water_factor_ppm[i] = 1000000  balance_error[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        process_enabled = fk_world.World.hydrology_enabled()
+        if process_enabled == 1 {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                int capacity = volume_for_mm(fk_world.World.soil_water_capacity_mm(),
+                    land_area(cell))
+                soil_water[cell] = fk_math.MathContract.multiply_ppm(capacity,
+                    fk_world.World.initial_soil_water_fraction_ppm())
+                cursor = cursor + 1
+            }
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn effective_precipitation_mm(int cell) int {
+        int amount = fk_math.MathContract.multiply_ppm(
+            fk_world.World.cell_precipitation(cell), Climate.precipitation_factor_ppm(cell))
+        int reduction = fk_math.MathContract.multiply_ppm(
+            Extremes.active_intensity_ppm(0, cell),
+            fk_world.World.drought_precipitation_reduction_ppm())
+        return fk_math.MathContract.multiply_ppm(amount, 1000000 - reduction)
+    }
+
+    fn update_productive_factor(int cell, int actual_et, int demand_et) nil {
+        int adequacy = 1000000
+        if demand_et > 0 {
+            adequacy = fk_math.MathContract.ratio_ppm(actual_et, demand_et)
+            if adequacy > 1000000 { adequacy = 1000000 }
+        }
+        int reduction = fk_math.MathContract.multiply_ppm(1000000 - adequacy,
+            fk_world.World.crop_water_response_ppm())
+        int factor = 1000000 - reduction
+        if factor < 0 { factor = 0 }
+        water_factor_ppm[cell] = factor
+    }
+
+    fn step_cell(int cell) nil {
+        int old_soil = soil_water[cell]
+        int old_ground = groundwater[cell]
+        int old_surface = surface_water[cell]
+        int area = land_area(cell)
+        precipitation_input[cell] = volume_for_mm(effective_precipitation_mm(cell), area)
+        int river_mm = fk_world.World.river_renewal_mm_per_class()
+            * fk_world.World.cell_river(cell)
+        river_input[cell] = volume_for_mm(river_mm, area)
+        int flood_mm = fk_math.MathContract.multiply_ppm(
+            fk_world.World.flood_surface_water_mm(), Extremes.active_intensity_ppm(1, cell))
+        flood_input[cell] = volume_for_mm(flood_mm, area)
+        baseflow[cell] = fk_math.MathContract.multiply_ppm(old_ground,
+            fk_world.World.groundwater_baseflow_fraction_ppm())
+        int available_surface = old_surface + precipitation_input[cell]
+            + river_input[cell] + flood_input[cell] + baseflow[cell]
+        int capacity = volume_for_mm(fk_world.World.soil_water_capacity_mm(), area)
+        infiltration[cell] = fk_math.MathContract.multiply_ppm(available_surface,
+            fk_world.World.infiltration_fraction_ppm())
+        int after_infiltration = available_surface - infiltration[cell]
+        surface_water[cell] = fk_math.MathContract.multiply_ppm(after_infiltration,
+            fk_world.World.surface_retention_fraction_ppm())
+        runoff_output[cell] = after_infiltration - surface_water[cell]
+        int soil_pool = old_soil + infiltration[cell]
+        int cultivated_area = fk_math.MathContract.multiply_ppm(
+            fk_world.World.cell_area(cell), fk_world.World.cell_cultivable_fraction(cell))
+        int et_demand = volume_for_mm(
+            fk_world.World.reference_evapotranspiration_mm(), cultivated_area)
+        evapotranspiration[cell] = et_demand
+        if evapotranspiration[cell] > soil_pool { evapotranspiration[cell] = soil_pool }
+        int after_et = soil_pool - evapotranspiration[cell]
+        recharge[cell] = fk_math.MathContract.multiply_ppm(after_et,
+            fk_world.World.groundwater_recharge_fraction_ppm())
+        int retained_soil = after_et - recharge[cell]
+        if retained_soil > capacity {
+            recharge[cell] = recharge[cell] + retained_soil - capacity
+            retained_soil = capacity
+        }
+        soil_water[cell] = retained_soil
+        groundwater[cell] = old_ground - baseflow[cell] + recharge[cell]
+        update_productive_factor(cell, evapotranspiration[cell], et_demand)
+        int inputs = old_soil + old_ground + old_surface
+            + precipitation_input[cell] + river_input[cell] + flood_input[cell]
+        int outputs = soil_water[cell] + groundwater[cell] + surface_water[cell]
+            + evapotranspiration[cell] + runoff_output[cell]
+        balance_error[cell] = inputs - outputs
+    }
+
+    fn step() int {
+        if initialized == 0 { return 0 }
+        if process_enabled == 0 { return 1 }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            step_cell(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+        return 1
+    }
+
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn production_factor(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        return water_factor_ppm[cell]
+    }
+    fn soil(int cell) int { return soil_water[cell] }
+    fn ground(int cell) int { return groundwater[cell] }
+    fn surface(int cell) int { return surface_water[cell] }
+    fn rain(int cell) int { return precipitation_input[cell] }
+    fn river(int cell) int { return river_input[cell] }
+    fn flood(int cell) int { return flood_input[cell] }
+    fn infiltrated(int cell) int { return infiltration[cell] }
+    fn recharged(int cell) int { return recharge[cell] }
+    fn returned_baseflow(int cell) int { return baseflow[cell] }
+    fn actual_et(int cell) int { return evapotranspiration[cell] }
+    fn runoff(int cell) int { return runoff_output[cell] }
+    fn raw_production_factor(int cell) int { return water_factor_ppm[cell] }
+    fn conservation_error(int cell) int { return balance_error[cell] }
+
+    fn causal_checksum() int {
+        int state = 61
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            state = (state * 75 + soil_water[cell] % 65521 + 74) % 65521
+            state = (state * 75 + groundwater[cell] % 65521 + 74) % 65521
+            state = (state * 75 + surface_water[cell] % 65521 + 74) % 65521
+            state = (state * 75 + precipitation_input[cell] % 65521 + 74) % 65521
+            state = (state * 75 + river_input[cell] % 65521 + 74) % 65521
+            state = (state * 75 + flood_input[cell] % 65521 + 74) % 65521
+            state = (state * 75 + evapotranspiration[cell] % 65521 + 74) % 65521
+            state = (state * 75 + runoff_output[cell] % 65521 + 74) % 65521
+            state = (state * 75 + water_factor_ppm[cell] % 65521 + 74) % 65521
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
 // M4 causal state: food and cohort demography extended with labor, explicit
 // settlements, market prices, and conserved sparse-route trade.
 Block Simulation {
     int initialized = 0
     int last_error = 0
     int cohort_count = 3
-    int max_settlements = 16
+    int max_settlements = 64
     int settlements = 0
+    int child_annual_kcal_thousands = 0
+    int adult_annual_kcal_thousands = 0
+    int elder_annual_kcal_thousands = 0
+    float annual_nutrition_beta = 0.0
+    float annual_child_hazard = 0.0
+    float annual_adult_hazard = 0.0
+    float annual_elder_hazard = 0.0
+    float annual_social_positive_beta = 0.0
+    float annual_social_negative_beta = 0.0
+    float annual_political_positive_beta = 0.0
+    float annual_political_negative_beta = 0.0
+    int annual_birth_probability_ppm = 0
+    int annual_age_to_adult_probability_ppm = 0
+    int annual_age_to_elder_probability_ppm = 0
+    int annual_female_fraction_ppm = 0
+    int annual_migration_trigger_far_ppm = 0
+    int annual_pressure_migration_rate_ppm = 0
+    int annual_opportunity_migration_rate_ppm = 0
+    int annual_opportunity_half_saturation_ppm = 0
+    int annual_mobility_cost_half_saturation_milli = 0
+    int annual_mobility_cost_weight_ppm = 0
+    int annual_attraction_food_weight_ppm = 0
+    int annual_attraction_headroom_weight_ppm = 0
+    int annual_attraction_network_weight_ppm = 0
+    int annual_attraction_agglomeration_weight_ppm = 0
+    int annual_absorption_attraction_weight_ppm = 0
+    int annual_congestion_attraction_weight_ppm = 0
+    int urban_capacity_consumers_enabled = 1
 
-    int arr children[16] = 0
-    int arr adults[16] = 0
-    int arr elders[16] = 0
-    int arr food_stock_kcal_thousands[16] = 0
+    int arr children[2048] = 0
+    int arr adults[2048] = 0
+    int arr elders[2048] = 0
+    int arr food_stock_kcal_thousands[2048] = 0
 
-    int arr last_production_kcal_thousands[16] = 0
-    int arr last_required_kcal_thousands[16] = 0
-    int arr last_consumed_kcal_thousands[16] = 0
-    int arr last_spoilage_kcal_thousands[16] = 0
-    int arr last_far_ppm[16] = 0
-    int arr last_births[16] = 0
-    int arr last_deaths[16] = 0
-    int arr last_immigration[16] = 0
-    int arr last_emigration[16] = 0
-    int arr last_migration_destination[16] = -1
-    int arr last_labor_available[16] = 0
-    int arr last_labor_agriculture[16] = 0
-    int arr last_labor_market[16] = 0
-    int arr last_labor_knowledge[16] = 0
-    int arr last_labor_administration[16] = 0
-    int arr last_labor_other[16] = 0
-    int arr last_food_imported_kcal_thousands[16] = 0
-    int arr last_food_exported_kcal_thousands[16] = 0
-    int arr last_transport_loss_kcal_thousands[16] = 0
+    int arr last_production_kcal_thousands[2048] = 0
+    int arr last_required_kcal_thousands[2048] = 0
+    int arr last_consumed_kcal_thousands[2048] = 0
+    int arr last_spoilage_kcal_thousands[2048] = 0
+    int arr last_far_ppm[2048] = 0
+    int arr last_births[2048] = 0
+    int arr last_deaths[2048] = 0
+    int arr last_immigration[2048] = 0
+    int arr last_emigration[2048] = 0
+    int arr last_migration_destination[2048] = -1
+    int arr last_migration_cause[2048] = 0
+    int arr last_attraction_ppm[2048] = 0
+    int arr urban_absorption_ppm[2048] = 0
+    int arr urban_congestion_ppm[2048] = 0
+    int arr selected_opportunity_advantage_ppm[2048] = 0
+    int arr last_labor_available[2048] = 0
+    int arr last_labor_agriculture[2048] = 0
+    int arr last_labor_market[2048] = 0
+    int arr last_labor_knowledge[2048] = 0
+    int arr last_labor_administration[2048] = 0
+    int arr last_labor_other[2048] = 0
+    int arr last_labor_care[2048] = 0
+    int arr last_labor_child_capacity[2048] = 0
+    int arr last_labor_elder_capacity[2048] = 0
+    int arr labor_condition_ppm[2048] = 1000000
+    int arr next_labor_condition_ppm[2048] = 1000000
+    int arr last_food_imported_kcal_thousands[2048] = 0
+    int arr last_food_exported_kcal_thousands[2048] = 0
+    int arr last_transport_loss_kcal_thousands[2048] = 0
+    int arr last_managed_potential_kcal_thousands[2048] = 0
 
 
-    int arr pretrade_food_kcal_thousands[16] = 0
-    int arr trade_surplus_kcal_thousands[16] = 0
-    int arr trade_deficit_kcal_thousands[16] = 0
-    int arr market_price_milli[16] = 1000
-    int arr next_market_price_milli[16] = 1000
+    int arr pretrade_food_kcal_thousands[2048] = 0
+    int arr trade_surplus_kcal_thousands[2048] = 0
+    int arr trade_deficit_kcal_thousands[2048] = 0
+    int arr market_price_milli[2048] = 1000
+    int arr next_market_price_milli[2048] = 1000
 
-    int arr last_route_shipped_kcal_thousands[48] = 0
-    int arr last_route_delivered_kcal_thousands[48] = 0
-    int arr last_route_loss_kcal_thousands[48] = 0
+    int arr last_route_shipped_kcal_thousands[8192] = 0
+    int arr last_route_delivered_kcal_thousands[8192] = 0
+    int arr last_route_loss_kcal_thousands[8192] = 0
     int two_edge_path_count = 0
-    int arr two_edge_path_origin[64] = 0
-    int arr two_edge_path_destination[64] = 0
-    int arr two_edge_path_first[64] = 0
-    int arr two_edge_path_second[64] = 0
+    int arr two_edge_path_origin[16384] = 0
+    int arr two_edge_path_destination[16384] = 0
+    int arr two_edge_path_first[16384] = 0
+    int arr two_edge_path_second[16384] = 0
 
-    int arr settlement_active[16] = 0
-    int arr settlement_generation[16] = 0
-    int arr settlement_anchor_cell_slot[16] = 0
-    int arr settlement_population_people[16] = 0
-    int arr settlement_area_milli_km2[16] = 0
-    int arr next_settlement_population_people[16] = 0
-    int arr next_settlement_area_milli_km2[16] = 0
-    int arr cell_settlement_slot[16] = -1
-    int arr settlement_candidate_years[16] = 0
-    int arr next_settlement_candidate_years[16] = 0
-    int arr create_settlement[16] = 0
+    int arr settlement_active[64] = 0
+    int arr settlement_generation[64] = 0
+    int arr settlement_anchor_cell_slot[64] = 0
+    int arr settlement_population_people[64] = 0
+    int arr settlement_area_milli_km2[64] = 0
+    int arr next_settlement_population_people[64] = 0
+    int arr next_settlement_area_milli_km2[64] = 0
+    int arr cell_settlement_slot[2048] = -1
 
-    int arr next_children[16] = 0
-    int arr next_adults[16] = 0
-    int arr next_elders[16] = 0
-    int arr next_food_stock_kcal_thousands[16] = 0
-    int arr migration_children[16] = 0
-    int arr migration_adults[16] = 0
-    int arr migration_elders[16] = 0
+    int arr next_children[2048] = 0
+    int arr next_adults[2048] = 0
+    int arr next_elders[2048] = 0
+    int arr next_food_stock_kcal_thousands[2048] = 0
+    int arr migration_children[2048] = 0
+    int arr migration_adults[2048] = 0
+    int arr migration_elders[2048] = 0
+    int arr labor_profile_cache[288] = 0
+
+    fn labor_profile_offset(int group, int context, int cohort, int task) int {
+        return ((group * 2 + context) * 3 + cohort - 1) * 6 + task - 1
+    }
+
+    fn prepare_labor_profile_cache() nil {
+        int group = 0
+        while group < GroupLedger.group_count() {
+            int context = 0
+            while context < 2 {
+                int cohort = 1
+                while cohort <= 3 {
+                    int task = 1
+                    while task <= 6 {
+                        int offset = labor_profile_offset(group, context, cohort, task)
+                        labor_profile_cache[offset] = fk_world.World.labor_profile_effective_ppm(
+                            group, context, cohort, task)
+                        task = task + 1
+                    }
+                    cohort = cohort + 1
+                }
+                context = context + 1
+            }
+            group = group + 1
+        }
+    }
 
     fn reset_metrics(int i) nil {
         last_production_kcal_thousands[i] = 0
@@ -79,15 +779,22 @@ Block Simulation {
         last_immigration[i] = 0
         last_emigration[i] = 0
         last_migration_destination[i] = -1
+        last_migration_cause[i] = 0
+        last_attraction_ppm[i] = 0
+        selected_opportunity_advantage_ppm[i] = 0
         last_labor_available[i] = 0
         last_labor_agriculture[i] = 0
         last_labor_market[i] = 0
         last_labor_knowledge[i] = 0
         last_labor_administration[i] = 0
         last_labor_other[i] = 0
+        last_labor_care[i] = 0
+        last_labor_child_capacity[i] = 0
+        last_labor_elder_capacity[i] = 0
         last_food_imported_kcal_thousands[i] = 0
         last_food_exported_kcal_thousands[i] = 0
         last_transport_loss_kcal_thousands[i] = 0
+        last_managed_potential_kcal_thousands[i] = 0
         pretrade_food_kcal_thousands[i] = 0
         trade_surplus_kcal_thousands[i] = 0
         trade_deficit_kcal_thousands[i] = 0
@@ -97,12 +804,14 @@ Block Simulation {
     }
 
     fn reset() nil {
+        Climate.reset()
         initialized = 0
         last_error = 0
         settlements = 0
+        urban_capacity_consumers_enabled = 1
         two_edge_path_count = 0
         int i = 0
-        while i < 16 {
+        while i < 2048 {
             children[i] = 0
             adults[i] = 0
             elders[i] = 0
@@ -111,8 +820,18 @@ Block Simulation {
             next_adults[i] = 0
             next_elders[i] = 0
             next_food_stock_kcal_thousands[i] = 0
+            labor_condition_ppm[i] = 1000000
+            next_labor_condition_ppm[i] = 1000000
             market_price_milli[i] = 1000
             next_market_price_milli[i] = 1000
+            cell_settlement_slot[i] = -1
+            urban_absorption_ppm[i] = 0
+            urban_congestion_ppm[i] = 0
+            reset_metrics(i)
+            i = i + 1
+        }
+        i = 0
+        while i < 64 {
             settlement_active[i] = 0
             settlement_generation[i] = 0
             settlement_anchor_cell_slot[i] = 0
@@ -120,22 +839,17 @@ Block Simulation {
             settlement_area_milli_km2[i] = 0
             next_settlement_population_people[i] = 0
             next_settlement_area_milli_km2[i] = 0
-            cell_settlement_slot[i] = -1
-            settlement_candidate_years[i] = 0
-            next_settlement_candidate_years[i] = 0
-            create_settlement[i] = 0
-            reset_metrics(i)
             i = i + 1
         }
         i = 0
-        while i < 48 {
+        while i < 8192 {
             last_route_shipped_kcal_thousands[i] = 0
             last_route_delivered_kcal_thousands[i] = 0
             last_route_loss_kcal_thousands[i] = 0
             i = i + 1
         }
         i = 0
-        while i < 64 {
+        while i < 16384 {
             two_edge_path_origin[i] = 0
             two_edge_path_destination[i] = 0
             two_edge_path_first[i] = 0
@@ -157,20 +871,28 @@ Block Simulation {
     }
 
     fn energy_need_for(int child_count, int adult_count, int elder_count) int {
-        int child_year = (fk_parameters.Parameters.child_daily_kcal() * 365) / 1000
-        int adult_year = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
-        int elder_year = (fk_parameters.Parameters.elder_daily_kcal() * 365) / 1000
-        return child_count * child_year + adult_count * adult_year + elder_count * elder_year
+        return child_count * child_annual_kcal_thousands
+            + adult_count * adult_annual_kcal_thousands
+            + elder_count * elder_annual_kcal_thousands
     }
 
     fn initialize() int {
         reset()
         if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
+        if GroupLedger.initialize() == 0 { last_error = 13001 return 0 }
+        if Climate.initialize() == 0 { last_error = 16001 return 0 }
+        if Extremes.initialize() == 0 { last_error = 17001 return 0 }
+        if Hydrology.initialize() == 0 { last_error = 18001 return 0 }
+        prepare_labor_profile_cache()
+        child_annual_kcal_thousands = (fk_parameters.Parameters.child_daily_kcal() * 365) / 1000
+        adult_annual_kcal_thousands = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
+        elder_annual_kcal_thousands = (fk_parameters.Parameters.elder_daily_kcal() * 365) / 1000
         int p = 0
-        while p < fk_world.World.population_count() {
-            int slot = fk_world.World.cell_index(fk_world.World.population_cell(p))
+        while p < fk_world.World.population_placement_count() {
+            int slot = fk_world.World.cell_index(
+                fk_world.World.population_placement_cell(p))
             if slot < 0 { last_error = 7001 return 0 }
-            int people = fk_world.World.population_size(p)
+            int people = fk_world.World.population_placement_people(p)
             int child_count = fk_math.MathContract.multiply_ppm(people, fk_parameters.Parameters.initial_child_fraction_ppm())
             int adult_count = fk_math.MathContract.multiply_ppm(people, fk_parameters.Parameters.initial_adult_fraction_ppm())
             int elder_count = people - child_count - adult_count
@@ -203,23 +925,172 @@ Block Simulation {
         return result
     }
 
+    fn prepare_annual_parameters() nil {
+        annual_nutrition_beta = fk_parameters.Parameters.nutrition_mortality_beta()
+        annual_child_hazard = fk_parameters.Parameters.child_mortality_hazard_year()
+        annual_adult_hazard = fk_parameters.Parameters.adult_mortality_hazard_year()
+        annual_elder_hazard = fk_parameters.Parameters.elder_mortality_hazard_year()
+        annual_social_positive_beta = fk_parameters.Parameters.social_cooperation_mortality_beta()
+        annual_social_negative_beta = fk_parameters.Parameters.social_insecurity_mortality_beta()
+        annual_political_positive_beta = fk_parameters.Parameters.political_coordination_mortality_beta()
+        annual_political_negative_beta = fk_parameters.Parameters.political_imposition_mortality_beta()
+        annual_birth_probability_ppm = fk_math.MathContract.probability_from_rate_ppm(
+            fk_parameters.Parameters.adult_asfr_year())
+        annual_age_to_adult_probability_ppm = 1000000
+            / fk_parameters.Parameters.child_age_span_years()
+        annual_age_to_elder_probability_ppm = 1000000
+            / fk_parameters.Parameters.adult_age_span_years()
+        annual_female_fraction_ppm = fk_parameters.Parameters.female_fraction_ppm()
+        annual_migration_trigger_far_ppm = fk_parameters.Parameters.migration_trigger_far_ppm()
+        annual_pressure_migration_rate_ppm = fk_parameters.Parameters.migration_rate_ppm()
+        annual_opportunity_migration_rate_ppm = fk_parameters.Parameters.opportunity_migration_rate_ppm()
+        annual_opportunity_half_saturation_ppm = fk_parameters.Parameters.opportunity_half_saturation_ppm()
+        annual_mobility_cost_half_saturation_milli = fk_parameters.Parameters.mobility_cost_half_saturation_milli()
+        annual_mobility_cost_weight_ppm = fk_parameters.Parameters.mobility_cost_opportunity_weight_ppm()
+        annual_attraction_food_weight_ppm = fk_parameters.Parameters.attraction_food_weight_ppm()
+        annual_attraction_headroom_weight_ppm = fk_parameters.Parameters.attraction_physical_headroom_weight_ppm()
+        annual_attraction_network_weight_ppm = fk_parameters.Parameters.attraction_network_weight_ppm()
+        annual_attraction_agglomeration_weight_ppm = fk_parameters.Parameters.attraction_agglomeration_weight_ppm()
+        annual_absorption_attraction_weight_ppm = fk_parameters.Parameters.urban_absorption_attraction_weight_ppm()
+        annual_congestion_attraction_weight_ppm = fk_parameters.Parameters.urban_congestion_attraction_weight_ppm()
+    }
+
     fn best_destination(int origin) int {
         int best = -1
         int best_score = -2147483647
-        int e = 0
-        while e < fk_world.World.mobility_edge_count() {
-            if fk_world.World.cell_index(fk_world.World.mobility_from(e)) == origin {
-                int destination = fk_world.World.cell_index(fk_world.World.mobility_to(e))
-                int denominator = total_at(destination) + 1000
-                int score = fk_world.World.cell_bioproductive_capacity(destination) / denominator
-                score = score - fk_world.World.mobility_cost(e)
-                if score > best_score {
-                    best_score = score
-                    best = destination
-                }
+        int destination = -1
+        int destination_id = 0
+        int denominator = 0
+        int score = 0
+        int e = fk_world.World.mobility_first_outgoing(origin)
+        int remaining_edges = fk_world.World.mobility_outgoing_count(origin)
+        while e >= 0 && remaining_edges > 0 {
+            destination_id = fk_world.World.mobility_to(e)
+            destination = fk_world.World.mobility_to_slot(e)
+            if destination < 0 { return -1 }
+            denominator = total_at(destination) + 1000
+            score = fk_world.World.cell_bioproductive_capacity(destination) / denominator
+            score = score - fk_world.World.mobility_cost(e)
+            if score > best_score {
+                best_score = score
+                best = destination
             }
-            e = e + 1
+            e = fk_world.World.mobility_next_outgoing(e)
+            remaining_edges = remaining_edges - 1
         }
+        return best
+    }
+
+    fn attraction_score_ppm(int cell) int {
+        int far = last_far_ppm[cell]
+        if far < 0 { far = 0 }
+        if far > 2000000 { far = 2000000 }
+        int food = far / 2
+        int physical = last_managed_potential_kcal_thousands[cell]
+        int required = last_required_kcal_thousands[cell]
+        int headroom = 0
+        if physical > 0 { headroom = fk_math.MathContract.ratio_ppm(physical, physical + required) }
+        int outgoing = fk_world.World.mobility_outgoing_count(cell)
+        int network = fk_math.MathContract.ratio_ppm(outgoing, outgoing + 2)
+        int agglomeration = 0
+        int slot = cell_settlement_slot[cell]
+        int population = total_at(cell)
+        if slot >= 0 && population > 0 {
+            agglomeration = fk_math.MathContract.ratio_ppm(
+                settlement_population_people[slot], population)
+            if agglomeration > 1000000 { agglomeration = 1000000 }
+        }
+        int score = fk_math.MathContract.multiply_ppm(food,
+            annual_attraction_food_weight_ppm)
+        score = score + fk_math.MathContract.multiply_ppm(headroom,
+            annual_attraction_headroom_weight_ppm)
+        score = score + fk_math.MathContract.multiply_ppm(network,
+            annual_attraction_network_weight_ppm)
+        score = score + fk_math.MathContract.multiply_ppm(agglomeration,
+            annual_attraction_agglomeration_weight_ppm)
+        if urban_capacity_consumers_enabled == 1 {
+            score = score + fk_math.MathContract.multiply_ppm(
+                urban_absorption_ppm[cell], annual_absorption_attraction_weight_ppm)
+            score = score - fk_math.MathContract.multiply_ppm(
+                urban_congestion_ppm[cell], annual_congestion_attraction_weight_ppm)
+        }
+        if score < 0 { return 0 }
+        if score > 1000000 { return 1000000 }
+        return score
+    }
+
+    fn urban_land_room_ppm(int cell) int {
+        int slot = cell_settlement_slot[cell]
+        if slot < 0 { return fk_world.World.cell_land_fraction(cell) }
+        int land_area = fk_math.MathContract.multiply_ppm(
+            fk_world.World.cell_area(cell) * 10,
+            fk_world.World.cell_land_fraction(cell))
+        if land_area <= 0 { return 0 }
+        int occupied = fk_math.MathContract.ratio_ppm(
+            settlement_area_milli_km2[slot], land_area)
+        if occupied > 1000000 { occupied = 1000000 }
+        return 1000000 - occupied
+    }
+
+    fn urban_care_capacity_ppm(int cell) int {
+        int care = last_labor_care[cell]
+        int reference = total_at(cell) / 10
+        if care <= 0 { return 0 }
+        return fk_math.MathContract.ratio_ppm(care, care + reference)
+    }
+
+    fn urban_density_pressure_ppm(int cell) int {
+        int slot = cell_settlement_slot[cell]
+        if slot < 0 { return 0 }
+        int area = settlement_area_milli_km2[slot]
+        if area <= 0 { return 0 }
+        int density = (settlement_population_people[slot] * 1000) / area
+        int reference = fk_parameters.Parameters.settlement_density_people_per_km2()
+        return fk_math.MathContract.ratio_ppm(density, density + reference)
+    }
+
+    fn calculate_urban_capacity(int cell) nil {
+        int food = network_food_coverage_ppm(cell)
+        if food > 1000000 { food = 1000000 }
+        int outgoing = fk_world.World.mobility_outgoing_count(cell)
+        int network = fk_math.MathContract.ratio_ppm(outgoing, outgoing + 2)
+        int coordination = fk_relation_bus.RelationBus.political_coordination(cell)
+        int absorption = (food + urban_land_room_ppm(cell) + network
+            + urban_care_capacity_ppm(cell) + coordination) / 5
+        absorption = fk_math.MathContract.clamp_ppm(absorption)
+        int capacity_gap = 1000000 - absorption
+        int congestion = fk_math.MathContract.multiply_ppm(
+            urban_density_pressure_ppm(cell), capacity_gap)
+        urban_absorption_ppm[cell] = absorption
+        urban_congestion_ppm[cell] = congestion
+    }
+
+    fn destination_opportunity_ppm(int edge) int {
+        int destination = fk_world.World.mobility_to_slot(edge)
+        if destination < 0 { return -1 }
+        int cost = fk_world.World.mobility_cost(edge)
+        int half = annual_mobility_cost_half_saturation_milli
+        int cost_fraction = fk_math.MathContract.ratio_ppm(cost, cost + half)
+        int penalty = fk_math.MathContract.multiply_ppm(cost_fraction,
+            annual_mobility_cost_weight_ppm)
+        return last_attraction_ppm[destination] - penalty
+    }
+
+    fn best_opportunity_destination(int origin) int {
+        int best = -1
+        int best_score = last_attraction_ppm[origin]
+        int edge = fk_world.World.mobility_first_outgoing(origin)
+        int remaining = fk_world.World.mobility_outgoing_count(origin)
+        while edge >= 0 && remaining > 0 {
+            int score = destination_opportunity_ppm(edge)
+            if score > best_score {
+                best_score = score
+                best = fk_world.World.mobility_to_slot(edge)
+            }
+            edge = fk_world.World.mobility_next_outgoing(edge)
+            remaining = remaining - 1
+        }
+        selected_opportunity_advantage_ppm[origin] = best_score - last_attraction_ppm[origin]
         return best
     }
 
@@ -228,32 +1099,81 @@ Block Simulation {
         return 0
     }
 
+    fn cohort_people(int cell, int cohort) int {
+        if cohort == 1 { return children[cell] }
+        if cohort == 2 { return adults[cell] }
+        return elders[cell]
+    }
+
+    fn labor_effect_ppm(int people, int profile_effect, int condition) int {
+        float scaled = (math.to_float(people) * math.to_float(profile_effect)) / 1000000.0
+        int effective = math.to_int(math.floor(scaled))
+        scaled = (math.to_float(effective) * math.to_float(condition)) / 1000000.0
+        return math.to_int(math.floor(scaled))
+    }
+
     fn calculate_labor(int i) nil {
-        int available = fk_math.MathContract.multiply_ppm(adults[i],
-            fk_parameters.Parameters.labor_participation_ppm())
-        int agriculture_share = fk_parameters.Parameters.agriculture_labor_share_without_market_ppm()
-        int market_labor = 0
-        int knowledge_labor = 0
-        int administration_labor = 0
-        if has_market(i) == 1 {
-            agriculture_share = fk_parameters.Parameters.agriculture_labor_share_with_market_ppm()
-            market_labor = fk_math.MathContract.multiply_ppm(available,
-                fk_parameters.Parameters.market_labor_share_ppm())
-            knowledge_labor = fk_math.MathContract.multiply_ppm(available,
-                fk_parameters.Parameters.knowledge_labor_share_ppm())
-            administration_labor = fk_math.MathContract.multiply_ppm(available,
-                fk_parameters.Parameters.administration_labor_share_ppm())
+        int context = has_market(i)
+        int arr task_capacity[6] = 0
+        int arr assigned_by_cohort[3] = 0
+        int child_capacity = 0  int elder_capacity = 0
+        int cell_total = total_at(i)
+        int last_group = -1
+        int candidate = 0
+        while candidate < GroupLedger.group_count() {
+            if GroupLedger.cell_group_population(i, candidate) > 0 {
+                last_group = candidate
+            }
+            candidate = candidate + 1
         }
-        int agriculture_labor = fk_math.MathContract.multiply_ppm(available, agriculture_share)
-        int other_labor = available - agriculture_labor - market_labor
-            - knowledge_labor - administration_labor
-        if other_labor < 0 { other_labor = 0 }
-        last_labor_available[i] = available
-        last_labor_agriculture[i] = agriculture_labor
-        last_labor_market[i] = market_labor
-        last_labor_knowledge[i] = knowledge_labor
-        last_labor_administration[i] = administration_labor
-        last_labor_other[i] = other_labor
+        int group = 0
+        while group < GroupLedger.group_count() {
+            int group_total = GroupLedger.cell_group_population(i, group)
+            int cohort = 1
+            while cohort <= 3 {
+                int cohort_total = cohort_people(i, cohort)
+                int people = 0
+                if cell_total > 0 && group_total > 0 {
+                    if group != last_group {
+                        people = (cohort_total * group_total) / cell_total
+                        assigned_by_cohort[cohort - 1] = assigned_by_cohort[cohort - 1] + people
+                    }
+                    if group == last_group {
+                        people = cohort_total - assigned_by_cohort[cohort - 1]
+                    }
+                }
+                int base = labor_profile_offset(group, context, cohort, 1)
+                int effective_0 = labor_effect_ppm(people, labor_profile_cache[base], labor_condition_ppm[i])
+                int effective_1 = labor_effect_ppm(people, labor_profile_cache[base + 1], labor_condition_ppm[i])
+                int effective_2 = labor_effect_ppm(people, labor_profile_cache[base + 2], labor_condition_ppm[i])
+                int effective_3 = labor_effect_ppm(people, labor_profile_cache[base + 3], labor_condition_ppm[i])
+                int effective_4 = labor_effect_ppm(people, labor_profile_cache[base + 4], labor_condition_ppm[i])
+                int effective_5 = labor_effect_ppm(people, labor_profile_cache[base + 5], labor_condition_ppm[i])
+                task_capacity[0] = task_capacity[0] + effective_0
+                task_capacity[1] = task_capacity[1] + effective_1
+                task_capacity[2] = task_capacity[2] + effective_2
+                task_capacity[3] = task_capacity[3] + effective_3
+                task_capacity[4] = task_capacity[4] + effective_4
+                task_capacity[5] = task_capacity[5] + effective_5
+                int cohort_capacity = effective_0 + effective_1 + effective_2
+                    + effective_3 + effective_4 + effective_5
+                if cohort == 1 { child_capacity = child_capacity + cohort_capacity }
+                if cohort == 3 { elder_capacity = elder_capacity + cohort_capacity }
+                cohort = cohort + 1
+            }
+            group = group + 1
+        }
+        last_labor_agriculture[i] = task_capacity[0]
+        last_labor_market[i] = task_capacity[1]
+        last_labor_knowledge[i] = task_capacity[2]
+        last_labor_administration[i] = task_capacity[3]
+        last_labor_other[i] = task_capacity[4]
+        last_labor_care[i] = task_capacity[5]
+        last_labor_available[i] = task_capacity[0] + task_capacity[1]
+            + task_capacity[2] + task_capacity[3] + task_capacity[4]
+            + task_capacity[5]
+        last_labor_child_capacity[i] = child_capacity
+        last_labor_elder_capacity[i] = elder_capacity
     }
 
     fn capability_retained_stock_ppm(int supply_cell) int {
@@ -266,6 +1186,12 @@ Block Simulation {
 
     fn capability_managed_potential(int supply_cell) int {
         int physical_potential = fk_world.World.cell_bioproductive_capacity(supply_cell) / 1000
+        physical_potential = fk_math.MathContract.multiply_ppm(
+            physical_potential, Climate.production_factor(supply_cell))
+        physical_potential = fk_math.MathContract.multiply_ppm(
+            physical_potential, Extremes.production_factor(supply_cell))
+        physical_potential = fk_math.MathContract.multiply_ppm(
+            physical_potential, Hydrology.production_factor(supply_cell))
         int harvest_fraction = fk_parameters.Parameters.harvest_fraction_ppm()
         int managed = fk_math.MathContract.multiply_ppm(physical_potential, harvest_fraction)
         int output_effect = fk_capability_bus.CapabilityBus.read(supply_cell, 1)
@@ -312,6 +1238,21 @@ Block Simulation {
             political_coordination, imposition_pressure, coordination_beta, imposition_beta)
     }
 
+    fn relation_hazard_multiplier(int cell, int political) float {
+        int positive = fk_relation_bus.RelationBus.cooperation(cell)
+        int negative = fk_relation_bus.RelationBus.insecurity(cell)
+        float positive_beta = annual_social_positive_beta
+        float negative_beta = annual_social_negative_beta
+        if political == 1 {
+            positive = fk_relation_bus.RelationBus.political_coordination(cell)
+            negative = fk_relation_bus.RelationBus.imposition_pressure(cell)
+            positive_beta = annual_political_positive_beta
+            negative_beta = annual_political_negative_beta
+        }
+        return fk_math.MathContract.relation_adjusted_hazard(
+            1.0, positive, negative, positive_beta, negative_beta)
+    }
+
     fn capability_route_capacity(int origin_cell) int {
         int capacity = fk_parameters.Parameters.route_capacity_kcal_thousands()
         int capacity_effect = fk_capability_bus.CapabilityBus.read(origin_cell, 3)
@@ -335,8 +1276,9 @@ Block Simulation {
         int retained = fk_math.MathContract.multiply_ppm(existing, retained_ppm)
         int spoilage = existing - retained
         int production = 0
+        int managed_potential = capability_managed_potential(i)
+        last_managed_potential_kcal_thousands[i] = managed_potential
         if total_at(i) > 0 {
-            int managed_potential = capability_managed_potential(i)
             int worker_output = relation_worker_output(i)
             int workers_for_full_output = managed_potential / worker_output
             if managed_potential % worker_output > 0 {
@@ -369,25 +1311,25 @@ Block Simulation {
                 if origin_settlement != destination_settlement {
                     int origin = settlement_anchor_cell_slot[origin_settlement]
                     int destination = settlement_anchor_cell_slot[destination_settlement]
-                    int origin_id = fk_world.World.cell_identifier(origin)
                     int destination_id = fk_world.World.cell_identifier(destination)
                     int direct = 0
-                    int edge = 0
-                    while edge < fk_world.World.mobility_edge_count() {
-                        if fk_world.World.mobility_from(edge) == origin_id
-                            && fk_world.World.mobility_to(edge) == destination_id { direct = 1 }
-                        edge = edge + 1
+                    int edge = fk_world.World.mobility_first_outgoing(origin)
+                    int edge_remaining = fk_world.World.mobility_outgoing_count(origin)
+                    while edge >= 0 && edge_remaining > 0 {
+                        if fk_world.World.mobility_to(edge) == destination_id { direct = 1 }
+                        edge = fk_world.World.mobility_next_outgoing(edge)
+                        edge_remaining = edge_remaining - 1
                     }
                     int found = 0
-                    int first = 0
-                    while first < fk_world.World.mobility_edge_count() && direct == 0 && found == 0 {
-                        if fk_world.World.mobility_from(first) == origin_id {
-                            int transit_id = fk_world.World.mobility_to(first)
-                            int second = 0
-                            while second < fk_world.World.mobility_edge_count() && found == 0 {
-                                if fk_world.World.mobility_from(second) == transit_id
-                                    && fk_world.World.mobility_to(second) == destination_id {
-                                    if two_edge_path_count < 64 {
+                    int first = fk_world.World.mobility_first_outgoing(origin)
+                    int first_remaining = fk_world.World.mobility_outgoing_count(origin)
+                    while first >= 0 && first_remaining > 0 && direct == 0 && found == 0 {
+                            int transit = fk_world.World.mobility_to_slot(first)
+                            int second = fk_world.World.mobility_first_outgoing(transit)
+                            int second_remaining = fk_world.World.mobility_outgoing_count(transit)
+                            while second >= 0 && second_remaining > 0 && found == 0 {
+                                if fk_world.World.mobility_to(second) == destination_id {
+                                    if two_edge_path_count < 16384 {
                                         two_edge_path_origin[two_edge_path_count] = origin
                                         two_edge_path_destination[two_edge_path_count] = destination
                                         two_edge_path_first[two_edge_path_count] = first
@@ -396,10 +1338,11 @@ Block Simulation {
                                     }
                                     found = 1
                                 }
-                                second = second + 1
+                                second = fk_world.World.mobility_next_outgoing(second)
+                                second_remaining = second_remaining - 1
                             }
-                        }
-                        first = first + 1
+                        first = fk_world.World.mobility_next_outgoing(first)
+                        first_remaining = first_remaining - 1
                     }
                 }
                 destination_settlement = destination_settlement + 1
@@ -414,8 +1357,8 @@ Block Simulation {
             last_route_shipped_kcal_thousands[e] = 0
             last_route_delivered_kcal_thousands[e] = 0
             last_route_loss_kcal_thousands[e] = 0
-            int origin = fk_world.World.cell_index(fk_world.World.mobility_from(e))
-            int destination = fk_world.World.cell_index(fk_world.World.mobility_to(e))
+            int origin = fk_world.World.mobility_from_slot(e)
+            int destination = fk_world.World.mobility_to_slot(e)
             if origin >= 0 && destination >= 0 && has_market(origin) == 1 && has_market(destination) == 1 {
                 int shipment = trade_surplus_kcal_thousands[origin]
                 if shipment > trade_deficit_kcal_thousands[destination] {
@@ -528,33 +1471,17 @@ Block Simulation {
         next_food_stock_kcal_thousands[i] = remaining_stock
         last_consumed_kcal_thousands[i] = consumed
         last_far_ppm[i] = far
+        int bounded_far = far
+        if bounded_far > 1000000 { bounded_far = 1000000 }
+        next_labor_condition_ppm[i] = 250000
+            + fk_math.MathContract.multiply_ppm(750000, bounded_far)
     }
 
     fn calculate_settlement(int i) nil {
-        create_settlement[i] = 0
-        int connected = 0
-        int cell_id = fk_world.World.cell_identifier(i)
-        int edge = 0
-        while edge < fk_world.World.mobility_edge_count() {
-            if fk_world.World.mobility_from(edge) == cell_id { connected = 1 }
-            if fk_world.World.mobility_to(edge) == cell_id { connected = 1 }
-            edge = edge + 1
-        }
         int population = next_children[i] + migration_children[i]
             + next_adults[i] + migration_adults[i]
             + next_elders[i] + migration_elders[i]
-        int qualifies = 0
-        if population >= fk_parameters.Parameters.settlement_minimum_population() { qualifies = 1 }
-        if last_production_kcal_thousands[i] <= 0 { qualifies = 0 }
-        if connected == 0 { qualifies = 0 }
-        if qualifies == 1 { next_settlement_candidate_years[i] = settlement_candidate_years[i] + 1 }
-        if qualifies == 0 { next_settlement_candidate_years[i] = 0 }
-
         int slot = cell_settlement_slot[i]
-        if slot < 0 && next_settlement_candidate_years[i] >= fk_parameters.Parameters.settlement_persistence_years()
-            && settlements < max_settlements {
-            create_settlement[i] = 1
-        }
         if slot >= 0 {
             int concentrated = settlement_population_people[slot]
             if concentrated > population { concentrated = population }
@@ -574,19 +1501,24 @@ Block Simulation {
         // RNG identity follows causal coordinates, not arbitrary World Pack IDs.
         int entity = fk_world.World.cell_grid_y(i) * fk_world.World.width()
             + fk_world.World.cell_grid_x(i) + 1
-        float nutrition_beta = fk_parameters.Parameters.nutrition_mortality_beta()
-        float child_base = fk_parameters.Parameters.child_mortality_hazard_year()
-        float adult_base = fk_parameters.Parameters.adult_mortality_hazard_year()
-        float elder_base = fk_parameters.Parameters.elder_mortality_hazard_year()
+        float nutrition_beta = annual_nutrition_beta
+        float child_base = annual_child_hazard
+        float adult_base = annual_adult_hazard
+        float elder_base = annual_elder_hazard
         float child_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
             child_base, last_far_ppm[i], nutrition_beta)
         float adult_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
             adult_base, last_far_ppm[i], nutrition_beta)
         float elder_hazard = fk_math.MathContract.nutrition_adjusted_hazard(
             elder_base, last_far_ppm[i], nutrition_beta)
-        child_hazard = relation_hazard(child_hazard, i)
-        adult_hazard = relation_hazard(adult_hazard, i)
-        elder_hazard = relation_hazard(elder_hazard, i)
+        float social_multiplier = relation_hazard_multiplier(i, 0)
+        float political_multiplier = relation_hazard_multiplier(i, 1)
+        child_hazard = child_hazard * social_multiplier
+        child_hazard = child_hazard * political_multiplier
+        adult_hazard = adult_hazard * social_multiplier
+        adult_hazard = adult_hazard * political_multiplier
+        elder_hazard = elder_hazard * social_multiplier
+        elder_hazard = elder_hazard * political_multiplier
         int child_deaths = rounded_count(children[i], fk_math.MathContract.death_probability_ppm(child_hazard), seed, 31, entity, tick, 1)
         int adult_deaths = rounded_count(adults[i], fk_math.MathContract.death_probability_ppm(adult_hazard), seed, 31, entity, tick, 2)
         int elder_deaths = rounded_count(elders[i], fk_math.MathContract.death_probability_ppm(elder_hazard), seed, 31, entity, tick, 3)
@@ -594,12 +1526,14 @@ Block Simulation {
         int surviving_children = children[i] - child_deaths
         int surviving_adults = adults[i] - adult_deaths
         int surviving_elders = elders[i] - elder_deaths
-        int age_to_adult = rounded_count(surviving_children, 1000000 / fk_parameters.Parameters.child_age_span_years(), seed, 32, entity, tick, 1)
-        int age_to_elder = rounded_count(surviving_adults, 1000000 / fk_parameters.Parameters.adult_age_span_years(), seed, 32, entity, tick, 2)
+        int age_to_adult = rounded_count(surviving_children,
+            annual_age_to_adult_probability_ppm, seed, 32, entity, tick, 1)
+        int age_to_elder = rounded_count(surviving_adults,
+            annual_age_to_elder_probability_ppm, seed, 32, entity, tick, 2)
 
-        int reproductive_females = fk_math.MathContract.multiply_ppm(surviving_adults, fk_parameters.Parameters.female_fraction_ppm())
-        int births = rounded_count(reproductive_females,
-            fk_math.MathContract.probability_from_rate_ppm(fk_parameters.Parameters.adult_asfr_year()),
+        int reproductive_females = fk_math.MathContract.multiply_ppm(
+            surviving_adults, annual_female_fraction_ppm)
+        int births = rounded_count(reproductive_females, annual_birth_probability_ppm,
             seed, 33, entity, tick, 1)
 
         next_children[i] = surviving_children - age_to_adult + births
@@ -610,18 +1544,33 @@ Block Simulation {
 
     }
 
-    fn calculate_migration(int origin) nil {
-        int trigger = fk_parameters.Parameters.migration_trigger_far_ppm()
-        if last_far_ppm[origin] >= trigger { return }
-        int destination = best_destination(origin)
+    fn calculate_migration(int origin, int seed, int tick) nil {
+        int trigger = annual_migration_trigger_far_ppm
+        int pressure = 0
+        if last_far_ppm[origin] < trigger { pressure = 1 }
+        int destination = -1
+        if pressure == 1 { destination = best_destination(origin) }
+        if pressure == 0 { destination = best_opportunity_destination(origin) }
         if destination < 0 { return }
-        int deficit = trigger - last_far_ppm[origin]
-        int rate_ppm = fk_math.MathContract.multiply_ppm(fk_parameters.Parameters.migration_rate_ppm(),
-            fk_math.MathContract.ratio_ppm(deficit, trigger))
+        int rate_ppm = 0
+        if pressure == 1 {
+            int deficit = trigger - last_far_ppm[origin]
+            rate_ppm = fk_math.MathContract.multiply_ppm(annual_pressure_migration_rate_ppm,
+                fk_math.MathContract.ratio_ppm(deficit, trigger))
+        }
+        if pressure == 0 {
+            int advantage = selected_opportunity_advantage_ppm[origin]
+            int half = annual_opportunity_half_saturation_ppm
+            int response = fk_math.MathContract.ratio_ppm(advantage, advantage + half)
+            rate_ppm = fk_math.MathContract.multiply_ppm(
+                annual_opportunity_migration_rate_ppm, response)
+        }
         int origin_total = next_children[origin] + next_adults[origin] + next_elders[origin]
-        int migrants = fk_math.MathContract.multiply_ppm(origin_total, rate_ppm)
-        if migrants < 1 && origin_total > 0 { migrants = 1 }
+        int entity = fk_world.World.cell_grid_y(origin) * fk_world.World.width()
+            + fk_world.World.cell_grid_x(origin) + 1
+        int migrants = rounded_count(origin_total, rate_ppm, seed, 34, entity, tick, 1)
         if migrants > origin_total { migrants = origin_total }
+        if migrants <= 0 { return }
         int moving_children = 0
         int moving_adults = 0
         if origin_total > 0 {
@@ -640,6 +1589,8 @@ Block Simulation {
         last_emigration[origin] = last_emigration[origin] + migrants
         last_immigration[destination] = last_immigration[destination] + migrants
         last_migration_destination[origin] = destination
+        if pressure == 1 { last_migration_cause[origin] = 1 }
+        if pressure == 0 { last_migration_cause[origin] = 2 }
     }
 
     fn area_for_population(int population) int {
@@ -658,60 +1609,96 @@ Block Simulation {
     }
 
     fn apply_settlement(int i) nil {
-        settlement_candidate_years[i] = next_settlement_candidate_years[i]
         int slot = cell_settlement_slot[i]
         if slot >= 0 {
             settlement_population_people[slot] = next_settlement_population_people[slot]
             settlement_area_milli_km2[slot] = next_settlement_area_milli_km2[slot]
         }
-        if slot < 0 && create_settlement[i] == 1 {
-            slot = settlements
-            settlements = settlements + 1
-            settlement_active[slot] = 1
-            settlement_generation[slot] = settlement_generation[slot] + 1
-            settlement_anchor_cell_slot[slot] = i
-            int population = children[i] + adults[i] + elders[i]
-            int initial = fk_math.MathContract.multiply_ppm(population,
-                fk_parameters.Parameters.settlement_initial_concentration_ppm())
-            if initial < 1 && population > 0 { initial = 1 }
-            settlement_population_people[slot] = initial
-            settlement_area_milli_km2[slot] = area_for_population(initial)
-            cell_settlement_slot[i] = slot
-            market_price_milli[i] = 1000
-            next_market_price_milli[i] = 1000
-            rebuild_two_edge_paths()
-        }
     }
+
+    fn form_settlement(int cell) int {
+        if cell < 0 || cell >= fk_world.World.cell_count() { return 0 }
+        if cell_settlement_slot[cell] >= 0 || settlements >= max_settlements { return 0 }
+        int population = total_at(cell)
+        if population <= 0 || fk_world.World.cell_land_fraction(cell) <= 0 { return 0 }
+        int slot = settlements
+        settlements = settlements + 1
+        settlement_active[slot] = 1
+        settlement_generation[slot] = settlement_generation[slot] + 1
+        settlement_anchor_cell_slot[slot] = cell
+        int initial = fk_math.MathContract.multiply_ppm(population,
+            fk_parameters.Parameters.settlement_initial_concentration_ppm())
+        if initial < 1 { initial = 1 }
+        settlement_population_people[slot] = initial
+        settlement_area_milli_km2[slot] = area_for_population(initial)
+        next_settlement_population_people[slot] = initial
+        next_settlement_area_milli_km2[slot] = settlement_area_milli_km2[slot]
+        cell_settlement_slot[cell] = slot
+        market_price_milli[cell] = 1000
+        next_market_price_milli[cell] = 1000
+        return 1
+    }
+
+    fn finish_settlement_formation() nil { rebuild_two_edge_paths() }
+    fn settlement_capacity_remaining() int { return max_settlements - settlements }
 
     fn step(int seed, int tick) int {
         if initialized == 0 { last_error = 7002 return 0 }
-        int i = 0
-        while i < fk_world.World.cell_count() {
+        if Climate.step(seed, tick) == 0 { last_error = 16001 return 0 }
+        if Extremes.step(seed, tick) == 0 { last_error = 17001 return 0 }
+        if Hydrology.step() == 0 { last_error = 18001 return 0 }
+        prepare_annual_parameters()
+        int cursor = 0  int i = 0
+        int phase_started = SimulationProfiler.begin()
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
             reset_metrics(i)
             calculate_labor(i)
-            calculate_food_supply(i)
-            i = i + 1
+            cursor = cursor + 1
         }
+        SimulationProfiler.finish(0, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
+            calculate_food_supply(i)
+            cursor = cursor + 1
+        }
+        SimulationProfiler.finish(1, phase_started)
+        phase_started = SimulationProfiler.begin()
         calculate_trade()
-        i = 0
-        while i < fk_world.World.cell_count() {
+        SimulationProfiler.finish(2, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
             calculate_market_price(i)
             calculate_consumption(i)
+            last_attraction_ppm[i] = attraction_score_ppm(i)
             calculate_demography(i, seed, tick)
-            i = i + 1
+            cursor = cursor + 1
         }
-        i = 0
-        while i < fk_world.World.cell_count() {
-            calculate_migration(i)
-            i = i + 1
+        SimulationProfiler.finish(3, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
+            calculate_migration(i, seed, tick)
+            cursor = cursor + 1
         }
-        i = 0
-        while i < fk_world.World.cell_count() {
+        SimulationProfiler.finish(4, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
             calculate_settlement(i)
-            i = i + 1
+            cursor = cursor + 1
         }
-        i = 0
-        while i < fk_world.World.cell_count() {
+        SimulationProfiler.finish(5, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
             int final_children = next_children[i] + migration_children[i]
             int final_adults = next_adults[i] + migration_adults[i]
             int final_elders = next_elders[i] + migration_elders[i]
@@ -719,18 +1706,24 @@ Block Simulation {
                 last_error = 7003
                 return 0
             }
-            i = i + 1
+            cursor = cursor + 1
         }
-        i = 0
-        while i < fk_world.World.cell_count() {
+        SimulationProfiler.finish(6, phase_started)
+        phase_started = SimulationProfiler.begin()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            i = fk_world.World.simulation_cell(cursor)
             children[i] = next_children[i] + migration_children[i]
             adults[i] = next_adults[i] + migration_adults[i]
             elders[i] = next_elders[i] + migration_elders[i]
             food_stock_kcal_thousands[i] = next_food_stock_kcal_thousands[i]
             market_price_milli[i] = next_market_price_milli[i]
+            labor_condition_ppm[i] = next_labor_condition_ppm[i]
             apply_settlement(i)
-            i = i + 1
+            calculate_urban_capacity(i)
+            cursor = cursor + 1
         }
+        SimulationProfiler.finish(7, phase_started)
         last_error = 0
         return 1
     }
@@ -758,22 +1751,118 @@ Block Simulation {
     fn immigration_count(int i) int { return last_immigration[i] }
     fn emigration_count(int i) int { return last_emigration[i] }
     fn migration_destination(int i) int { return last_migration_destination[i] }
+    fn migration_cause(int i) int { return last_migration_cause[i] }
+    fn attraction_ppm(int i) int { return last_attraction_ppm[i] }
+    fn urban_absorption(int i) int { return urban_absorption_ppm[i] }
+    fn urban_congestion(int i) int { return urban_congestion_ppm[i] }
+    fn maximum_urban_absorption() int {
+        int maximum = 0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if urban_absorption_ppm[cell] > maximum { maximum = urban_absorption_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn maximum_urban_congestion() int {
+        int maximum = 0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if urban_congestion_ppm[cell] > maximum { maximum = urban_congestion_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn set_urban_capacity_consumers_enabled(int value) nil {
+        urban_capacity_consumers_enabled = 0
+        if value != 0 { urban_capacity_consumers_enabled = 1 }
+    }
     fn labor_available(int i) int { return last_labor_available[i] }
     fn labor_agriculture(int i) int { return last_labor_agriculture[i] }
     fn labor_market(int i) int { return last_labor_market[i] }
     fn labor_knowledge(int i) int { return last_labor_knowledge[i] }
     fn labor_administration(int i) int { return last_labor_administration[i] }
     fn labor_other(int i) int { return last_labor_other[i] }
+    fn labor_care(int i) int { return last_labor_care[i] }
+    fn labor_child_capacity(int i) int { return last_labor_child_capacity[i] }
+    fn labor_elder_capacity(int i) int { return last_labor_elder_capacity[i] }
+    fn labor_material_condition(int i) int { return labor_condition_ppm[i] }
+    fn total_child_labor_capacity() int {
+        int total = 0  int i = 0
+        while i < fk_world.World.cell_count() {
+            total = total + last_labor_child_capacity[i]  i = i + 1
+        }
+        return total
+    }
+    fn total_elder_labor_capacity() int {
+        int total = 0  int i = 0
+        while i < fk_world.World.cell_count() {
+            total = total + last_labor_elder_capacity[i]  i = i + 1
+        }
+        return total
+    }
     fn food_imported(int i) int { return last_food_imported_kcal_thousands[i] }
     fn food_exported(int i) int { return last_food_exported_kcal_thousands[i] }
     fn transport_loss(int i) int { return last_transport_loss_kcal_thousands[i] }
     fn food_price(int i) int { return market_price_milli[i] }
+    fn local_food_after_exports(int i) int {
+        int local = pretrade_food_kcal_thousands[i]
+            - last_food_exported_kcal_thousands[i]
+        if local < 0 { return 0 }
+        return local
+    }
+    fn network_food_available(int i) int {
+        return local_food_after_exports(i) + last_food_imported_kcal_thousands[i]
+    }
+    fn local_food_coverage_ppm(int i) int {
+        if last_required_kcal_thousands[i] <= 0 { return 1000000 }
+        int ratio = fk_math.MathContract.ratio_ppm(
+            local_food_after_exports(i), last_required_kcal_thousands[i])
+        if ratio > 10000000 { return 10000000 }
+        return ratio
+    }
+    fn network_food_coverage_ppm(int i) int {
+        if last_required_kcal_thousands[i] <= 0 { return 1000000 }
+        int ratio = fk_math.MathContract.ratio_ppm(
+            network_food_available(i), last_required_kcal_thousands[i])
+        if ratio > 10000000 { return 10000000 }
+        return ratio
+    }
+    fn imported_food_consumed(int i) int {
+        int imported_use = last_consumed_kcal_thousands[i]
+            - local_food_after_exports(i)
+        if imported_use < 0 { return 0 }
+        if imported_use > last_food_imported_kcal_thousands[i] {
+            return last_food_imported_kcal_thousands[i]
+        }
+        return imported_use
+    }
     fn import_dependency_ppm(int i) int {
         if last_consumed_kcal_thousands[i] <= 0 { return 0 }
-        int ratio = fk_math.MathContract.ratio_ppm(last_food_imported_kcal_thousands[i],
+        int ratio = fk_math.MathContract.ratio_ppm(imported_food_consumed(i),
             last_consumed_kcal_thousands[i])
         if ratio > 1000000 { return 1000000 }
         return ratio
+    }
+    fn local_supportable_population(int i) int {
+        return fk_math.MathContract.multiply_ppm(
+            total_at(i), local_food_coverage_ppm(i))
+    }
+    fn network_supportable_population(int i) int {
+        return fk_math.MathContract.multiply_ppm(
+            total_at(i), network_food_coverage_ppm(i))
+    }
+    fn externally_supported_population(int i) int {
+        return fk_math.MathContract.multiply_ppm(
+            total_at(i), import_dependency_ppm(i))
+    }
+    fn settlements_above_local_food_capacity() int {
+        int count = 0  int settlement = 0
+        while settlement < settlements {
+            int cell = settlement_anchor_cell_slot[settlement]
+            if total_at(cell) > local_supportable_population(cell)
+                && imported_food_consumed(cell) > 0 { count = count + 1 }
+            settlement = settlement + 1
+        }
+        return count
     }
     fn active_settlement_count() int { return settlements }
     fn settlement_identifier(int slot) int { return slot + 1 }
@@ -782,6 +1871,7 @@ Block Simulation {
         return fk_world.World.cell_identifier(settlement_anchor_cell_slot[slot])
     }
     fn settlement_anchor_slot(int slot) int { return settlement_anchor_cell_slot[slot] }
+    fn settlement_slot_in_cell(int cell) int { return cell_settlement_slot[cell] }
     fn settlement_population(int slot) int { return settlement_population_people[slot] }
     fn settlement_area(int slot) int { return settlement_area_milli_km2[slot] }
     fn settlement_food_price(int slot) int {
@@ -800,7 +1890,9 @@ Block Simulation {
     fn route_delivered(int e) int { return last_route_delivered_kcal_thousands[e] }
     fn route_loss(int e) int { return last_route_loss_kcal_thousands[e] }
     fn causal_checksum() int {
-        int state = 29
+        int state = hash_value(29, Climate.causal_checksum())
+        state = hash_value(state, Extremes.causal_checksum())
+        state = hash_value(state, Hydrology.causal_checksum())
         int i = 0
         while i < fk_world.World.cell_count() {
             state = hash_value(state, children[i])
@@ -816,15 +1908,24 @@ Block Simulation {
             state = hash_value(state, last_deaths[i])
             state = hash_value(state, last_immigration[i])
             state = hash_value(state, last_emigration[i])
+            state = hash_value(state, last_migration_destination[i])
+            state = hash_value(state, last_migration_cause[i])
+            state = hash_value(state, last_attraction_ppm[i])
+            state = hash_value(state, urban_absorption_ppm[i])
+            state = hash_value(state, urban_congestion_ppm[i])
             state = hash_value(state, last_labor_available[i])
             state = hash_value(state, last_labor_agriculture[i])
             state = hash_value(state, last_labor_market[i])
             state = hash_value(state, last_labor_knowledge[i])
             state = hash_value(state, last_labor_administration[i])
+            state = hash_value(state, last_labor_other[i])
+            state = hash_value(state, last_labor_care[i])
+            state = hash_value(state, last_labor_child_capacity[i])
+            state = hash_value(state, last_labor_elder_capacity[i])
+            state = hash_value(state, labor_condition_ppm[i])
             state = hash_value(state, last_food_imported_kcal_thousands[i])
             state = hash_value(state, last_food_exported_kcal_thousands[i])
             state = hash_value(state, market_price_milli[i])
-            state = hash_value(state, settlement_candidate_years[i])
             i = i + 1
         }
         i = 0
@@ -847,6 +1948,525 @@ Block Simulation {
     }
 }
 
+// Persistent evidence that a cell is becoming a functionally important center.
+// It is not a city-creation threshold: M13.1 only accumulates and exposes it.
+Block CenterProminence {
+    int initialized = 0
+    int last_error = 0
+    int arr raw_ppm[2048] = 0
+    int arr persistent_ppm[2048] = 0
+
+    fn specialization_ppm(int cell) int {
+        int available = Simulation.labor_available(cell)
+        if available <= 0 { return 0 }
+        int specialized = Simulation.labor_market(cell)
+            + Simulation.labor_knowledge(cell)
+            + Simulation.labor_administration(cell)
+            + Simulation.labor_other(cell)
+        int ratio = fk_math.MathContract.ratio_ppm(specialized, available)
+        return fk_math.MathContract.clamp_ppm(ratio)
+    }
+
+    fn trade_flow_ppm(int cell) int {
+        int flow = Simulation.food_imported(cell) + Simulation.food_exported(cell)
+        int scale = Simulation.required(cell) + flow
+        if scale <= 0 { return 0 }
+        return fk_math.MathContract.clamp_ppm(
+            fk_math.MathContract.ratio_ppm(flow, scale))
+    }
+
+    fn calculate_raw(int cell) int {
+        int population = Simulation.total_population(cell)
+        int reference = fk_parameters.Parameters.urban_scaling_reference_population()
+        int population_signal = fk_math.MathContract.ratio_ppm(
+            population, population + reference)
+        int attraction = fk_math.MathContract.clamp_ppm(
+            Simulation.attraction_ppm(cell))
+        int outgoing = fk_world.World.mobility_outgoing_count(cell)
+        int network = fk_math.MathContract.ratio_ppm(outgoing, outgoing + 2)
+        return (population_signal + attraction + network
+            + specialization_ppm(cell) + trade_flow_ppm(cell)) / 5
+    }
+
+    fn initialize() int {
+        initialized = 1  last_error = 0
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            raw_ppm[cell] = 0  persistent_ppm[cell] = 0
+            cell = cell + 1
+        }
+        return 1
+    }
+
+    fn step() int {
+        if initialized == 0 { last_error = 19002 return 0 }
+        int retention = fk_parameters.Parameters.center_prominence_retention_ppm()
+        int learning = 1000000 - retention
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int raw = calculate_raw(cell)
+            raw_ppm[cell] = raw
+            persistent_ppm[cell] = fk_math.MathContract.multiply_ppm(
+                persistent_ppm[cell], retention)
+                + fk_math.MathContract.multiply_ppm(raw, learning)
+            cursor = cursor + 1
+        }
+        last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn raw(int cell) int { return raw_ppm[cell] }
+    fn persistent(int cell) int { return persistent_ppm[cell] }
+    fn maximum_persistent() int {
+        int maximum = 0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if persistent_ppm[cell] > maximum { maximum = persistent_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn checksum() int {
+        int state = 31  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            state = (state * 33 + raw_ppm[cell]) % 65521
+            state = (state * 33 + persistent_ppm[cell]) % 65521
+            cell = cell + 1
+        }
+        return state
+    }
+}
+
+// M13 spatial projection. A settlement remains one entity even when its built
+// area or functional fringe crosses cell boundaries. Core, fringe and dispersed
+// are continuous shares; they are not settlement types or political borders.
+Block Agglomeration {
+    int initialized = 0
+    int last_error = 0
+    int projected_tick = -1
+    int arr anchor_land_area_milli_km2[64] = 0
+    int arr tile_equivalent_ppm[64] = 0
+    int arr centered_boundary_reach_ppm[64] = 0
+    int arr guaranteed_minimum_cells[64] = 0
+    int arr dominant_settlement[2048] = 0
+    int arr dominant_membership_ppm[2048] = 0
+    int arr core_ppm[2048] = 0
+    int arr fringe_ppm[2048] = 0
+    int arr dispersed_ppm[2048] = 1000000
+    int arr independent_center_signal_ppm[2048] = 0
+
+    fn land_area_milli_km2(int cell) int {
+        int gross = fk_world.World.cell_area(cell) * 10
+        return fk_math.MathContract.multiply_ppm(gross,
+            fk_world.World.cell_land_fraction(cell))
+    }
+
+    fn largest_land_cell_area() int {
+        int largest = 1  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int area = land_area_milli_km2(cell)
+            if area > largest { largest = area }
+            cursor = cursor + 1
+        }
+        return largest
+    }
+
+    fn prepare_settlement_metrics() nil {
+        int largest = largest_land_cell_area()
+        int settlement = 0
+        while settlement < Simulation.active_settlement_count() {
+            int anchor = Simulation.settlement_anchor_slot(settlement)
+            int land_area = land_area_milli_km2(anchor)
+            int built_area = Simulation.settlement_area(settlement)
+            if land_area < 1 { land_area = 1 }
+            anchor_land_area_milli_km2[settlement] = land_area
+            tile_equivalent_ppm[settlement] = fk_math.MathContract.ratio_ppm(
+                built_area, land_area)
+            float built = math.to_float(built_area)
+            float land = math.to_float(land_area)
+            float diameter_ratio = 2.0 * math.sqrt(built / math.pi())
+                / math.sqrt(land)
+            centered_boundary_reach_ppm[settlement] = math.to_int(
+                math.round(diameter_ratio * 1000000.0))
+            int minimum = (built_area + largest - 1) / largest
+            if minimum < 1 && built_area > 0 { minimum = 1 }
+            guaranteed_minimum_cells[settlement] = minimum
+            settlement = settlement + 1
+        }
+    }
+
+    fn directed_accessibility(int origin, int destination) int {
+        if origin == destination { return 1000000 }
+        int best_cost = 2147483647
+        int first = fk_world.World.mobility_first_outgoing(origin)
+        int first_remaining = fk_world.World.mobility_outgoing_count(origin)
+        while first >= 0 && first_remaining > 0 {
+            int transit = fk_world.World.mobility_to_slot(first)
+            int first_cost = fk_world.World.mobility_cost(first)
+            if transit == destination && first_cost < best_cost { best_cost = first_cost }
+            int second = fk_world.World.mobility_first_outgoing(transit)
+            int second_remaining = fk_world.World.mobility_outgoing_count(transit)
+            while second >= 0 && second_remaining > 0 {
+                int cost = first_cost + fk_world.World.mobility_cost(second)
+                if fk_world.World.mobility_to_slot(second) == destination
+                    && cost < best_cost { best_cost = cost }
+                second = fk_world.World.mobility_next_outgoing(second)
+                second_remaining = second_remaining - 1
+            }
+            first = fk_world.World.mobility_next_outgoing(first)
+            first_remaining = first_remaining - 1
+        }
+        if best_cost == 2147483647 { return 0 }
+        return fk_math.MathContract.ratio_ppm(1000, 1000 + best_cost)
+    }
+
+    fn settlement_membership(int settlement, int cell) int {
+        int anchor = Simulation.settlement_anchor_slot(settlement)
+        int incoming = directed_accessibility(cell, anchor)
+        int outgoing = directed_accessibility(anchor, cell)
+        int accessibility = (incoming + outgoing) / 2
+        int population = Simulation.settlement_population(settlement)
+        int reference = fk_parameters.Parameters.agglomeration_membership_reference_population()
+        int mass = fk_math.MathContract.ratio_ppm(population, population + reference)
+        return fk_math.MathContract.multiply_ppm(mass, accessibility)
+    }
+
+    fn settlement_membership_ppm(int settlement, int cell) int {
+        return settlement_membership(settlement, cell)
+    }
+
+    fn combined_membership_ppm(int cell) int {
+        int combined = 0  int settlement = 0
+        while settlement < Simulation.active_settlement_count() {
+            int membership = settlement_membership(settlement, cell)
+            combined = combined + fk_math.MathContract.multiply_ppm(
+                1000000 - combined, membership)
+            settlement = settlement + 1
+        }
+        return combined
+    }
+
+    fn independent_center_signal_for(int cell) int {
+        if Simulation.settlement_slot_in_cell(cell) >= 0 { return 0 }
+        return fk_math.MathContract.multiply_ppm(
+            CenterProminence.persistent(cell),
+            1000000 - combined_membership_ppm(cell))
+    }
+
+    fn project_cell(int cell) nil {
+        int combined = 0  int best = 0  int best_settlement = 0
+        int physical_core = 0  int settlement = 0
+        while settlement < Simulation.active_settlement_count() {
+            int membership = settlement_membership(settlement, cell)
+            combined = combined + fk_math.MathContract.multiply_ppm(
+                1000000 - combined, membership)
+            if membership > best {
+                best = membership  best_settlement = settlement + 1
+            }
+            if Simulation.settlement_anchor_slot(settlement) == cell {
+                physical_core = physical_core + tile_equivalent_ppm[settlement]
+            }
+            settlement = settlement + 1
+        }
+        physical_core = fk_math.MathContract.clamp_ppm(physical_core)
+        int fringe = fk_math.MathContract.multiply_ppm(
+            1000000 - physical_core, combined)
+        dominant_settlement[cell] = best_settlement
+        dominant_membership_ppm[cell] = best
+        core_ppm[cell] = physical_core
+        fringe_ppm[cell] = fringe
+        dispersed_ppm[cell] = 1000000 - physical_core - fringe
+        independent_center_signal_ppm[cell] = independent_center_signal_for(cell)
+    }
+
+    fn initialize() int {
+        initialized = 1  last_error = 0  projected_tick = -1
+        return 1
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 19001 return 0 }
+        if projected_tick == tick { return 1 }
+        prepare_settlement_metrics()
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            project_cell(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+        projected_tick = tick  last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn anchor_land_area(int settlement) int { return anchor_land_area_milli_km2[settlement] }
+    fn settlement_tile_equivalent_ppm(int settlement) int { return tile_equivalent_ppm[settlement] }
+    fn settlement_boundary_reach_ppm(int settlement) int { return centered_boundary_reach_ppm[settlement] }
+    fn settlement_minimum_cells(int settlement) int { return guaranteed_minimum_cells[settlement] }
+    fn cell_dominant_settlement(int cell) int { return dominant_settlement[cell] }
+    fn cell_dominant_membership_ppm(int cell) int { return dominant_membership_ppm[cell] }
+    fn cell_core_ppm(int cell) int { return core_ppm[cell] }
+    fn cell_fringe_ppm(int cell) int { return fringe_ppm[cell] }
+    fn cell_dispersed_ppm(int cell) int { return dispersed_ppm[cell] }
+    fn cell_independent_center_signal_ppm(int cell) int {
+        return independent_center_signal_ppm[cell]
+    }
+}
+
+// M13.4 continuous observations of recurring use and attachment to place.
+// These variables do not classify lifeways and do not measure political
+// organization. Annual cell resolution cannot observe seasonal circulation.
+Block PlaceUse {
+    int initialized = 0
+    int last_error = 0
+    int arr recurrence_ppm[2048] = 0
+    int arr turnover_ppm[2048] = 0
+    int arr storage_ppm[2048] = 0
+    int arr localized_labor_ppm[2048] = 0
+    int arr attachment_ppm[2048] = 0
+
+    fn update_cell(int cell) nil {
+        int occupied = 0
+        if Simulation.total_population(cell) > 0 { occupied = 1000000 }
+        int retention = fk_parameters.Parameters.place_use_retention_ppm()
+        recurrence_ppm[cell] = fk_math.MathContract.multiply_ppm(
+            recurrence_ppm[cell], retention)
+            + fk_math.MathContract.multiply_ppm(occupied, 1000000 - retention)
+        int movement = Simulation.immigration_count(cell)
+            + Simulation.emigration_count(cell)
+        int exposure = Simulation.total_population(cell) + movement
+        turnover_ppm[cell] = fk_math.MathContract.clamp_ppm(
+            fk_math.MathContract.ratio_ppm(movement, exposure))
+        int stock_scale = Simulation.stock(cell) + Simulation.required(cell)
+        storage_ppm[cell] = fk_math.MathContract.clamp_ppm(
+            fk_math.MathContract.ratio_ppm(Simulation.stock(cell), stock_scale))
+        int localized = Simulation.labor_market(cell)
+            + Simulation.labor_knowledge(cell) + Simulation.labor_administration(cell)
+        localized_labor_ppm[cell] = fk_math.MathContract.clamp_ppm(
+            fk_math.MathContract.ratio_ppm(localized, Simulation.labor_available(cell)))
+        int support = (1000000 - turnover_ppm[cell] + storage_ppm[cell]
+            + localized_labor_ppm[cell]) / 3
+        int floor = fk_parameters.Parameters.recurrent_place_activity_floor_ppm()
+        int context = floor + fk_math.MathContract.multiply_ppm(
+            1000000 - floor, support)
+        attachment_ppm[cell] = fk_math.MathContract.multiply_ppm(
+            recurrence_ppm[cell], context)
+    }
+
+    fn initialize() int {
+        initialized = 1  last_error = 0
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            recurrence_ppm[cell] = 0  turnover_ppm[cell] = 0
+            storage_ppm[cell] = 0  localized_labor_ppm[cell] = 0
+            attachment_ppm[cell] = 0  cell = cell + 1
+        }
+        return 1
+    }
+
+    fn step() int {
+        if initialized == 0 { last_error = 21001 return 0 }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            update_cell(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+        last_error = 0
+        return 1
+    }
+
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn recurrence(int cell) int { return recurrence_ppm[cell] }
+    fn turnover(int cell) int { return turnover_ppm[cell] }
+    fn storage_attachment(int cell) int { return storage_ppm[cell] }
+    fn localized_labor(int cell) int { return localized_labor_ppm[cell] }
+    fn attachment(int cell) int { return attachment_ppm[cell] }
+    fn maximum_attachment() int {
+        int maximum = 0  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            if attachment_ppm[cell] > maximum { maximum = attachment_ppm[cell] }
+            cell = cell + 1
+        }
+        return maximum
+    }
+    fn checksum() int {
+        int state = 47  int cell = 0
+        while cell < fk_world.World.cell_count() {
+            state = (state * 33 + recurrence_ppm[cell]) % 65521
+            state = (state * 33 + turnover_ppm[cell]) % 65521
+            state = (state * 33 + storage_ppm[cell]) % 65521
+            state = (state * 33 + localized_labor_ppm[cell]) % 65521
+            state = (state * 33 + attachment_ppm[cell]) % 65521
+            cell = cell + 1
+        }
+        return state
+    }
+}
+
+// M13.4 event-time settlement formation. Persistent prominence supplies the
+// temporal memory; existing centers suppress, but do not categorically forbid,
+// nearby independent agglomeration. Formation concentrates existing residents
+// and never creates population.
+Block SettlementEmergence {
+    int initialized = 0
+    int last_error = 0
+    int consumers_enabled = 1
+    int total_events = 0
+    int last_event_count = 0
+    int arr evidence_ppm[2048] = 0
+    int arr probability_ppm[2048] = 0
+    int arr claimed_membership_ppm[2048] = 0
+    int arr proposal_flag[2048] = 0
+    int arr draw_value[2048] = 0
+    int arr event_flag[2048] = 0
+
+    fn calculate_evidence(int cell) int {
+        if Simulation.total_population(cell) <= 0 { return 0 }
+        int land = fk_world.World.cell_land_fraction(cell)
+        if land <= 0 { return 0 }
+        int capacity = Simulation.urban_absorption(cell)
+        int uncongested = 1000000 - Simulation.urban_congestion(cell)
+        int context = (land + capacity + uncongested) / 3
+        int independent = fk_math.MathContract.multiply_ppm(
+            CenterProminence.persistent(cell),
+            1000000 - claimed_membership_ppm[cell])
+        int evidence = fk_math.MathContract.multiply_ppm(
+            independent, PlaceUse.attachment(cell))
+        return fk_math.MathContract.multiply_ppm(evidence, context)
+    }
+
+    fn add_settlement_claim(int settlement) nil {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int membership = Agglomeration.settlement_membership_ppm(
+                settlement, cell)
+            claimed_membership_ppm[cell] = claimed_membership_ppm[cell]
+                + fk_math.MathContract.multiply_ppm(
+                    1000000 - claimed_membership_ppm[cell], membership)
+            cursor = cursor + 1
+        }
+    }
+
+    fn event_probability_ppm(int evidence) int {
+        int half = fk_parameters.Parameters.settlement_emergence_half_saturation_ppm()
+        int response = fk_math.MathContract.ratio_ppm(evidence, evidence + half)
+        float hazard = fk_parameters.Parameters.settlement_emergence_max_hazard_year()
+            * math.to_float(response) / 1000000.0
+        return fk_math.MathContract.death_probability_ppm(hazard)
+    }
+
+    fn initialize() int {
+        initialized = 1  last_error = 0  consumers_enabled = 1
+        total_events = 0  last_event_count = 0
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            evidence_ppm[cell] = 0  probability_ppm[cell] = 0
+            claimed_membership_ppm[cell] = 0
+            proposal_flag[cell] = 0  draw_value[cell] = 0
+            event_flag[cell] = 0  cell = cell + 1
+        }
+        return 1
+    }
+
+    fn step(int seed, int tick) int {
+        if initialized == 0 { last_error = 20001 return 0 }
+        last_event_count = 0
+        int capacity_available = Simulation.settlement_capacity_remaining()
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            evidence_ppm[cell] = 0  probability_ppm[cell] = 0
+            proposal_flag[cell] = 0  draw_value[cell] = 0  event_flag[cell] = 0
+            if consumers_enabled == 1 && capacity_available > 0
+                && Simulation.settlement_slot_in_cell(cell) < 0 {
+                int evidence = calculate_evidence(cell)
+                int probability = event_probability_ppm(evidence)
+                evidence_ppm[cell] = evidence
+                probability_ppm[cell] = probability
+                int entity = fk_world.World.cell_grid_y(cell) * fk_world.World.width()
+                    + fk_world.World.cell_grid_x(cell) + 1
+                // The event counter uses coprime coordinate mixing so adjacent
+                // years do not traverse a narrow affine slice of the base RNG.
+                int event_counter = (tick % 65521) * 7919 + entity * 104729
+                int draw = fk_rng.Rng.draw(seed, 81, entity, tick, event_counter)
+                draw_value[cell] = draw
+                int threshold = fk_math.MathContract.multiply_ppm(65521, probability)
+                if evidence > 0 && draw < threshold { proposal_flag[cell] = 1 }
+            }
+            cursor = cursor + 1
+        }
+        int remaining_proposals = 1
+        while remaining_proposals == 1
+            && Simulation.settlement_capacity_remaining() > 0 {
+            remaining_proposals = 0
+            int selected = -1  int best_evidence = -1
+            cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                if proposal_flag[cell] == 1 {
+                    remaining_proposals = 1
+                    if evidence_ppm[cell] > best_evidence {
+                        selected = cell  best_evidence = evidence_ppm[cell]
+                    }
+                }
+                cursor = cursor + 1
+            }
+            if selected >= 0 {
+                proposal_flag[selected] = 0
+                int revised_evidence = calculate_evidence(selected)
+                int revised_probability = event_probability_ppm(revised_evidence)
+                evidence_ppm[selected] = revised_evidence
+                probability_ppm[selected] = revised_probability
+                int revised_threshold = fk_math.MathContract.multiply_ppm(
+                    65521, revised_probability)
+                if revised_evidence > 0 && draw_value[selected] < revised_threshold
+                    && Simulation.form_settlement(selected) == 1 {
+                    event_flag[selected] = 1
+                    last_event_count = last_event_count + 1
+                    total_events = total_events + 1
+                    add_settlement_claim(
+                        Simulation.active_settlement_count() - 1)
+                }
+            }
+        }
+        if last_event_count > 0 { Simulation.finish_settlement_formation() }
+        last_error = 0
+        return 1
+    }
+
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0
+        if value != 0 { consumers_enabled = 1 }
+    }
+    fn ready() int { return initialized }
+    fn error_code() int { return last_error }
+    fn evidence(int cell) int { return evidence_ppm[cell] }
+    fn probability(int cell) int { return probability_ppm[cell] }
+    fn formed(int cell) int { return event_flag[cell] }
+    fn events_this_tick() int { return last_event_count }
+    fn formation_event_count() int { return total_events }
+    fn checksum() int {
+        int state = 43  int cell = 0
+        state = (state * 33 + consumers_enabled) % 65521
+        state = (state * 33 + total_events) % 65521
+        while cell < fk_world.World.cell_count() {
+            state = (state * 33 + evidence_ppm[cell]) % 65521
+            state = (state * 33 + probability_ppm[cell]) % 65521
+            state = (state * 33 + claimed_membership_ppm[cell]) % 65521
+            state = (state * 33 + proposal_flag[cell]) % 65521
+            state = (state * 33 + draw_value[cell]) % 65521
+            state = (state * 33 + event_flag[cell]) % 65521
+            cell = cell + 1
+        }
+        return state
+    }
+}
+
 // Conserved ancestry/provenance groups. Group identifiers come from the World
 // Pack population rows; no cultural, ethnic, religious, or political meaning is
 // inferred from the identifier itself.
@@ -855,26 +2475,29 @@ Block Groups {
     int last_error = 0
     int groups = 0
     int last_tick = 0
-    int arr population[128] = 0
-    int arr after_demography[128] = 0
-    int arr next_population[128] = 0
+    int arr population[16384] = 0
+    int arr after_demography[16384] = 0
+    int arr next_population[16384] = 0
 
-    fn offset(int group, int cell) int { return group * 16 + cell }
+    fn offset(int group, int cell) int { return group * 2048 + cell }
 
     fn initialize() int {
         initialized = 0  last_error = 0  last_tick = 0
         groups = fk_world.World.population_count()
         int i = 0
-        while i < 128 {
+        while i < 16384 {
             population[i] = 0  after_demography[i] = 0
             next_population[i] = 0  i = i + 1
         }
-        int group = 0
-        while group < groups {
-            int cell = fk_world.World.cell_index(fk_world.World.population_cell(group))
+        int placement = 0
+        while placement < fk_world.World.population_placement_count() {
+            int group = fk_world.World.population_placement_group(placement)
+            int cell = fk_world.World.cell_index(
+                fk_world.World.population_placement_cell(placement))
             if cell < 0 { last_error = 13001 return 0 }
-            population[offset(group, cell)] = fk_world.World.population_size(group)
-            group = group + 1
+            population[offset(group, cell)] = population[offset(group, cell)]
+                + fk_world.World.population_placement_people(placement)
+            placement = placement + 1
         }
         initialized = 1
         return 1
@@ -956,31 +2579,52 @@ Block Groups {
     }
 
     fn validate_totals() int {
-        int cell = 0
-        while cell < fk_world.World.cell_count() {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             if total_in_cell(cell, 2) != Simulation.total_population(cell) { return 0 }
-            cell = cell + 1
+            cursor = cursor + 1
         }
         return 1
     }
 
     fn step(int tick) int {
         if initialized == 0 { last_error = 13001 return 0 }
-        int cell = 0
-        while cell < fk_world.World.cell_count() {
+        int cursor = 0  int cell = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            cell = fk_world.World.simulation_cell(cursor)
             if allocate_demography(cell) == 0 { last_error = 13002 return 0 }
-            cell = cell + 1
+            cursor = cursor + 1
         }
-        int i = 0
-        while i < 128 { next_population[i] = after_demography[i]  i = i + 1 }
-        cell = 0
-        while cell < fk_world.World.cell_count() {
+        int group = 0
+        while group < groups {
+            cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                cell = fk_world.World.simulation_cell(cursor)
+                next_population[offset(group, cell)] = after_demography[offset(group, cell)]
+                cursor = cursor + 1
+            }
+            group = group + 1
+        }
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            cell = fk_world.World.simulation_cell(cursor)
             if transfer_migration(cell) == 0 { last_error = 13003 return 0 }
-            cell = cell + 1
+            cursor = cursor + 1
         }
         if validate_totals() == 0 { last_error = 13004 return 0 }
-        i = 0
-        while i < 128 { population[i] = next_population[i]  i = i + 1 }
+        group = 0
+        while group < groups {
+            cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int sync_cell = fk_world.World.simulation_cell(cursor)
+                population[offset(group, sync_cell)] = next_population[offset(group, sync_cell)]
+                GroupLedger.set_cell_group_population(sync_cell, group,
+                    population[offset(group, sync_cell)])
+                cursor = cursor + 1
+            }
+            group = group + 1
+        }
         last_tick = tick  last_error = 0
         return 1
     }
@@ -998,10 +2642,11 @@ Block Groups {
         return population[offset(group, cell)]
     }
     fn group_total_population(int group) int {
-        int total = 0  int cell = 0
-        while cell < fk_world.World.cell_count() {
+        int total = 0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
             total = total + cell_group_population(cell, group)
-            cell = cell + 1
+            cursor = cursor + 1
         }
         return total
     }
@@ -1064,5 +2709,114 @@ Block Groups {
             group = group + 1
         }
         return checksum
+    }
+}
+
+// Checkpoint-first observability: ACTIVE / FRONTIER / DORMANT accounting.
+// First resolution: ACTIVE = total_population>0; FRONTIER = V\A with Chebyshev
+// neighbor ACTIVE; DORMANT = remainder. Computed on demand, outside hot path.
+Block SpatialActivity {
+    int last_tick = -1
+    int active_cells = 0
+    int frontier_cells = 0
+    int dormant_cells = 0
+    int active_edges = 0
+    int frontier_edges = 0
+    int arr is_active[2048] = 0
+    int arr is_frontier[2048] = 0
+
+    fn is_neighbor_active(int cell) int {
+        int x = fk_world.World.cell_grid_x(cell)
+        int y = fk_world.World.cell_grid_y(cell)
+        int other = 0
+        while other < fk_world.World.cell_count() {
+            if other != cell {
+                if is_active[other] == 1 {
+                    int ox = fk_world.World.cell_grid_x(other)
+                    int oy = fk_world.World.cell_grid_y(other)
+                    int dx = x - ox
+                    if dx < 0 { dx = 0 - dx }
+                    int dy = y - oy
+                    if dy < 0 { dy = 0 - dy }
+                    if dx <= 1 && dy <= 1 { return 1 }
+                }
+            }
+            other = other + 1
+        }
+        return 0
+    }
+
+    fn refresh(int tick) int {
+        if fk_world.World.loaded() == 0 { return 0 }
+        if Simulation.ready() == 0 { return 0 }
+        int cells = fk_world.World.cell_count()
+        int i = 0
+        while i < cells {
+            is_active[i] = 0
+            is_frontier[i] = 0
+            i = i + 1
+        }
+        i = 0
+        while i < cells {
+            if Simulation.total_population(i) > 0 {
+                is_active[i] = 1
+            }
+            i = i + 1
+        }
+        active_cells = 0
+        frontier_cells = 0
+        i = 0
+        while i < cells {
+            if is_active[i] == 1 {
+                active_cells = active_cells + 1
+            } else {
+                if is_neighbor_active(i) == 1 {
+                    is_frontier[i] = 1
+                    frontier_cells = frontier_cells + 1
+                }
+            }
+            i = i + 1
+        }
+        dormant_cells = cells - active_cells - frontier_cells
+        if dormant_cells < 0 { dormant_cells = 0 }
+        // Edge accounting: active_edges = edges where both endpoints ACTIVE
+        // frontier_edges = edges where at least one endpoint FRONTIER or ACTIVE but not both ACTIVE
+        active_edges = 0
+        frontier_edges = 0
+        int edge = 0
+        while edge < fk_world.World.mobility_edge_count() {
+            int from_id = fk_world.World.mobility_from(edge)
+            int to_id = fk_world.World.mobility_to(edge)
+            int from_slot = fk_world.World.cell_index(from_id)
+            int to_slot = fk_world.World.cell_index(to_id)
+            if from_slot >= 0 && to_slot >= 0 {
+                int from_active = is_active[from_slot]
+                int to_active = is_active[to_slot]
+                int from_frontier = is_frontier[from_slot]
+                int to_frontier = is_frontier[to_slot]
+                if from_active == 1 && to_active == 1 {
+                    active_edges = active_edges + 1
+                } else {
+                    if from_active == 1 || to_active == 1 || from_frontier == 1 || to_frontier == 1 {
+                        frontier_edges = frontier_edges + 1
+                    }
+                }
+            }
+            edge = edge + 1
+        }
+        last_tick = tick
+        return 1
+    }
+
+    fn active() int { return active_cells }
+    fn frontier() int { return frontier_cells }
+    fn dormant() int { return dormant_cells }
+    fn active_edge_count() int { return active_edges }
+    fn frontier_edge_count() int { return frontier_edges }
+    fn total() int { return fk_world.World.cell_count() }
+    fn tick() int { return last_tick }
+    fn ready() int {
+        if fk_world.World.loaded() == 0 { return 0 }
+        return 1
     }
 }

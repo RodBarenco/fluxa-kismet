@@ -1,0 +1,89 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+Block UrbanCapacityCounterfactual {
+    int arr attraction[2] = 0
+    int arr absorption[2] = 0
+    int arr congestion[2] = 0
+    int arr population[2] = 0
+
+    fn run(int slot, int consumers) nil {
+        expect(fk_protocol.Protocol.create_session(515151) > 0,
+            "create urban-capacity branch")
+        fk_simulation.SettlementEmergence.set_consumers_enabled(0)
+        expect(fk_simulation.Simulation.form_settlement(1) == 1,
+            "install productive urban-capacity fixture")
+        expect(fk_simulation.Simulation.form_settlement(3) == 1,
+            "install constrained urban-capacity fixture")
+        fk_simulation.Simulation.finish_settlement_formation()
+        fk_simulation.Simulation.set_urban_capacity_consumers_enabled(consumers)
+        expect(fk_session.Session.start() == 1, "start urban-capacity branch")
+        expect(fk_session.Session.advance(20) == 1, "advance urban-capacity branch")
+        int cell = 0
+        while cell < fk_world.World.cell_count() {
+            attraction[slot] = attraction[slot]
+                + fk_simulation.Simulation.attraction_ppm(cell)
+            absorption[slot] = absorption[slot]
+                + fk_simulation.Simulation.urban_absorption(cell)
+            congestion[slot] = congestion[slot]
+                + fk_simulation.Simulation.urban_congestion(cell)
+            cell = cell + 1
+        }
+        population[slot] = fk_simulation.Simulation.total_population_all()
+        expect(fk_session.Session.close() == 1, "close urban-capacity branch")
+    }
+
+    fn metric(int code, int slot) int {
+        if code == 1 { return attraction[slot] }
+        if code == 2 { return absorption[slot] }
+        if code == 3 { return congestion[slot] }
+        return population[slot]
+    }
+}
+
+UrbanCapacityCounterfactual.run(0, 1)
+UrbanCapacityCounterfactual.run(1, 0)
+expect(UrbanCapacityCounterfactual.metric(2, 0) > 0,
+    "absorptive capacity emerges")
+expect(UrbanCapacityCounterfactual.metric(3, 0) > 0,
+    "density and capacity gap produce congestion")
+expect(UrbanCapacityCounterfactual.metric(1, 0)
+    != UrbanCapacityCounterfactual.metric(1, 1),
+    "capacity closes causally into attraction")
+expect(UrbanCapacityCounterfactual.metric(4, 0) > 0
+    && UrbanCapacityCounterfactual.metric(4, 1) > 0,
+    "both branches conserve living populations")
+print(UrbanCapacityCounterfactual.metric(1, 0))
+print(UrbanCapacityCounterfactual.metric(1, 1))
+print(UrbanCapacityCounterfactual.metric(2, 0))
+print(UrbanCapacityCounterfactual.metric(3, 0))
+print("PASS m13_urban_capacity_causal_closure")

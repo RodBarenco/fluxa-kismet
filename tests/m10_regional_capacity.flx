@@ -1,0 +1,80 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int fail = 1 / 0
+    }
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load regional engineering pack")
+expect(fk_world.World.world_schema_version() == "11.0.0", "regional schema")
+expect(fk_world.World.cell_count() == 1080, "regional cell count")
+expect(fk_world.World.mobility_edge_count() == 592, "regional mobility edges")
+expect(fk_world.World.population_count() == 2, "regional population groups")
+expect(fk_world.World.population_placement_count() == 360,
+    "regional population placements")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create regional session")
+expect(fk_session.Session.start() == 1, "start regional session")
+expect(fk_simulation.Simulation.total_population_all() == 100000,
+    "initial regional population")
+expect(fk_session.Session.advance(30) == 1,
+    "regional emergence diagnostic horizon")
+expect(fk_simulation.Simulation.active_settlement_count() > 0
+    && fk_simulation.Simulation.settlement_capacity_remaining() > 0,
+    "continuous emergence is active without saturating storage")
+
+int group_total = 0
+int group = 0
+while group < fk_simulation.Groups.group_count() {
+    group_total = group_total + fk_simulation.Groups.group_total_population(group)
+    group = group + 1
+}
+expect(group_total == fk_simulation.Simulation.total_population_all(),
+    "regional group conservation")
+
+int cell_total = 0
+int cell = 0
+while cell < fk_world.World.cell_count() {
+    int groups_in_cell = 0
+    group = 0
+    while group < fk_simulation.Groups.group_count() {
+        groups_in_cell = groups_in_cell
+            + fk_simulation.Groups.cell_group_population(cell, group)
+        group = group + 1
+    }
+    expect(groups_in_cell == fk_simulation.Simulation.total_population(cell),
+        "regional cell conservation")
+    cell_total = cell_total + groups_in_cell
+    cell = cell + 1
+}
+expect(cell_total == group_total, "regional global conservation")
+
+print(fk_simulation.Simulation.total_population_all())
+print(fk_simulation.Simulation.active_settlement_count())
+print("PASS m10_regional_capacity")

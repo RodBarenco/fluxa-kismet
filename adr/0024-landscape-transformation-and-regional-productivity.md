@@ -108,6 +108,35 @@ its domain assumptions hold. Water withdrawal, conveyance losses, drainage,
 sediment, fallow, and maintenance must likewise conserve their applicable
 quantities.
 
+Recovery must separate soil mass from soil function. Exported topsoil cannot
+reappear through a generic healing rate; soil depth/mass increases only through
+declared formation, deposition or imported material. Functional condition
+(cover, aggregation, organic matter, infiltration and nutrient cycling) may
+recover slowly without human agency when pressure falls, with a rate bounded by
+climate, moisture, substrate, remaining biota, slope and prior degradation:
+
+```text
+passive_recovery = r_natural * suitability * remaining_recovery_gap
+```
+
+Human agency may accelerate functional recovery or reduce future erosion, but
+only through an available technique and conserved implementation inputs:
+
+```text
+active_recovery <= min(technique_effect, labor, material, water,
+                       organization, site_suitability)
+condition(t+1) = clamp(condition(t) - functional_damage
+                       + passive_recovery + active_recovery, 0, 1)
+```
+
+Fallow/abandonment, spontaneous vegetation and succession belong to the passive
+path. Cover crops, residue retention, reduced disturbance, revegetation,
+terracing, contour works and amendments are distinct active mechanisms. Some
+mainly change future RUSLE `C`/`P`; some rebuild organic/nutrient state; terraces
+also require persistent constructed stock and maintenance. Neither path erases
+irreversible or human-timescale soil-mass loss. Recovery is expected to be
+slower and spatially smaller than the damage that severe erosion can cause.
+
 ### 5. There is no universal productivity percentage
 
 The effect size is conditional on the starting yield gap and limiting factor.
@@ -155,6 +184,9 @@ flows.
   state, crop response, and downstream food/demographic consumers.
 - Tests include beneficial transformation, failed maintenance, salinization,
   erosion, recovery/fallow, and geographically unsuitable investment.
+- Recovery tests distinguish passive no-agency regeneration, technique-gated
+  active rehabilitation, prevention of new erosion and restoration of already
+  lost soil mass; these outcomes may not be collapsed into one percentage.
 - Parameters are crop-, soil-, climate-, and technology-specific with evidence
   status and sensitivity ranges; modern coefficients do not automatically
   calibrate ancient agriculture.

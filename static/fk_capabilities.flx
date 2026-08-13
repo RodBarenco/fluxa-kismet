@@ -6,7 +6,7 @@ Block Capabilities {
     int rows = 0
     int last_tick = 0
     // Flat state rows: settlement, family, value, next value, sources, next sources.
-    int arr state[768] = 0
+    int arr state[3072] = 0
 
     fn initialize() int {
         initialized = 0
@@ -14,7 +14,7 @@ Block Capabilities {
         rows = 0
         last_tick = 0
         int i = 0
-        while i < 768 { state[i] = 0  i = i + 1 }
+        while i < 3072 { state[i] = 0  i = i + 1 }
         fk_capability_bus.CapabilityBus.clear()
         if fk_world.World.loaded() == 0 { last_error = 6009 return 0 }
         initialized = 1
@@ -37,7 +37,7 @@ Block Capabilities {
                     row = row + 1
                 }
                 if found == 0 {
-                    if rows >= 128 { last_error = 9002 return 0 }
+                    if rows >= 512 { last_error = 9002 return 0 }
                     int offset = rows * 6
                     state[offset] = settlement
                     state[offset + 1] = family

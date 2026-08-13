@@ -79,7 +79,27 @@ Block Parameters {
         return positive_effective(social_cooperation_mortality_beta_base(),
             relation_k, 0.5)
     }
-    fn adult_asfr_base_year() float { return 0.080000 }
+    // The three-cohort approximation must not silently encode a
+    // sub-replacement population. Derive its food-secure baseline ASFR from
+    // the same mortality and ageing process used by Simulation. This is a
+    // Leslie/renewal-equation contract; the target remains calibratable.
+    fn baseline_net_reproduction_target() float { return 1.020000 }
+    fn baseline_child_entry_probability() float {
+        float survival = math.exp(0.0 - child_mortality_hazard_base_year())
+        float transition = 1.0 / math.to_float(child_age_span_years())
+        return (survival * transition) / (1.0 - survival * (1.0 - transition))
+    }
+    fn baseline_adult_exposure_years() float {
+        float survival = math.exp(0.0 - adult_mortality_hazard_base_year())
+        float transition = 1.0 / math.to_float(adult_age_span_years())
+        return survival / (1.0 - survival * (1.0 - transition))
+    }
+    fn adult_asfr_base_year() float {
+        float female_share = math.to_float(female_fraction_ppm()) / 1000000.0
+        float denominator = female_share * baseline_child_entry_probability()
+            * baseline_adult_exposure_years()
+        return baseline_net_reproduction_target() / denominator
+    }
     fn adult_asfr_year() float {
         return positive_effective(adult_asfr_base_year(), kcal_demography_ppm(), 1.0)
     }
@@ -91,22 +111,31 @@ Block Parameters {
     fn migration_rate_ppm() int {
         return bounded_effective_ppm(migration_rate_base_ppm(), kcal_migration_ppm(), 1.0)
     }
+    // Opportunity migration is deliberately weaker than acute food-pressure
+    // migration. Its realized rate saturates with the destination advantage.
+    fn opportunity_migration_rate_base_ppm() int { return 20000 }
+    fn opportunity_migration_rate_ppm() int {
+        return bounded_effective_ppm(opportunity_migration_rate_base_ppm(),
+            kcal_migration_ppm(), 1.0)
+    }
+    fn opportunity_half_saturation_ppm() int { return 100000 }
+    fn mobility_cost_half_saturation_milli() int { return 1000 }
+    fn mobility_cost_opportunity_weight_ppm() int { return 20000 }
+    fn attraction_food_weight_ppm() int { return 350000 }
+    fn attraction_physical_headroom_weight_ppm() int { return 300000 }
+    fn attraction_network_weight_ppm() int { return 150000 }
+    fn attraction_agglomeration_weight_ppm() int { return 200000 }
+    fn urban_absorption_attraction_weight_base_ppm() int { return 100000 }
+    fn urban_absorption_attraction_weight_ppm() int {
+        return bounded_effective_ppm(urban_absorption_attraction_weight_base_ppm(),
+            kcal_urban_ppm(), 0.5)
+    }
+    fn urban_congestion_attraction_weight_base_ppm() int { return 150000 }
+    fn urban_congestion_attraction_weight_ppm() int {
+        return bounded_effective_ppm(urban_congestion_attraction_weight_base_ppm(),
+            kcal_urban_ppm(), 0.5)
+    }
 
-    fn labor_participation_base_ppm() int { return 700000 }
-    fn labor_participation_ppm() int {
-        return bounded_effective_ppm(labor_participation_base_ppm(), kcal_production_ppm(), 1.0)
-    }
-    fn agriculture_labor_share_without_market_ppm() int { return 850000 }
-    fn agriculture_labor_share_with_market_ppm() int { return 700000 }
-    fn market_labor_share_ppm() int { return 100000 }
-    fn knowledge_labor_share_base_ppm() int { return 100000 }
-    fn knowledge_labor_share_ppm() int {
-        return bounded_effective_ppm(knowledge_labor_share_base_ppm(), kcal_knowledge_ppm(), 1.0)
-    }
-    fn administration_labor_share_base_ppm() int { return 50000 }
-    fn administration_labor_share_ppm() int {
-        return bounded_effective_ppm(administration_labor_share_base_ppm(), kcal_state_ppm(), 1.0)
-    }
     fn full_output_per_worker_kcal_thousands_base() int { return 15000 }
     fn full_output_per_worker_kcal_thousands() int {
         float effective = positive_effective(math.to_float(full_output_per_worker_kcal_thousands_base()),
@@ -193,8 +222,17 @@ Block Parameters {
     fn minimum_food_price_milli() int { return 250 }
     fn maximum_food_price_milli() int { return 4000 }
 
-    fn settlement_minimum_population() int { return 10 }
-    fn settlement_persistence_years() int { return 2 }
+    // Settlement emergence is a continuous event-time process. Recurring use,
+    // turnover and localized activity describe attachment to a place without
+    // classifying a population as sedentary or mobile. These are Class-D priors.
+    fn place_use_retention_ppm() int { return 900000 }
+    fn recurrent_place_activity_floor_ppm() int { return 350000 }
+    fn settlement_emergence_half_saturation_ppm() int { return 50000 }
+    fn settlement_emergence_max_hazard_base_year() float { return 0.001000 }
+    fn settlement_emergence_max_hazard_year() float {
+        return positive_effective(settlement_emergence_max_hazard_base_year(),
+            kcal_urban_ppm(), 0.5)
+    }
     fn settlement_initial_concentration_ppm() int { return 200000 }
     fn settlement_concentration_rate_ppm() int { return 50000 }
     fn settlement_density_people_per_km2_base() int { return 1000 }
@@ -216,6 +254,10 @@ Block Parameters {
     }
     fn urban_pace_minimum_ppm() int { return 250000 }
     fn urban_pace_maximum_ppm() int { return 4000000 }
+    fn agglomeration_membership_reference_population() int {
+        return urban_scaling_reference_population()
+    }
+    fn center_prominence_retention_ppm() int { return 900000 }
     fn interaction_local_floor_ppm() int { return 250000 }
     fn interaction_movement_floor_ppm() int { return 500000 }
     fn interaction_half_saturation_ppm() int { return 50000 }
@@ -277,5 +319,19 @@ Block Parameters {
     }
     fn knowledge_loss_probability_ppm(int base_ppm) int {
         return bounded_effective_ppm(base_ppm, kcal_knowledge_ppm(), 1.0)
+    }
+    fn contextual_knowledge_loss_probability_ppm(int base_ppm, int shortage_ppm,
+        int institutionalized, int preservation_ppm) int {
+        int probability = knowledge_loss_probability_ppm(base_ppm)
+        probability = math.to_int(math.floor(math.to_float(probability)
+            * math.to_float(shortage_ppm) / 1000000.0))
+        if institutionalized == 0 { probability = probability * 2 }
+        int bounded_preservation = preservation_ppm
+        if bounded_preservation < 0 { bounded_preservation = 0 }
+        if bounded_preservation > 1000000 { bounded_preservation = 1000000 }
+        probability = math.to_int(math.floor(math.to_float(probability)
+            * math.to_float(1000000 - bounded_preservation) / 1000000.0))
+        if probability > 1000000 { return 1000000 }
+        return probability
     }
 }

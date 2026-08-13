@@ -1,0 +1,75 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn report(int year) nil {
+    int population = fk_simulation.Simulation.total_population_all()
+    int settlement_count = fk_simulation.Simulation.active_settlement_count()
+    int concentrated = 0  int largest = 0  int settlement = 0
+    while settlement < settlement_count {
+        int value = fk_simulation.Simulation.settlement_population(settlement)
+        concentrated = concentrated + value
+        if value > largest { largest = value }
+        settlement = settlement + 1
+    }
+    int births = 0  int deaths = 0  int migrations = 0
+    float weighted_far = 0.0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        int people = fk_simulation.Simulation.total_population(cell)
+        births = births + fk_simulation.Simulation.birth_count(cell)
+        deaths = deaths + fk_simulation.Simulation.death_count(cell)
+        migrations = migrations + fk_simulation.Simulation.emigration_count(cell)
+        weighted_far = weighted_far + math.to_float(people)
+            * math.to_float(fk_simulation.Simulation.food_adequacy_ppm(cell))
+        cursor = cursor + 1
+    }
+    int mean_far = 0
+    if population > 0 {
+        mean_far = math.to_int(math.round(weighted_far / math.to_float(population)))
+    }
+    print(strings.concat("year=", year, " population=", population,
+        " settlements=", settlement_count, " concentrated=", concentrated,
+        " largest=", largest, " births=", births, " deaths=", deaths,
+        " migrations=", migrations, " mean_far_ppm=", mean_far))
+}
+
+if fk_world.World.load("packs/lower-mesopotamia-engineering") != 1 {
+    print(fk_world.World.error_code())
+    int load_failure = 1 / 0
+}
+if fk_protocol.Protocol.create_session(4000) <= 0 { int create_failure = 1 / 0 }
+if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
+
+report(4000)
+int elapsed = 0
+while elapsed < 1200 {
+    if fk_session.Session.advance(100) != 1 {
+        print(fk_session.Session.error_code())
+        int advance_failure = 1 / 0
+    }
+    elapsed = elapsed + 100
+    report(4000 - elapsed)
+}
+print("PASS lower_mesopotamia_engineering_replay")

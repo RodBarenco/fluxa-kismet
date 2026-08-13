@@ -1,0 +1,102 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import std time
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+fn total_events() int {
+    int total = 0
+    int hazard = 0
+    while hazard < 5 {
+        total = total + fk_simulation.Extremes.total_events(hazard)
+        hazard = hazard + 1
+    }
+    return total
+}
+
+fn total_damage() int {
+    int total = 0
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        int damage = fk_simulation.Extremes.raw_production_damage_ppm(cell)
+        expect(damage >= 0 && damage <= 1000000, "productive damage bounded")
+        total = total + damage
+        cursor = cursor + 1
+    }
+    return total
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load schema-10 extreme-event pack")
+expect(fk_world.World.extreme_hazard_ppm(0) > 0, "pack declares drought prior")
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create active event session")
+expect(fk_session.Session.start() == 1, "start active event session")
+int year = 0
+int active_peak_damage = 0
+while year < 100 {
+    int advanced = fk_session.Session.advance(1)
+    if advanced == 0 { print(fk_protocol.Protocol.error_code()) }
+    expect(advanced == 1, "advance active event tick")
+    int current_damage = total_damage()
+    if current_damage > active_peak_damage { active_peak_damage = current_damage }
+    year = year + 1
+}
+int active_events = total_events()
+int active_damage = active_peak_damage
+int active_hazard_checksum = fk_simulation.Extremes.hazard_checksum()
+int active_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+expect(active_events > 0, "same-seed run realizes physical events")
+expect(active_damage > 0, "events realize exposed productive damage")
+expect(fk_session.Session.close() == 1, "close active event session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create neutral event session")
+fk_simulation.Extremes.set_consumers_enabled(0)
+expect(fk_session.Session.start() == 1, "start neutral event session")
+year = 0
+while year < 100 {
+    int neutral_advanced = fk_session.Session.advance(1)
+    if neutral_advanced == 0 { print(fk_protocol.Protocol.error_code()) }
+    expect(neutral_advanced == 1, "advance neutral event tick")
+    year = year + 1
+}
+int neutral_events = total_events()
+int neutral_hazard_checksum = fk_simulation.Extremes.hazard_checksum()
+int neutral_simulation_checksum = fk_simulation.Simulation.causal_checksum()
+expect(active_events == neutral_events, "consumer ablation preserves event count")
+expect(active_hazard_checksum == neutral_hazard_checksum,
+    "consumer ablation preserves physical hazard trajectory")
+expect(active_simulation_checksum != neutral_simulation_checksum,
+    "realized event damage closes into later causal state")
+expect(fk_session.Session.close() == 1, "close neutral event session")
+print(active_events)
+print(active_damage)
+print(active_hazard_checksum)
+print("PASS m12_extreme_events")

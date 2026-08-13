@@ -25,6 +25,9 @@ import static fk_protocol
 
 if fk_world.World.load("packs/babylonia-inspired") != 1 { int load_failure = 1 / 0 }
 if fk_protocol.Protocol.create_session(189400) <= 0 { int create_failure = 1 / 0 }
+if fk_simulation.Simulation.form_settlement(1) != 1 { int first_fixture_failure = 1 / 0 }
+if fk_simulation.Simulation.form_settlement(4) != 1 { int second_fixture_failure = 1 / 0 }
+if fk_simulation.Simulation.form_settlement(7) != 1 { int third_fixture_failure = 1 / 0 }
 if fk_session.Session.start() != 1 { int start_failure = 1 / 0 }
 if fk_session.Session.advance(300) != 1 { int advance_failure = 1 / 0 }
 

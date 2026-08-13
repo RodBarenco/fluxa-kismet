@@ -35,6 +35,23 @@ supersedes an old one instead of silently rewriting it.
 | [0027](0027-m9-surplus-supported-capacity-capital.md) | Surplus-supported capacity capital | Accepted |
 | [0028](0028-tracked-person-impact-recognition-and-memory.md) | Tracked-person impact, recognition, and memory | Accepted boundary |
 | [0029](0029-population-specific-labor-life-course-and-gender.md) | Population-specific labor life course, sex, and gender | Accepted boundary |
+| [0030](0030-m9-population-specific-life-course-labor.md) | Population-specific life-course labor profiles | Accepted; implemented first resolution |
+| [0031](0031-demographic-replacement-contract.md) | Cohort-consistent demographic replacement contract | Accepted |
+| [0032](0032-regional-kernel-acceleration-boundary.md) | Deterministic regional kernel acceleration boundary | Proposed |
+| [0033](0033-continuous-attraction-and-opportunity-migration.md) | Continuous attraction and conserved opportunity migration | Accepted; implemented first resolution |
+| [0034](0034-exact-native-integer-causal-kernels.md) | Exact native integer causal kernels | Proposed |
+| [0035](0035-m12-annual-climate-forcing.md) | M12 annual climate forcing | Accepted; implemented first resolution |
+| [0036](0036-exact-closed-future-forecast-branches.md) | Exact closed-future forecast branches | Accepted; implemented first resolution |
+| [0037](0037-m12-extreme-events-and-realized-risk.md) | M12 extreme events and realized risk | Accepted; implemented first resolution |
+| [0038](0038-evolving-language-culture-and-observer-projection.md) | Evolving language, culture, and observer projection | Proposed boundary |
+| [0039](0039-m12-conservative-cellular-water-balance.md) | Conservative cellular water balance and FAO water response | Accepted; implemented first resolution |
+| [0040](0040-network-supported-urban-population-and-conserved-exchange.md) | Network-supported urban population and conserved multicommodity exchange | Accepted boundary; support projection implemented |
+| [0041](0041-m13-soft-spatial-agglomeration-and-multicell-footprint.md) | Soft spatial agglomeration and multicell settlement footprint | Accepted; first projection implemented |
+| [0042](0042-m13-network-fringe-and-persistent-center-prominence.md) | Network fringe and persistent center prominence | Accepted; observational state implemented |
+| [0043](0043-m13-absorptive-capacity-congestion-and-attraction.md) | Absorptive capacity, congestion and attraction | Accepted; first causal resolution implemented |
+| [0044](0044-m13-continuous-settlement-emergence.md) | Continuous event-time settlement emergence | Accepted; first causal resolution implemented |
+| [0045](0045-m13-recurring-place-use-and-mobile-organization-boundary.md) | Recurring place use and mobile-organization boundary | Accepted; first place-use resolution implemented |
+| [0046](0046-checkpoint-first-active-accounting.md) | Checkpoint-first validation and active-cell accounting | Accepted; observational state implemented |
 
 ## Template
 
