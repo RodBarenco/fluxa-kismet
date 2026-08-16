@@ -93,7 +93,7 @@ int main(void) {
     CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
     CHECK(response_ok(&response), "handshake accepted");
     CHECK(response_int(&response, 2) == 0, "server protocol major");
-    CHECK(response_int(&response, 3) == 29, "server protocol minor");
+    CHECK(response_int(&response, 3) == 40, "server protocol minor");
 
     /* A rejected handshake stays an application error, not a bridge failure. */
     fluxa_cabi_message_reset(&request);
@@ -649,6 +649,86 @@ int main(void) {
     CHECK(response_int(&response, 6) == 0, "legacy pack has zero soil-water stock");
     CHECK(response_int(&response, 17) == 1000000, "legacy hydrology production identity");
     CHECK(response_int(&response, 18) == 0, "legacy hydrology balance residual");
+
+    /* M12.4 local landscape control is also an exact legacy identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 55) == FLUXA_CABI_OK, "landscape water control op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "landscape water control response");
+    CHECK(response_int(&response, 2) == 2, "landscape water control layout");
+    CHECK(response_int(&response, 3) == 300, "landscape water control tick");
+    CHECK(response_int(&response, 4) == 6, "landscape water control cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 89, "landscape water control frame shape");
+    CHECK(response_int(&response, 6) == 0, "legacy landscape condition identity");
+    CHECK(response_int(&response, 8) == 0, "legacy landscape diversion identity");
+    CHECK(response_int(&response, 9) == 0, "legacy managed infiltration identity");
+
+    /* M12.4c salinity/drainage remains an exact legacy identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 56) == FLUXA_CABI_OK, "soil salinity op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "soil salinity response");
+    CHECK(response_int(&response, 2) == 1, "soil salinity layout");
+    CHECK(response_int(&response, 3) == 300, "soil salinity tick");
+    CHECK(response_int(&response, 4) == 6, "soil salinity cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 65, "soil salinity frame shape");
+    CHECK(response_int(&response, 6) == 0, "legacy salt stock identity");
+    CHECK(response_int(&response, 10) == 1000000, "legacy salinity yield identity");
+    CHECK(response_int(&response, 14) == 0, "legacy salt balance residual");
+
+    /* M12.4d groundwater feedback is schema-gated to exact legacy identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 57) == FLUXA_CABI_OK, "groundwater feedback op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "groundwater feedback response");
+    CHECK(response_int(&response, 2) == 1, "groundwater feedback layout");
+    CHECK(response_int(&response, 3) == 300, "groundwater feedback tick");
+    CHECK(response_int(&response, 4) == 6, "groundwater feedback cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 71, "groundwater feedback frame shape");
+    CHECK(response_int(&response, 6) == 0, "legacy aquifer salt identity");
+    CHECK(response_int(&response, 11) == 0, "legacy water-table pressure identity");
+    CHECK(response_int(&response, 12) == 1000000, "legacy aeration identity");
+    CHECK(response_int(&response, 15) == 0, "legacy aquifer balance residual");
+
+    /* M12.4e soil recovery is schema-gated to exact legacy identity. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 58) == FLUXA_CABI_OK, "soil recovery op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "soil recovery response");
+    CHECK(response_int(&response, 2) == 1, "soil recovery layout");
+    CHECK(response_int(&response, 3) == 300, "soil recovery tick");
+    CHECK(response_int(&response, 4) == 6, "soil recovery cell count");
+    CHECK(fluxa_cabi_value_count(&response) == 77, "soil recovery frame shape");
+    CHECK(response_int(&response, 6) == 0, "legacy topsoil depth identity");
+    CHECK(response_int(&response, 7) == 1000000, "legacy soil condition identity");
+    CHECK(response_int(&response, 15) == 1000000, "legacy soil production identity");
+    CHECK(response_int(&response, 16) == 0, "legacy soil balance residual");
+
+    /* M12.5a recipes are optional and preserve the legacy empty ledger. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 59) == FLUXA_CABI_OK, "commodity production op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "commodity production response");
+    CHECK(response_int(&response, 2) == 1, "commodity production layout");
+    CHECK(response_int(&response, 3) == 300, "commodity production tick");
+    CHECK(response_int(&response, 4) == 0, "legacy commodity row count");
+    CHECK(response_int(&response, 5) == 2, "legacy resource catalog retained");
+    CHECK(response_int(&response, 6) == 0, "legacy recipe count identity");
+    CHECK(fluxa_cabi_value_count(&response) == 7, "legacy commodity frame shape");
+
+    /* M12.5b rights and claims are optional and never alias physical stock. */
+    fluxa_cabi_message_reset(&request);
+    CHECK(add_int(&request, 60) == FLUXA_CABI_OK, "commodity rights op");
+    CHECK(exchange(runtime, &request, &response, &error) == FLUXA_CABI_OK, error.message);
+    CHECK(response_ok(&response), "commodity rights response");
+    CHECK(response_int(&response, 2) == 2, "commodity rights layout");
+    CHECK(response_int(&response, 3) == 300, "commodity rights tick");
+    CHECK(response_int(&response, 4) == 0, "legacy commodity interest identity");
+    CHECK(response_int(&response, 5) == 0, "legacy transferable claim identity");
+    CHECK(response_int(&response, 6) == 2, "legacy population catalog retained");
+    CHECK(response_int(&response, 7) == 2, "legacy rights resource catalog retained");
+    CHECK(response_int(&response, 8) == 0, "legacy production operator identity");
+    CHECK(fluxa_cabi_value_count(&response) == 9, "legacy commodity rights frame shape");
 
     /* Network provisioning exposes physical support without inventing payment. */
     fluxa_cabi_message_reset(&request);

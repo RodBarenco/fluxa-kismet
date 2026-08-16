@@ -362,6 +362,188 @@ fn write_hydrology_observation() nil {
     }
 }
 
+fn write_landscape_water_control() nil {
+    cabi.write_int(2)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        cabi.write_int(fk_simulation.Landscape.condition(cell))
+        cabi.write_int(fk_simulation.Landscape.suitability(cell))
+        cabi.write_int(fk_simulation.Landscape.delivery_fraction_ppm(cell))
+        cabi.write_int(fk_simulation.Hydrology.managed_infiltrated(cell))
+        cabi.write_int(fk_simulation.Landscape.maintenance(cell))
+        cabi.write_int(fk_simulation.Landscape.construction(cell))
+        cabi.write_int(fk_simulation.Simulation.labor_other_uncommitted(cell))
+        int source = fk_simulation.Landscape.source(cell)
+        int source_id = 0
+        if source >= 0 { source_id = fk_world.World.cell_identifier(source) }
+        cabi.write_int(source_id)
+        cabi.write_int(fk_simulation.Landscape.route_distance(cell))
+        cabi.write_int(fk_simulation.Landscape.demanded(cell))
+        cabi.write_int(fk_simulation.Landscape.exported(cell))
+        cabi.write_int(fk_simulation.Landscape.imported(cell))
+        cabi.write_int(fk_simulation.Landscape.lost(cell))
+        cell = cell + 1
+    }
+}
+
+fn write_soil_salinity() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        int field = 0
+        while field < 9 {
+            cabi.write_int(fk_simulation.SoilSalinity.metric(cell, field))
+            field = field + 1
+        }
+        cell = cell + 1
+    }
+}
+
+fn write_groundwater_feedback() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        int field = 0
+        while field < 10 {
+            cabi.write_int(fk_simulation.SoilSalinity.hydro_metric(cell, field))
+            field = field + 1
+        }
+        cell = cell + 1
+    }
+}
+
+fn write_soil_recovery() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_world.World.cell_count())
+    int cell = 0
+    while cell < fk_world.World.cell_count() {
+        cabi.write_int(fk_world.World.cell_identifier(cell))
+        int field = 0
+        while field < 11 {
+            cabi.write_int(fk_simulation.SoilRecovery.metric(cell, field))
+            field = field + 1
+        }
+        cell = cell + 1
+    }
+}
+
+fn write_commodity_production() nil {
+    cabi.write_int(1)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_simulation.CommodityProduction.active_row_count())
+    cabi.write_int(fk_world.World.resource_count())
+    cabi.write_int(fk_world.World.production_recipe_count())
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        int resource = 0
+        while resource < fk_world.World.resource_count() {
+            int stock = fk_simulation.CommodityProduction.stock(cell, resource)
+            int consumed = fk_simulation.CommodityProduction.consumed(cell, resource)
+            int produced = fk_simulation.CommodityProduction.produced(cell, resource)
+            if stock != 0 || consumed != 0 || produced != 0 {
+                cabi.write_int(fk_world.World.cell_identifier(cell))
+                cabi.write_int(fk_world.World.resource_identifier(resource))
+                cabi.write_int(stock)
+                cabi.write_int(consumed)
+                cabi.write_int(produced)
+                cabi.write_int(fk_simulation.CommodityProduction.residual(cell, resource))
+            }
+            resource = resource + 1
+        }
+        cursor = cursor + 1
+    }
+}
+
+fn write_commodity_interest_rows() nil {
+    int group = 0
+    while group < fk_world.World.population_count() {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)  int resource = 0
+            while resource < fk_world.World.resource_count() {
+                int ownership = fk_simulation.CommodityRights.ownership_share(
+                    cell, resource, group)
+                int control = fk_simulation.CommodityRights.control_share(
+                    cell, resource, group)
+                if ownership != 0 || control != 0 {
+                    cabi.write_int(fk_world.World.cell_identifier(cell))
+                    cabi.write_int(fk_world.World.resource_identifier(resource))
+                    cabi.write_int(fk_world.World.population_identifier(group))
+                    cabi.write_int(ownership)
+                    cabi.write_int(control)
+                    cabi.write_int(fk_simulation.CommodityRights.owned_units(
+                        cell, resource, group))
+                    cabi.write_int(fk_simulation.CommodityRights.controlled_units(
+                        cell, resource, group))
+                }
+                resource = resource + 1
+            }
+            cursor = cursor + 1
+        }
+        group = group + 1
+    }
+}
+
+fn write_transferable_claim_rows() nil {
+    int holder = 0
+    while holder < fk_world.World.population_count() {
+        int issuer = 0
+        while issuer < fk_world.World.population_count() {
+            int resource = 0
+            while resource < fk_world.World.resource_count() {
+                int amount = fk_simulation.CommodityRights.claim(holder, issuer, resource)
+                if amount > 0 {
+                    cabi.write_int(fk_world.World.population_identifier(holder))
+                    cabi.write_int(fk_world.World.population_identifier(issuer))
+                    cabi.write_int(fk_world.World.resource_identifier(resource))
+                    cabi.write_int(amount)
+                }
+                resource = resource + 1
+            }
+            issuer = issuer + 1
+        }
+        holder = holder + 1
+    }
+}
+
+fn write_production_operator_rows() nil {
+    int operator = 0
+    while operator < fk_world.World.production_operator_count() {
+        cabi.write_int(fk_world.World.production_operator_cell(operator))
+        cabi.write_int(fk_world.World.production_operator_recipe(operator))
+        cabi.write_int(fk_world.World.population_identifier(
+            fk_world.World.production_operator_population(operator)))
+        cabi.write_int(fk_world.World.production_operator_capacity_share(operator))
+        cabi.write_int(fk_world.World.production_operator_output_share(operator))
+        cabi.write_int(fk_simulation.CommodityRights.allocated_output(operator))
+        operator = operator + 1
+    }
+}
+
+fn write_commodity_rights() nil {
+    cabi.write_int(2)
+    cabi.write_int(fk_session.Session.now())
+    cabi.write_int(fk_simulation.CommodityRights.active_interest_count())
+    cabi.write_int(fk_simulation.CommodityRights.active_claim_count())
+    cabi.write_int(fk_world.World.population_count())
+    cabi.write_int(fk_world.World.resource_count())
+    cabi.write_int(fk_world.World.production_operator_count())
+    write_commodity_interest_rows()
+    write_transferable_claim_rows()
+    write_production_operator_rows()
+}
+
 fn write_network_provisioning() nil {
     cabi.write_int(1)
     cabi.write_int(fk_session.Session.now())
@@ -1337,8 +1519,8 @@ fn cabi_dispatch() int {
         return 0
     }
 
-    // 52: SPATIAL_ACTIVITY_BUFFER v1. ACTIVE/FRONTIER/DORMANT accounting on demand.
-    // First resolution: ACTIVE = total_population>0; FRONTIER = Chebyshev neighbor.
+    // 52: SPATIAL_ACTIVITY_BUFFER v2. Checkpoint accounting on demand plus the
+    // exact population-group execution-set size from the completed tick.
     if operation == 52 {
         int ok = fk_simulation.SpatialActivity.ready()
         int error_code = 0
@@ -1349,15 +1531,130 @@ fn cabi_dispatch() int {
         }
         response_begin(ok, error_code)
         if ok == 1 {
-            cabi.write_int(1)
+            cabi.write_int(2)
             cabi.write_int(fk_session.Session.now())
             cabi.write_int(fk_simulation.SpatialActivity.total())
+            cabi.write_int(fk_world.World.simulation_cell_count())
             cabi.write_int(fk_simulation.SpatialActivity.active())
             cabi.write_int(fk_simulation.SpatialActivity.frontier())
             cabi.write_int(fk_simulation.SpatialActivity.dormant())
             cabi.write_int(fk_simulation.SpatialActivity.active_edge_count())
             cabi.write_int(fk_simulation.SpatialActivity.frontier_edge_count())
+            cabi.write_int(fk_simulation.Groups.execution_cell_count())
         }
+        return 0
+    }
+
+    // 53: GROUP_EXECUTION_MODE. Engineering oracle only: 0 selects the
+    // reference full-grid group updater; nonzero selects the exact active set.
+    if operation == 53 {
+        fk_simulation.Groups.set_active_execution(cabi.read_int(1))
+        response_begin(1, 0)
+        cabi.write_int(fk_simulation.Groups.active_execution_enabled())
+        return 0
+    }
+
+    // 54: PHASE_PROFILE_BUFFER v1. Engineering-only cumulative microseconds.
+    // action 0 reads, 1 resets/enables and 2 disables/clears both profilers.
+    if operation == 54 {
+        int action = cabi.read_int(1)
+        if action == 1 {
+            fk_session.SessionProfiler.set_enabled(1)
+            fk_simulation.SimulationProfiler.set_enabled(1)
+        }
+        if action == 2 {
+            fk_session.SessionProfiler.set_enabled(0)
+            fk_simulation.SimulationProfiler.set_enabled(0)
+        }
+        int ok = 1
+        if action < 0 || action > 2 { ok = 0 }
+        response_begin(ok, 0)
+        if ok == 1 {
+            cabi.write_int(1)
+            cabi.write_int(fk_session.Session.now())
+            cabi.write_int(11)
+            cabi.write_int(8)
+            int slot = 0
+            while slot < 11 {
+                cabi.write_int(fk_session.SessionProfiler.value(slot))
+                slot = slot + 1
+            }
+            slot = 0
+            while slot < 8 {
+                cabi.write_int(fk_simulation.SimulationProfiler.value(slot))
+                slot = slot + 1
+            }
+        }
+        return 0
+    }
+
+    // 55: LANDSCAPE_WATER_CONTROL_BUFFER v2. Read-only physical condition,
+    // managed infiltration, labor, source, distance, demand, withdrawal,
+    // delivery and conveyance loss.
+    if operation == 55 {
+        int ok = fk_simulation.Landscape.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 19001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_landscape_water_control() }
+        return 0
+    }
+
+    // 56: SOIL_SALINITY_BUFFER v1. Rows contain cell id, root-zone salt
+    // stock/input/leaching, concentration, yield factor, drainage condition,
+    // maintenance/construction labor and exact salt-balance residual.
+    if operation == 56 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 20001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_soil_salinity() }
+        return 0
+    }
+
+    // 57: GROUNDWATER_FEEDBACK_BUFFER v1. Aquifer salt, baseflow salt split,
+    // capillary/drainage water and salt, water-table pressure, aeration factor
+    // and exact aquifer salt residual.
+    if operation == 57 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 20001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_groundwater_feedback() }
+        return 0
+    }
+
+    // 58: SOIL_RECOVERY_BUFFER v1. Physical topsoil depth and its exact
+    // formation/deposition/erosion ledger remain separate from functional
+    // condition, passive succession and technique/labor-gated rehabilitation.
+    if operation == 58 {
+        int ok = fk_simulation.Simulation.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 21001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_soil_recovery() }
+        return 0
+    }
+
+    // 59: COMMODITY_PRODUCTION_BUFFER v1. Sparse rows expose conserved
+    // inventory, recipe input consumption, output production and residual.
+    if operation == 59 {
+        int ok = fk_simulation.CommodityProduction.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 22001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_commodity_production() }
+        return 0
+    }
+
+    // 60: COMMODITY_RIGHTS_BUFFER v2. Participation and decision-control
+    // shares, mirrored claims and realized producer-output allocation.
+    if operation == 60 {
+        int ok = fk_simulation.CommodityRights.ready()
+        int error_code = 0
+        if ok == 0 { error_code = 23001 }
+        response_begin(ok, error_code)
+        if ok == 1 { write_commodity_rights() }
         return 0
     }
 

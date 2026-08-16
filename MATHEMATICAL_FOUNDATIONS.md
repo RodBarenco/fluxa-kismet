@@ -1,8 +1,8 @@
 # Bases matemáticas, dados e referências
 
 Este documento é o mapa público e auditável da matemática efetivamente usada
-pelo Fluxa Kismet. Ele descreve o estado do motor `0.18.0` (M11.2), protocolo
-`0.17.0` e fórmula `fk-formulas-m11-attraction/1.0.0`.
+pelo Fluxa Kismet. Ele descreve o estado do motor `0.39.0`, protocolo
+`0.40.0` e fórmula `fk-formulas-m12-producer-allocation/1.0.0`.
 
 O objetivo é permitir que uma pessoa interessada descubra:
 
@@ -1097,8 +1097,9 @@ balanços conservados. A relação FAO candidata para déficit hídrico será:
 O efeito não possui percentual universal: depende do gargalo inicial, cultura,
 solo, clima, área, trabalho, organização e manutenção. Irrigação pode elevar
 fortemente uma zona limitada por água e, sem drenagem adequada, reduzir a
-produtividade futura por salinização. Nenhum coeficiente novo participa ainda
-do motor.
+produtividade futura por salinização. As primeiras resoluções de obras locais,
+condução e salinidade/drenagem são descritas nas seções 16.3.4–16.3.6; redes
+dinâmicas e química hidrogeológica completa seguem pendentes.
 Produtividade regional futura será um vetor — alimento, pasto, biomassa, pesca,
 extração, energia, transporte, manufatura e resiliência sanitária — porque uma
 transformação pode beneficiar um domínio e degradar outro.
@@ -1184,10 +1185,175 @@ managed_potential = baseline * extreme_factor * water_factor
 A estrutura do balanço e a resposta `Ky` são Classe B (FAO 56, 33 e 66). Os
 valores de capacidade, infiltração, retenção, recarga, baseflow, ET de referência,
 renovação fluvial e acoplamento de extremos do pack de engenharia são Classe D.
-Não são ajuste da Mesopotâmia. A primeira resolução é anual: ainda faltam
-roteamento intercelular, sazonalidade, culturas, Penman–Monteith completo,
-irrigação, drenagem, salinidade e retirada humana. ADR 0039 e
+Não são ajuste da Mesopotâmia. Neste estágio M12.3 ainda faltavam roteamento,
+sazonalidade, culturas, Penman–Monteith completo e retirada humana; M12.4a–c já
+acrescentam obras, condução e a primeira salinidade/drenagem. ADR 0039 e
 `tests/m12_cellular_hydrology.flx` registram contrato e ablação.
+
+### 16.3.4 Obras locais de controle hídrico
+
+M12.4a introduz um estoque físico contínuo de condição `C` para obras de terra
+locais. Sua adequação geofísica é:
+
+```text
+site = land_fraction * cultivable_fraction * max(0, 1-slope/slope_max)
+```
+
+A obra opera somente sobre água que permaneceu depois da infiltração natural:
+
+```text
+diversion_fraction = C * diversion_max
+managed_infiltration = surface_after_natural * diversion_fraction
+surface_after_managed = surface_after_natural - managed_infiltration
+```
+
+Assim, o ganho de infiltração é exatamente debitado do fluxo que formaria água
+superficial ou runoff. Não existe entrada hídrica nem multiplicador produtivo
+novo. O único caminho até alimento continua sendo água→ET real→`Ky`→produção.
+
+Manutenção insuficiente ativa depreciação proporcional. Construção usa o gap de
+condição e respostas contínuas a sítio, déficit hídrico, técnica, coordenação e
+saturação do trabalho:
+
+```text
+maintenance_adequacy = min(1, labor_maintenance/labor_required)
+decay = C * decay_rate * (1-maintenance_adequacy)
+evidence = site * water_need * technique * coordination
+labor_response = labor_construction/(labor_construction + labor_half)
+build = (1-C_after_decay) * build_rate * evidence * labor_response
+C_(t+1) = clamp(C_after_decay + build, 0, 1)
+```
+
+O trabalho comprometido é subtraído antes do capital de capacidade. Condição
+existente opera neste ano; construção entra na hidrologia do ano seguinte. A
+forma é Classe D e os coeficientes do pack regional são priors de engenharia.
+ADR 0051 e `tests/m12_constructed_water_control.flx` registram conservação,
+ablação e identidade retrocompatível.
+
+### 16.3.5 Condução conservada entre células
+
+M12.4b liga um alvo à célula fluvial ativa mais próxima dentro de duas células
+Manhattan e do limite declarado de elevação. A demanda usa o déficit hídrico do
+ano anterior, evitando antecipar o resultado do tick corrente:
+
+```text
+demand_j = ET_required_j * (1-water_factor_j,t-1) * delivery_fraction_j
+source_available_s = river_input_s * withdrawal_limit
+```
+
+Quando vários alvos compartilham uma fonte, a água é rateada
+proporcionalmente. Transporte aplica retenção multiplicativa por distância:
+
+```text
+withdrawal_j = demand_j                              if sum(demand_s) <= available_s
+withdrawal_j = available_s*demand_j/sum(demand_s)   otherwise
+delivered_j = withdrawal_j * retention_per_cell^distance_j
+loss_j = withdrawal_j - delivered_j
+```
+
+A retirada é saída material da fonte e a entrega é entrada material do alvo.
+Consequentemente, além de residual celular zero, a identidade regional exige
+`sum(withdrawal)=sum(delivery)+sum(loss)`. O rateio e os coeficientes são Classe
+D; a conservação é Classe A. ADR 0052 registra a ablação exclusiva dos canais,
+mantendo as obras locais ativas.
+
+### 16.3.6 Salinidade conservada e drenagem construída
+
+M12.4c acrescenta um estoque de sal da zona radicular em kg. Água fluvial local
+e conduzida é atribuída proporcionalmente à infiltração efetiva; a
+massa entra apenas quando água salina realmente infiltra. Como `mg/L * 10^3 m3
+= kg`, não há fator dimensional oculto:
+
+```text
+salt_input = salt_bearing_infiltration * irrigation_concentration
+leaching_fraction = base + drainage_condition * drainage_max
+leaching_water = recharge * clamp(leaching_fraction, 0, 1)
+salt_leached = min(salt_available, leaching_water * root_zone_concentration)
+salt_next = salt_previous + salt_input - salt_leached
+```
+
+A produção recebe `1-D_max*C/(C+C_half)`. Drenagem é condição física separada,
+consome trabalho remanescente, requer técnica/manutenção e só amplia a eficiência
+da recarga já conservada. Conservação é Classe A; qualidade da água, resposta
+produtiva e coeficientes de construção são Classe D. ADR 0053 registra limites
+e ablações.
+
+### 16.3.7 Aquífero, waterlogging e feedback salino
+
+M12.4d conserva sal em dois estoques. Lixiviação move sal da raiz ao aquífero;
+baseflow, capilaridade e drenagem debitam o aquífero com a mesma concentração
+da água transportada. A pressão do lençol usa armazenamento relativo à
+capacidade declarada e produz estresse contínuo de aeração:
+
+```text
+water_table_pressure = clamp(groundwater/groundwater_capacity, 0, 1)
+aeration_factor = 1-Dmax*pressure/(pressure+half)
+capillary_water <= min(groundwater, root_zone_water_deficit)
+drain_water = groundwater * drainage_condition * discharge_max
+```
+
+O balanço combinado raiz+aquífero só muda por sal fluvial entrante, sal de
+baseflow que não reinfiltra e descarga drenada. A forma das transferências é
+Classe A; capacidade de armazenamento e curvas de resposta são Classe D. A FAO
+66 alerta que parâmetros definitivos de estresse de aeração são escassos, por
+isso o fixture não deve ser lido como calibração de cultura.
+
+### 16.3.8 Profundidade de solo e recuperação funcional
+
+M12.4e mantém dois estados que não podem ser colapsados:
+
+```text
+topsoil_(t+1) = topsoil_t + formation + river_deposition - erosion_export
+condition_(t+1) = clamp(condition_t - erosion_damage
+                         + passive_recovery + active_recovery, 0, 1)
+```
+
+A erosão é uma resposta multiplicativa limitada por runoff, declive,
+erodibilidade e cobertura/pressão de uso, mantendo a estrutura causal da RUSLE
+sem transportar seus coeficientes modernos ao mundo antigo. A recuperação
+passiva fecha apenas parte da lacuna funcional e tende a zero sob pressão alta.
+A recuperação ativa exige simultaneamente técnica, trabalho, organização,
+umidade e adequação local. Nenhuma das duas aumenta a profundidade física.
+
+### 16.3.9 Inventários multicommodity e coeficientes técnicos
+
+M12.5a introduz uma conta de oferta e uso por célula e produto:
+
+```text
+stock' = stock - intermediate_use + output
+batches <= labor/labor_per_batch
+batches <= stock_q/input_q_per_batch, para todo input q
+batches <= declared_capacity
+```
+
+Capacidade técnica opcional reduz continuamente os batches possíveis; nunca
+substitui insumo ou trabalho. Os produtos só entram no inventário após todas as
+receitas do tick consumirem seus insumos, impedindo encadeamento instantâneo.
+O ledger não confunde ocorrência natural, estoque econômico, propriedade ou
+claim transferível.
+
+### 16.3.10 Participações, controle e obrigações de contraparte
+
+M12.5b representa participação beneficiária `omega` e controle decisório
+`kappa` como shares independentes, com `sum omega <= 1` e `sum kappa <= 1`.
+A parcela complementar permanece não alocada. Unidades associadas são projeções
+do estoque físico — `floor(stock*share)` — e não um segundo estoque.
+
+Claims são uma matriz não negativa `C[holder,issuer,commodity]`. Cada célula é
+simultaneamente ativo e passivo, portanto ativos agregados menos passivos
+agregados é exatamente zero. Emissão ou extinção não altera inventário. ADR
+0057 delimita o que ainda falta: organização produtora, autorização, entrega,
+preço, exigibilidade, risco de default e liquidação material.
+
+### 16.3.11 Autorização e alocação por organização produtora
+
+M12.5c separa capacidade declarada, controle dos insumos e participação no
+output. A autorização de cada operador é o mínimo entre capacidade e controle
+sobre todos os insumos; a autorização da receita é a soma limitada a um. O
+output inteiro realizado é atribuído proporcionalmente ao peso declarado de
+cada operador, novamente limitado pelo controle efetivo. Truncamento e parcela
+não declarada permanecem como output físico não alocado. Essa atribuição não
+move propriedade, claims ou contraprestação.
 
 ### 16.4 Envelope geofísico duro
 

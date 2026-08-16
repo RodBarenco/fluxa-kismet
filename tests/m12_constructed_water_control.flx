@@ -1,0 +1,168 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+fn run_years(int years) nil {
+    int year = 0
+    while year < years {
+        expect(fk_session.Session.advance(1) == 1, "advance landscape tick")
+        year = year + 1
+    }
+}
+
+fn total_managed_infiltration() int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        total = total + fk_simulation.Hydrology.managed_infiltrated(cell)
+        expect(fk_simulation.Hydrology.conservation_error(cell) == 0,
+            "water ledger remains exactly conserved")
+        expect(fk_simulation.Landscape.condition(cell) >= 0
+            && fk_simulation.Landscape.condition(cell) <= 1000000,
+            "physical condition remains bounded")
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn total_production() int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        total = total + fk_simulation.Simulation.produced(
+            fk_world.World.simulation_cell(cursor))
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn production_checksum() int {
+    int state = 73  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        state = (state * 75 + fk_simulation.Simulation.produced(cell) % 65521 + 74) % 65521
+        cursor = cursor + 1
+    }
+    return state
+}
+
+fn conveyance_total(int field) int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        if field == 1 { total = total + fk_simulation.Landscape.exported(cell) }
+        if field == 2 { total = total + fk_simulation.Landscape.imported(cell) }
+        if field == 3 { total = total + fk_simulation.Landscape.lost(cell) }
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn check_conveyance_bounds() nil {
+    int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        expect(fk_simulation.Landscape.exported(cell)
+            <= fk_simulation.Landscape.source_water_available(cell),
+            "source withdrawal stays within renewable allocation")
+        if fk_simulation.Landscape.imported(cell) > 0 {
+            expect(fk_simulation.Landscape.source(cell) >= 0,
+                "delivered water has an explicit source")
+            expect(fk_simulation.Landscape.route_distance(cell) >= 1
+                && fk_simulation.Landscape.route_distance(cell)
+                    <= fk_world.World.water_control_conveyance_reach_cells(),
+                "delivery remains inside declared reach")
+        }
+        cursor = cursor + 1
+    }
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load constructed-landscape pack")
+expect(fk_world.World.water_control_enabled() == 1,
+    "pack declares physical water control")
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create active landscape session")
+expect(fk_session.Session.start() == 1, "start active landscape session")
+int active_year = 0
+int cumulative_export = 0  int cumulative_import = 0  int cumulative_loss = 0
+while active_year < 10 {
+    expect(fk_session.Session.advance(1) == 1, "advance active landscape tick")
+    cumulative_export = cumulative_export + conveyance_total(1)
+    cumulative_import = cumulative_import + conveyance_total(2)
+    cumulative_loss = cumulative_loss + conveyance_total(3)
+    check_conveyance_bounds()
+    active_year = active_year + 1
+}
+int active_infiltration = total_managed_infiltration()
+int active_production = total_production()
+int active_production_checksum = production_checksum()
+int active_hydrology = fk_simulation.Hydrology.causal_checksum()
+expect(active_infiltration > 0, "earthworks redirect existing surface water")
+expect(cumulative_export > 0 && cumulative_import > 0, "intercell conveyance moves physical water")
+expect(cumulative_export == cumulative_import + cumulative_loss,
+    "withdrawal equals delivery plus conveyance loss")
+expect(fk_session.Session.close() == 1, "close active landscape session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create conveyance ablation session")
+fk_simulation.Landscape.set_conveyance_consumers_enabled(0)
+expect(fk_session.Session.start() == 1, "start conveyance ablation session")
+run_years(10)
+expect(conveyance_total(1) == 0 && conveyance_total(2) == 0
+    && conveyance_total(3) == 0, "conveyance ablation preserves local works only")
+expect(active_hydrology != fk_simulation.Hydrology.causal_checksum(),
+    "intercell conveyance changes hydrologic distribution")
+expect(active_production_checksum != production_checksum(),
+    "intercell conveyance reaches the spatial production distribution")
+expect(fk_session.Session.close() == 1, "close conveyance ablation session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create ablation landscape session")
+fk_simulation.Landscape.set_consumers_enabled(0)
+expect(fk_session.Session.start() == 1, "start ablation landscape session")
+run_years(10)
+int ablated_infiltration = total_managed_infiltration()
+int ablated_production = total_production()
+expect(ablated_infiltration == 0, "ablation removes only managed diversion")
+expect(active_hydrology != fk_simulation.Hydrology.causal_checksum(),
+    "water-control stock changes hydrologic state")
+expect(active_production != ablated_production,
+    "conserved water diversion reaches production")
+expect(fk_session.Session.close() == 1, "close ablation landscape session")
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1,
+    "load legacy identity pack")
+expect(fk_world.World.water_control_enabled() == 0,
+    "missing landscape parameters preserve identity")
+print(active_infiltration)
+print(cumulative_export)
+print(cumulative_import)
+print(cumulative_loss)
+print(active_production)
+print(ablated_production)
+print("PASS m12_constructed_water_control")

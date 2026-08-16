@@ -1527,7 +1527,7 @@ Block SurplusCapital {
         int nonagricultural = fk_simulation.Simulation.labor_market(cell)
             + fk_simulation.Simulation.labor_knowledge(cell)
             + fk_simulation.Simulation.labor_administration(cell)
-            + fk_simulation.Simulation.labor_other(cell)
+            + fk_simulation.Simulation.labor_other_uncommitted(cell)
         nonagricultural_labor[settlement] = nonagricultural
         int annual_support = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
         int supportable = 0
@@ -1564,7 +1564,7 @@ Block SurplusCapital {
         knowledge_allocation[settlement] = 0
         administration_allocation[settlement] = 0
         if pool <= 0 || nonagricultural <= 0 { return }
-        int other = fk_simulation.Simulation.labor_other(cell)
+        int other = fk_simulation.Simulation.labor_other_uncommitted(cell)
         int productive_raw = fk_math.MathContract.multiply_ppm(other,
             fk_parameters.Parameters.capital_other_productive_share_ppm())
         int preservation_raw = other - productive_raw

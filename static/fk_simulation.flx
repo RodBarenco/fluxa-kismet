@@ -452,6 +452,328 @@ Block Extremes {
 // M12.3 annual cellular water balance. Every stock and flow uses 10^3 m3.
 // Rain and river renewal are explicit boundary inputs; evapotranspiration and
 // runoff are explicit boundary outputs. The other flows are internal transfers.
+// M12.4a physical landscape stock: maintained local earthworks retain a
+// bounded share of water that would otherwise remain at the surface or run
+// off. They never create water and do not multiply yield directly.
+Block Landscape {
+    int initialized = 0
+    int process_enabled = 0
+    int consumers_enabled = 1
+    int conveyance_consumers_enabled = 1
+    int construction_enabled = 1
+    int arr condition_ppm[2048] = 0
+    int arr next_condition_ppm[2048] = 0
+    int arr suitability_ppm[2048] = 0
+    int arr maintenance_labor[2048] = 0
+    int arr construction_labor[2048] = 0
+    int arr conveyance_source[2048] = -1
+    int arr conveyance_distance[2048] = 0
+    int arr conveyance_demand[2048] = 0
+    int arr source_demand[2048] = 0
+    int arr source_available[2048] = 0
+    int arr conveyance_export[2048] = 0
+    int arr conveyance_import[2048] = 0
+    int arr conveyance_loss[2048] = 0
+
+    fn reset() nil {
+        initialized = 0  process_enabled = 0
+        consumers_enabled = 1  conveyance_consumers_enabled = 1
+        construction_enabled = 1
+        int i = 0
+        while i < 2048 {
+            condition_ppm[i] = 0  next_condition_ppm[i] = 0
+            suitability_ppm[i] = 0  maintenance_labor[i] = 0
+            construction_labor[i] = 0  conveyance_source[i] = -1
+            conveyance_distance[i] = 0  conveyance_demand[i] = 0
+            source_demand[i] = 0  source_available[i] = 0
+            conveyance_export[i] = 0
+            conveyance_import[i] = 0  conveyance_loss[i] = 0
+            i = i + 1
+        }
+    }
+
+    fn grid_distance(int first, int second) int {
+        int dx = fk_world.World.cell_grid_x(first) - fk_world.World.cell_grid_x(second)
+        int dy = fk_world.World.cell_grid_y(first) - fk_world.World.cell_grid_y(second)
+        if dx < 0 { dx = 0 - dx }
+        if dy < 0 { dy = 0 - dy }
+        return dx + dy
+    }
+
+    fn eligible_source(int source, int target, int distance) int {
+        if source == target || fk_world.World.cell_river(source) <= 0 { return 0 }
+        if distance > fk_world.World.water_control_conveyance_reach_cells() { return 0 }
+        int maximum_target_elevation = fk_world.World.cell_elevation(source)
+            + fk_world.World.water_control_max_lift_m()
+        if fk_world.World.cell_elevation(target) > maximum_target_elevation { return 0 }
+        return 1
+    }
+
+    fn find_source(int target) nil {
+        conveyance_source[target] = -1  conveyance_distance[target] = 0
+        int best_distance = fk_world.World.water_control_conveyance_reach_cells() + 1
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int source = fk_world.World.simulation_cell(cursor)
+            int distance = grid_distance(source, target)
+            if eligible_source(source, target, distance) == 1 && distance < best_distance {
+                conveyance_source[target] = source
+                conveyance_distance[target] = distance
+                best_distance = distance
+            }
+            cursor = cursor + 1
+        }
+    }
+
+    fn rebuild_sources() nil {
+        if fk_world.World.water_control_conveyance_reach_cells() <= 0 { return }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            find_source(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+    }
+
+    fn calculate_suitability(int cell) int {
+        int maximum_slope = fk_world.World.water_control_max_slope_permille()
+        int slope = fk_world.World.cell_slope(cell)
+        if slope >= maximum_slope { return 0 }
+        int slope_factor = fk_math.MathContract.ratio_ppm(maximum_slope - slope,
+            maximum_slope)
+        int site = fk_math.MathContract.multiply_ppm(
+            fk_world.World.cell_land_fraction(cell),
+            fk_world.World.cell_cultivable_fraction(cell))
+        return fk_math.MathContract.multiply_ppm(site, slope_factor)
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        process_enabled = fk_world.World.water_control_enabled()
+        if process_enabled == 1 {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                suitability_ppm[cell] = calculate_suitability(cell)
+                condition_ppm[cell] = fk_math.MathContract.multiply_ppm(
+                    fk_world.World.initial_water_control_condition_ppm(), suitability_ppm[cell])
+                next_condition_ppm[cell] = condition_ppm[cell]
+                cursor = cursor + 1
+            }
+            rebuild_sources()
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn delivery_fraction_ppm(int cell) int {
+        if process_enabled == 0 || consumers_enabled == 0 { return 0 }
+        return fk_math.MathContract.multiply_ppm(condition_ppm[cell],
+            fk_world.World.water_control_max_diversion_ppm())
+    }
+
+    fn scale_ppm(int amount, int factor_ppm) int {
+        int high = amount / 1000
+        int low = amount % 1000
+        int high_part = math.to_int(math.floor(
+            math.to_float(high * factor_ppm) / 1000.0))
+        int low_part = math.to_int(math.floor(
+            math.to_float(low * factor_ppm) / 1000000.0))
+        return high_part + low_part
+    }
+
+    fn conveyance_retained_ppm(int travel_cells) int {
+        if travel_cells <= 0 { return 1000000 }
+        int retained = scale_ppm(1000000,
+            fk_world.World.water_control_conveyance_retention_ppm())
+        if travel_cells == 1 { return retained }
+        return scale_ppm(retained,
+            fk_world.World.water_control_conveyance_retention_ppm())
+    }
+
+    fn reset_conveyance_flows() nil {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            conveyance_demand[cell] = 0  source_demand[cell] = 0
+            source_available[cell] = 0
+            conveyance_export[cell] = 0  conveyance_import[cell] = 0
+            conveyance_loss[cell] = 0  cursor = cursor + 1
+        }
+    }
+
+    fn calculate_conveyance_demand(int target, int crop_demand,
+        int water_factor_ppm) int {
+        int source = conveyance_source[target]
+        if source < 0 { return 0 }
+        int deficit = 1000000 - water_factor_ppm
+        if deficit <= 0 { return 0 }
+        int demand = scale_ppm(crop_demand, deficit)
+        return scale_ppm(demand,
+            delivery_fraction_ppm(target))
+    }
+
+    fn record_conveyance_demand(int target, int crop_demand,
+        int water_factor_ppm) nil {
+        if process_enabled == 0 || consumers_enabled == 0
+            || conveyance_consumers_enabled == 0 { return }
+        int demand = calculate_conveyance_demand(target, crop_demand, water_factor_ppm)
+        conveyance_demand[target] = demand
+        int source = conveyance_source[target]
+        if source >= 0 { source_demand[source] = source_demand[source] + demand }
+    }
+
+    fn record_source_water(int source, int river_input) nil {
+        source_available[source] = scale_ppm(river_input,
+            fk_world.World.water_control_source_withdrawal_ppm())
+    }
+
+    fn allocate_conveyance() nil {
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int target = fk_world.World.simulation_cell(cursor)
+            int source = conveyance_source[target]
+            int demand = conveyance_demand[target]
+            if source >= 0 && demand > 0 && source_demand[source] > 0 {
+                int available = source_available[source]
+                int withdrawal = demand
+                if source_demand[source] > available {
+                    int share_ppm = fk_math.MathContract.ratio_ppm(
+                        demand, source_demand[source])
+                    withdrawal = scale_ppm(available, share_ppm)
+                }
+                int retained = conveyance_retained_ppm(conveyance_distance[target])
+                int delivered = scale_ppm(withdrawal, retained)
+                conveyance_export[source] = conveyance_export[source] + withdrawal
+                conveyance_import[target] = delivered
+                conveyance_loss[target] = withdrawal - delivered
+            }
+            cursor = cursor + 1
+        }
+    }
+
+    fn begin_conveyance() nil {
+        reset_conveyance_flows()
+    }
+    fn finish_conveyance() nil {
+        if process_enabled == 0 || consumers_enabled == 0
+            || conveyance_consumers_enabled == 0
+            || fk_world.World.water_control_conveyance_reach_cells() <= 0 { return }
+        allocate_conveyance()
+    }
+
+    fn maintenance_required(int cell) int {
+        int scale = fk_world.World.water_control_labor_half_saturation()
+        int required = fk_math.MathContract.multiply_ppm(condition_ppm[cell], scale)
+        if required == 0 && condition_ppm[cell] > 0 { return 1 }
+        return required
+    }
+
+    fn plan_cell(int cell, int labor_other, int technique_ppm,
+        int administration_ppm, int water_factor_ppm) int {
+        maintenance_labor[cell] = 0  construction_labor[cell] = 0
+        next_condition_ppm[cell] = condition_ppm[cell]
+        if process_enabled == 0 { return 0 }
+        int required = maintenance_required(cell)
+        int maintained = labor_other
+        if maintained > required { maintained = required }
+        maintenance_labor[cell] = maintained
+        int maintenance_ppm = 1000000
+        if required > 0 { maintenance_ppm = fk_math.MathContract.ratio_ppm(maintained, required) }
+        int decay = fk_math.MathContract.multiply_ppm(condition_ppm[cell],
+            fk_world.World.water_control_decay_ppm())
+        decay = fk_math.MathContract.multiply_ppm(decay, 1000000 - maintenance_ppm)
+        int after_decay = condition_ppm[cell] - decay
+        if after_decay < 0 { after_decay = 0 }
+        next_condition_ppm[cell] = after_decay
+        if construction_enabled == 0 || technique_ppm <= 0 { return maintained }
+        int remaining = labor_other - maintained
+        if remaining <= 0 { return maintained }
+        int need = 1000000 - water_factor_ppm
+        if need <= 0 || suitability_ppm[cell] <= 0 { return maintained }
+        int coordination = 500000 + administration_ppm / 2
+        int evidence = fk_math.MathContract.multiply_ppm(suitability_ppm[cell], need)
+        evidence = fk_math.MathContract.multiply_ppm(evidence, technique_ppm)
+        evidence = fk_math.MathContract.multiply_ppm(evidence, coordination)
+        int committed = fk_math.MathContract.multiply_ppm(remaining, evidence)
+        construction_labor[cell] = committed
+        int half = fk_world.World.water_control_labor_half_saturation()
+        int labor_response = fk_math.MathContract.ratio_ppm(committed, committed + half)
+        int gap = 1000000 - after_decay
+        int build = fk_math.MathContract.multiply_ppm(gap,
+            fk_world.World.water_control_build_rate_ppm())
+        build = fk_math.MathContract.multiply_ppm(build, labor_response)
+        next_condition_ppm[cell] = after_decay + build
+        if next_condition_ppm[cell] > 1000000 { next_condition_ppm[cell] = 1000000 }
+        return maintained + committed
+    }
+
+    fn commit_cell(int cell) nil { condition_ppm[cell] = next_condition_ppm[cell] }
+    fn set_consumers_enabled(int value) nil {
+        consumers_enabled = 0  if value != 0 { consumers_enabled = 1 }
+    }
+    fn set_construction_enabled(int value) nil {
+        construction_enabled = 0  if value != 0 { construction_enabled = 1 }
+    }
+    fn set_conveyance_consumers_enabled(int value) nil {
+        conveyance_consumers_enabled = 0
+        if value != 0 { conveyance_consumers_enabled = 1 }
+    }
+    fn ready() int { return initialized }
+    fn active() int { return process_enabled }
+    fn condition(int cell) int { return condition_ppm[cell] }
+    fn next_condition(int cell) int { return next_condition_ppm[cell] }
+    fn suitability(int cell) int { return suitability_ppm[cell] }
+    fn maintenance(int cell) int { return maintenance_labor[cell] }
+    fn construction(int cell) int { return construction_labor[cell] }
+    fn source(int cell) int { return conveyance_source[cell] }
+    fn route_distance(int cell) int { return conveyance_distance[cell] }
+    fn demanded(int cell) int { return conveyance_demand[cell] }
+    fn source_requested(int cell) int { return source_demand[cell] }
+    fn source_water_available(int cell) int { return source_available[cell] }
+    fn exported(int cell) int { return conveyance_export[cell] }
+    fn imported(int cell) int { return conveyance_import[cell] }
+    fn lost(int cell) int { return conveyance_loss[cell] }
+    fn total_exported() int {
+        int total = 0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            total = total + conveyance_export[fk_world.World.simulation_cell(cursor)]
+            cursor = cursor + 1
+        }
+        return total
+    }
+    fn total_imported() int {
+        int total = 0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            total = total + conveyance_import[fk_world.World.simulation_cell(cursor)]
+            cursor = cursor + 1
+        }
+        return total
+    }
+    fn total_lost() int {
+        int total = 0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            total = total + conveyance_loss[fk_world.World.simulation_cell(cursor)]
+            cursor = cursor + 1
+        }
+        return total
+    }
+    fn causal_checksum() int {
+        int state = 67  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            state = (state * 75 + condition_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + maintenance_labor[cell] % 65521 + 74) % 65521
+            state = (state * 75 + construction_labor[cell] % 65521 + 74) % 65521
+            state = (state * 75 + conveyance_export[cell] % 65521 + 74) % 65521
+            state = (state * 75 + conveyance_import[cell] % 65521 + 74) % 65521
+            state = (state * 75 + conveyance_loss[cell] % 65521 + 74) % 65521
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
 Block Hydrology {
     int initialized = 0
     int process_enabled = 0
@@ -463,8 +785,13 @@ Block Hydrology {
     int arr river_input[2048] = 0
     int arr flood_input[2048] = 0
     int arr infiltration[2048] = 0
+    int arr managed_infiltration[2048] = 0
+    int arr salt_bearing_infiltration[2048] = 0
+    int arr baseflow_infiltration[2048] = 0
     int arr recharge[2048] = 0
     int arr baseflow[2048] = 0
+    int arr capillary_rise[2048] = 0
+    int arr drainage_output[2048] = 0
     int arr evapotranspiration[2048] = 0
     int arr runoff_output[2048] = 0
     int arr water_factor_ppm[2048] = 1000000
@@ -486,7 +813,11 @@ Block Hydrology {
         while i < 2048 {
             soil_water[i] = 0  groundwater[i] = 0  surface_water[i] = 0
             precipitation_input[i] = 0  river_input[i] = 0  flood_input[i] = 0
-            infiltration[i] = 0  recharge[i] = 0  baseflow[i] = 0
+            infiltration[i] = 0  managed_infiltration[i] = 0
+            salt_bearing_infiltration[i] = 0
+            baseflow_infiltration[i] = 0
+            recharge[i] = 0  baseflow[i] = 0
+            capillary_rise[i] = 0  drainage_output[i] = 0
             evapotranspiration[i] = 0  runoff_output[i] = 0
             water_factor_ppm[i] = 1000000  balance_error[i] = 0
             i = i + 1
@@ -534,10 +865,7 @@ Block Hydrology {
         water_factor_ppm[cell] = factor
     }
 
-    fn step_cell(int cell) nil {
-        int old_soil = soil_water[cell]
-        int old_ground = groundwater[cell]
-        int old_surface = surface_water[cell]
+    fn prepare_boundary_cell(int cell) nil {
         int area = land_area(cell)
         precipitation_input[cell] = volume_for_mm(effective_precipitation_mm(cell), area)
         int river_mm = fk_world.World.river_renewal_mm_per_class()
@@ -546,22 +874,56 @@ Block Hydrology {
         int flood_mm = fk_math.MathContract.multiply_ppm(
             fk_world.World.flood_surface_water_mm(), Extremes.active_intensity_ppm(1, cell))
         flood_input[cell] = volume_for_mm(flood_mm, area)
-        baseflow[cell] = fk_math.MathContract.multiply_ppm(old_ground,
+        baseflow[cell] = fk_math.MathContract.multiply_ppm(groundwater[cell],
             fk_world.World.groundwater_baseflow_fraction_ppm())
+    }
+
+    fn crop_water_demand(int cell) int {
+        int cultivated_area = fk_math.MathContract.multiply_ppm(
+            fk_world.World.cell_area(cell), fk_world.World.cell_cultivable_fraction(cell))
+        return volume_for_mm(fk_world.World.reference_evapotranspiration_mm(), cultivated_area)
+    }
+
+    fn step_cell(int cell) nil {
+        capillary_rise[cell] = 0  drainage_output[cell] = 0
+        int old_soil = soil_water[cell]
+        int old_ground = groundwater[cell]
+        int old_surface = surface_water[cell]
+        int area = land_area(cell)
         int available_surface = old_surface + precipitation_input[cell]
             + river_input[cell] + flood_input[cell] + baseflow[cell]
+            + Landscape.imported(cell) - Landscape.exported(cell)
         int capacity = volume_for_mm(fk_world.World.soil_water_capacity_mm(), area)
-        infiltration[cell] = fk_math.MathContract.multiply_ppm(available_surface,
+        int natural_infiltration = fk_math.MathContract.multiply_ppm(available_surface,
             fk_world.World.infiltration_fraction_ppm())
-        int after_infiltration = available_surface - infiltration[cell]
+        int after_natural = available_surface - natural_infiltration
+        managed_infiltration[cell] = fk_math.MathContract.multiply_ppm(after_natural,
+            Landscape.delivery_fraction_ppm(cell))
+        infiltration[cell] = natural_infiltration + managed_infiltration[cell]
+        int salt_bearing_surface = river_input[cell] - Landscape.exported(cell)
+            + Landscape.imported(cell)
+        if salt_bearing_surface < 0 { salt_bearing_surface = 0 }
+        int salt_share_ppm = 0
+        if available_surface > 0 {
+            salt_share_ppm = fk_math.MathContract.ratio_ppm(
+                salt_bearing_surface, available_surface)
+            if salt_share_ppm > 1000000 { salt_share_ppm = 1000000 }
+        }
+        salt_bearing_infiltration[cell] = fk_math.MathContract.multiply_ppm(
+            infiltration[cell], salt_share_ppm)
+        int baseflow_share_ppm = 0
+        if available_surface > 0 {
+            baseflow_share_ppm = fk_math.MathContract.ratio_ppm(
+                baseflow[cell], available_surface)
+        }
+        baseflow_infiltration[cell] = fk_math.MathContract.multiply_ppm(
+            infiltration[cell], baseflow_share_ppm)
+        int after_infiltration = after_natural - managed_infiltration[cell]
         surface_water[cell] = fk_math.MathContract.multiply_ppm(after_infiltration,
             fk_world.World.surface_retention_fraction_ppm())
         runoff_output[cell] = after_infiltration - surface_water[cell]
         int soil_pool = old_soil + infiltration[cell]
-        int cultivated_area = fk_math.MathContract.multiply_ppm(
-            fk_world.World.cell_area(cell), fk_world.World.cell_cultivable_fraction(cell))
-        int et_demand = volume_for_mm(
-            fk_world.World.reference_evapotranspiration_mm(), cultivated_area)
+        int et_demand = crop_water_demand(cell)
         evapotranspiration[cell] = et_demand
         if evapotranspiration[cell] > soil_pool { evapotranspiration[cell] = soil_pool }
         int after_et = soil_pool - evapotranspiration[cell]
@@ -577,8 +939,9 @@ Block Hydrology {
         update_productive_factor(cell, evapotranspiration[cell], et_demand)
         int inputs = old_soil + old_ground + old_surface
             + precipitation_input[cell] + river_input[cell] + flood_input[cell]
+            + Landscape.imported(cell)
         int outputs = soil_water[cell] + groundwater[cell] + surface_water[cell]
-            + evapotranspiration[cell] + runoff_output[cell]
+            + evapotranspiration[cell] + runoff_output[cell] + Landscape.exported(cell)
         balance_error[cell] = inputs - outputs
     }
 
@@ -586,6 +949,21 @@ Block Hydrology {
         if initialized == 0 { return 0 }
         if process_enabled == 0 { return 1 }
         int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            prepare_boundary_cell(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+        Landscape.begin_conveyance()
+        cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int prepared_cell = fk_world.World.simulation_cell(cursor)
+            Landscape.record_source_water(prepared_cell, river_input[prepared_cell])
+            Landscape.record_conveyance_demand(prepared_cell,
+                crop_water_demand(prepared_cell), water_factor_ppm[prepared_cell])
+            cursor = cursor + 1
+        }
+        Landscape.finish_conveyance()
+        cursor = 0
         while cursor < fk_world.World.simulation_cell_count() {
             step_cell(fk_world.World.simulation_cell(cursor))
             cursor = cursor + 1
@@ -606,14 +984,46 @@ Block Hydrology {
     fn surface(int cell) int { return surface_water[cell] }
     fn rain(int cell) int { return precipitation_input[cell] }
     fn river(int cell) int { return river_input[cell] }
+    fn prepared_river_input(int cell) int { return river_input[cell] }
     fn flood(int cell) int { return flood_input[cell] }
     fn infiltrated(int cell) int { return infiltration[cell] }
+    fn managed_infiltrated(int cell) int { return managed_infiltration[cell] }
+    fn salt_bearing_infiltrated(int cell) int { return salt_bearing_infiltration[cell] }
+    fn baseflow_infiltrated(int cell) int { return baseflow_infiltration[cell] }
     fn recharged(int cell) int { return recharge[cell] }
     fn returned_baseflow(int cell) int { return baseflow[cell] }
+    fn capillary_return(int cell) int { return capillary_rise[cell] }
+    fn drained_groundwater(int cell) int { return drainage_output[cell] }
     fn actual_et(int cell) int { return evapotranspiration[cell] }
     fn runoff(int cell) int { return runoff_output[cell] }
     fn raw_production_factor(int cell) int { return water_factor_ppm[cell] }
     fn conservation_error(int cell) int { return balance_error[cell] }
+    fn soil_capacity(int cell) int {
+        return volume_for_mm(fk_world.World.soil_water_capacity_mm(), land_area(cell))
+    }
+    fn groundwater_capacity(int cell) int {
+        return volume_for_mm(fk_world.World.groundwater_storage_capacity_mm(), land_area(cell))
+    }
+    fn transfer_ground_to_soil(int cell, int requested) int {
+        int actual = requested
+        int deficit = soil_capacity(cell) - soil_water[cell]
+        if deficit < 0 { deficit = 0 }
+        if actual > deficit { actual = deficit }
+        if actual > groundwater[cell] { actual = groundwater[cell] }
+        if actual < 0 { actual = 0 }
+        groundwater[cell] = groundwater[cell] - actual
+        soil_water[cell] = soil_water[cell] + actual
+        capillary_rise[cell] = capillary_rise[cell] + actual
+        return actual
+    }
+    fn drain_groundwater(int cell, int requested) int {
+        int actual = requested
+        if actual > groundwater[cell] { actual = groundwater[cell] }
+        if actual < 0 { actual = 0 }
+        groundwater[cell] = groundwater[cell] - actual
+        drainage_output[cell] = drainage_output[cell] + actual
+        return actual
+    }
 
     fn causal_checksum() int {
         int state = 61
@@ -626,10 +1036,1060 @@ Block Hydrology {
             state = (state * 75 + precipitation_input[cell] % 65521 + 74) % 65521
             state = (state * 75 + river_input[cell] % 65521 + 74) % 65521
             state = (state * 75 + flood_input[cell] % 65521 + 74) % 65521
+            state = (state * 75 + managed_infiltration[cell] % 65521 + 74) % 65521
+            state = (state * 75 + salt_bearing_infiltration[cell] % 65521 + 74) % 65521
+            state = (state * 75 + baseflow_infiltration[cell] % 65521 + 74) % 65521
+            state = (state * 75 + capillary_rise[cell] % 65521 + 74) % 65521
+            state = (state * 75 + drainage_output[cell] % 65521 + 74) % 65521
             state = (state * 75 + evapotranspiration[cell] % 65521 + 74) % 65521
             state = (state * 75 + runoff_output[cell] % 65521 + 74) % 65521
             state = (state * 75 + water_factor_ppm[cell] % 65521 + 74) % 65521
             cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.4c conserved root-zone salinity and maintained drainage. Salt is stored
+// in kilograms. Existing recharge supplies leaching water, so drainage changes
+// removal efficiency without creating a second water flow.
+Block SoilSalinity {
+    int initialized = 0
+    int process_enabled = 0
+    int consumers_enabled = 1
+    int drainage_consumers_enabled = 1
+    int construction_enabled = 1
+    int arr salt_stock_kg[2048] = 0
+    int arr salt_input_kg[2048] = 0
+    int arr salt_leached_kg[2048] = 0
+    int arr concentration_mg_l[2048] = 0
+    int arr production_factor_ppm[2048] = 1000000
+    int arr drainage_condition_ppm[2048] = 0
+    int arr next_drainage_condition_ppm[2048] = 0
+    int arr maintenance_labor[2048] = 0
+    int arr construction_labor[2048] = 0
+    int arr balance_error_kg[2048] = 0
+    int arr aquifer_salt_kg[2048] = 0
+    int arr baseflow_root_salt_kg[2048] = 0
+    int arr baseflow_export_salt_kg[2048] = 0
+    int arr capillary_salt_kg[2048] = 0
+    int arr drainage_salt_kg[2048] = 0
+    int arr water_table_pressure_ppm[2048] = 0
+    int arr aeration_factor_ppm[2048] = 1000000
+    int arr aquifer_balance_error_kg[2048] = 0
+
+    fn reset() nil {
+        initialized = 0  process_enabled = 0  consumers_enabled = 1
+        drainage_consumers_enabled = 1  construction_enabled = 1
+        int i = 0
+        while i < 2048 {
+            salt_stock_kg[i] = 0  salt_input_kg[i] = 0
+            salt_leached_kg[i] = 0  concentration_mg_l[i] = 0
+            production_factor_ppm[i] = 1000000
+            drainage_condition_ppm[i] = 0  next_drainage_condition_ppm[i] = 0
+            maintenance_labor[i] = 0  construction_labor[i] = 0
+            balance_error_kg[i] = 0  aquifer_salt_kg[i] = 0
+            baseflow_root_salt_kg[i] = 0  baseflow_export_salt_kg[i] = 0
+            capillary_salt_kg[i] = 0  drainage_salt_kg[i] = 0
+            water_table_pressure_ppm[i] = 0  aeration_factor_ppm[i] = 1000000
+            aquifer_balance_error_kg[i] = 0  i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        process_enabled = fk_world.World.salinity_enabled()
+        if process_enabled == 1 {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                salt_stock_kg[cell] = Hydrology.soil(cell)
+                    * fk_world.World.initial_soil_salinity_mg_l()
+                aquifer_salt_kg[cell] = Hydrology.ground(cell)
+                    * fk_world.World.initial_groundwater_salinity_mg_l()
+                drainage_condition_ppm[cell] = fk_math.MathContract.multiply_ppm(
+                    fk_world.World.initial_drainage_condition_ppm(),
+                    Landscape.suitability(cell))
+                next_drainage_condition_ppm[cell] = drainage_condition_ppm[cell]
+                update_factor(cell)
+                cursor = cursor + 1
+            }
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn update_factor(int cell) nil {
+        int soil_volume = Hydrology.soil(cell)
+        concentration_mg_l[cell] = 0
+        if soil_volume > 0 {
+            concentration_mg_l[cell] = salt_stock_kg[cell] / soil_volume
+        }
+        int half = fk_world.World.salinity_yield_half_saturation_mg_l()
+        int response = fk_math.MathContract.ratio_ppm(concentration_mg_l[cell],
+            concentration_mg_l[cell] + half)
+        int damage = fk_math.MathContract.multiply_ppm(response,
+            fk_world.World.salinity_max_yield_damage_ppm())
+        int salt_factor = 1000000 - damage
+        production_factor_ppm[cell] = fk_math.MathContract.multiply_ppm(
+            salt_factor, aeration_factor_ppm[cell])
+    }
+
+    fn update_water_table_pressure(int cell) nil {
+        int capacity = Hydrology.groundwater_capacity(cell)
+        water_table_pressure_ppm[cell] = 0
+        if capacity > 0 {
+            water_table_pressure_ppm[cell] = fk_math.MathContract.ratio_ppm(
+                Hydrology.ground(cell), capacity)
+            if water_table_pressure_ppm[cell] > 1000000 {
+                water_table_pressure_ppm[cell] = 1000000
+            }
+        }
+        int half = fk_world.World.waterlogging_half_saturation_ppm()
+        int response = fk_math.MathContract.ratio_ppm(water_table_pressure_ppm[cell],
+            water_table_pressure_ppm[cell] + half)
+        int damage = fk_math.MathContract.multiply_ppm(response,
+            fk_world.World.waterlogging_max_yield_damage_ppm())
+        aeration_factor_ppm[cell] = 1000000 - damage
+    }
+
+    fn remove_baseflow_salt(int cell) nil {
+        baseflow_root_salt_kg[cell] = 0  baseflow_export_salt_kg[cell] = 0
+        int source_water = Hydrology.ground(cell) + Hydrology.returned_baseflow(cell)
+        int concentration = 0
+        if source_water > 0 { concentration = aquifer_salt_kg[cell] / source_water }
+        int total = Hydrology.returned_baseflow(cell) * concentration
+        if total > aquifer_salt_kg[cell] { total = aquifer_salt_kg[cell] }
+        int root = Hydrology.baseflow_infiltrated(cell) * concentration
+        if root > total { root = total }
+        baseflow_root_salt_kg[cell] = root
+        baseflow_export_salt_kg[cell] = total - root
+        aquifer_salt_kg[cell] = aquifer_salt_kg[cell] - total
+    }
+
+    fn leach_root_salt(int cell, int root_available) int {
+        int leaching_fraction = fk_world.World.baseline_leaching_fraction_ppm()
+        if drainage_consumers_enabled == 1 {
+            leaching_fraction = leaching_fraction + fk_math.MathContract.multiply_ppm(
+                drainage_condition_ppm[cell],
+                fk_world.World.drainage_max_leaching_fraction_ppm())
+        }
+        if leaching_fraction > 1000000 { leaching_fraction = 1000000 }
+        int leaching_water = fk_math.MathContract.multiply_ppm(
+            Hydrology.recharged(cell), leaching_fraction)
+        int source_concentration = 0
+        int soil_volume = Hydrology.soil(cell)
+        if soil_volume > 0 { source_concentration = root_available / soil_volume }
+        salt_leached_kg[cell] = leaching_water * source_concentration
+        if salt_leached_kg[cell] > root_available {
+            salt_leached_kg[cell] = root_available
+        }
+        aquifer_salt_kg[cell] = aquifer_salt_kg[cell] + salt_leached_kg[cell]
+        return root_available - salt_leached_kg[cell]
+    }
+
+    fn return_capillary_water(int cell) int {
+        capillary_salt_kg[cell] = 0
+        int deficit = Hydrology.soil_capacity(cell) - Hydrology.soil(cell)
+        if deficit <= 0 { return 0 }
+        int response = fk_math.MathContract.ratio_ppm(water_table_pressure_ppm[cell],
+            water_table_pressure_ppm[cell] + fk_world.World.waterlogging_half_saturation_ppm())
+        int requested = fk_math.MathContract.multiply_ppm(deficit,
+            fk_world.World.capillary_rise_max_fraction_ppm())
+        requested = fk_math.MathContract.multiply_ppm(requested, response)
+        int source_water = Hydrology.ground(cell)
+        int concentration = 0
+        if source_water > 0 { concentration = aquifer_salt_kg[cell] / source_water }
+        int actual = Hydrology.transfer_ground_to_soil(cell, requested)
+        capillary_salt_kg[cell] = actual * concentration
+        if capillary_salt_kg[cell] > aquifer_salt_kg[cell] {
+            capillary_salt_kg[cell] = aquifer_salt_kg[cell]
+        }
+        aquifer_salt_kg[cell] = aquifer_salt_kg[cell] - capillary_salt_kg[cell]
+        return capillary_salt_kg[cell]
+    }
+
+    fn discharge_drainage(int cell) nil {
+        drainage_salt_kg[cell] = 0
+        if drainage_consumers_enabled == 0 { return }
+        int fraction = fk_math.MathContract.multiply_ppm(drainage_condition_ppm[cell],
+            fk_world.World.drainage_max_groundwater_discharge_ppm())
+        int source_water = Hydrology.ground(cell)
+        int concentration = 0
+        if source_water > 0 { concentration = aquifer_salt_kg[cell] / source_water }
+        int requested = fk_math.MathContract.multiply_ppm(source_water, fraction)
+        int actual = Hydrology.drain_groundwater(cell, requested)
+        drainage_salt_kg[cell] = actual * concentration
+        if drainage_salt_kg[cell] > aquifer_salt_kg[cell] {
+            drainage_salt_kg[cell] = aquifer_salt_kg[cell]
+        }
+        aquifer_salt_kg[cell] = aquifer_salt_kg[cell] - drainage_salt_kg[cell]
+    }
+
+    fn step_cell(int cell) nil {
+        int old_root = salt_stock_kg[cell]
+        int old_aquifer = aquifer_salt_kg[cell]
+        salt_input_kg[cell] = Hydrology.salt_bearing_infiltrated(cell)
+            * fk_world.World.irrigation_water_salinity_mg_l()
+        update_water_table_pressure(cell)
+        remove_baseflow_salt(cell)
+        int root_available = old_root + salt_input_kg[cell]
+            + baseflow_root_salt_kg[cell]
+        int root_after_leaching = leach_root_salt(cell, root_available)
+        int returned_salt = return_capillary_water(cell)
+        discharge_drainage(cell)
+        salt_stock_kg[cell] = root_after_leaching + returned_salt
+        balance_error_kg[cell] = old_root + salt_input_kg[cell]
+            + baseflow_root_salt_kg[cell] + capillary_salt_kg[cell]
+            - salt_leached_kg[cell] - salt_stock_kg[cell]
+        aquifer_balance_error_kg[cell] = old_aquifer + salt_leached_kg[cell]
+            - baseflow_root_salt_kg[cell] - baseflow_export_salt_kg[cell]
+            - capillary_salt_kg[cell] - drainage_salt_kg[cell]
+            - aquifer_salt_kg[cell]
+        update_factor(cell)
+    }
+
+    fn step() int {
+        if initialized == 0 { return 0 }
+        if process_enabled == 0 { return 1 }
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            step_cell(fk_world.World.simulation_cell(cursor))
+            cursor = cursor + 1
+        }
+        return 1
+    }
+
+    fn maintenance_required(int cell) int {
+        int required = fk_math.MathContract.multiply_ppm(
+            drainage_condition_ppm[cell],
+            fk_world.World.water_control_labor_half_saturation())
+        if required == 0 && drainage_condition_ppm[cell] > 0 { return 1 }
+        return required
+    }
+
+    fn plan_cell(int cell, int labor_other, int technique_ppm,
+        int administration_ppm) int {
+        maintenance_labor[cell] = 0  construction_labor[cell] = 0
+        next_drainage_condition_ppm[cell] = drainage_condition_ppm[cell]
+        if process_enabled == 0 { return 0 }
+        int required = maintenance_required(cell)
+        int maintained = labor_other
+        if maintained > required { maintained = required }
+        maintenance_labor[cell] = maintained
+        int maintenance_ppm = 1000000
+        if required > 0 {
+            maintenance_ppm = fk_math.MathContract.ratio_ppm(maintained, required)
+        }
+        int decay = fk_math.MathContract.multiply_ppm(drainage_condition_ppm[cell],
+            fk_world.World.water_control_decay_ppm())
+        decay = fk_math.MathContract.multiply_ppm(decay, 1000000 - maintenance_ppm)
+        int after_decay = drainage_condition_ppm[cell] - decay
+        if after_decay < 0 { after_decay = 0 }
+        next_drainage_condition_ppm[cell] = after_decay
+        int remaining = labor_other - maintained
+        if construction_enabled == 0 || remaining <= 0 || technique_ppm <= 0 {
+            return maintained
+        }
+        int pressure = 1000000 - production_factor_ppm[cell]
+        int coordination = 500000 + administration_ppm / 2
+        int evidence = fk_math.MathContract.multiply_ppm(
+            Landscape.suitability(cell), pressure)
+        evidence = fk_math.MathContract.multiply_ppm(evidence, technique_ppm)
+        evidence = fk_math.MathContract.multiply_ppm(evidence, coordination)
+        int committed = fk_math.MathContract.multiply_ppm(remaining, evidence)
+        construction_labor[cell] = committed
+        int half = fk_world.World.water_control_labor_half_saturation()
+        int labor_response = fk_math.MathContract.ratio_ppm(committed, committed + half)
+        int build = fk_math.MathContract.multiply_ppm(1000000 - after_decay,
+            fk_world.World.water_control_build_rate_ppm())
+        build = fk_math.MathContract.multiply_ppm(build, labor_response)
+        next_drainage_condition_ppm[cell] = after_decay + build
+        if next_drainage_condition_ppm[cell] > 1000000 {
+            next_drainage_condition_ppm[cell] = 1000000
+        }
+        return maintained + committed
+    }
+
+    fn commit_cell(int cell) nil {
+        drainage_condition_ppm[cell] = next_drainage_condition_ppm[cell]
+    }
+    fn ready() int { return initialized }
+    fn active() int { return process_enabled }
+    fn production_factor(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        return production_factor_ppm[cell]
+    }
+    fn metric(int cell, int field) int {
+        if field == 0 { return salt_stock_kg[cell] }
+        if field == 1 { return salt_input_kg[cell] }
+        if field == 2 { return salt_leached_kg[cell] }
+        if field == 3 { return concentration_mg_l[cell] }
+        if field == 4 { return production_factor_ppm[cell] }
+        if field == 5 { return drainage_condition_ppm[cell] }
+        if field == 6 { return maintenance_labor[cell] }
+        if field == 7 { return construction_labor[cell] }
+        if field == 8 { return balance_error_kg[cell] }
+        return 0
+    }
+    fn hydro_metric(int cell, int field) int {
+        if field == 0 { return aquifer_salt_kg[cell] }
+        if field == 1 { return baseflow_root_salt_kg[cell] }
+        if field == 2 { return baseflow_export_salt_kg[cell] }
+        if field == 3 { return capillary_salt_kg[cell] }
+        if field == 4 { return drainage_salt_kg[cell] }
+        if field == 5 { return water_table_pressure_ppm[cell] }
+        if field == 6 { return aeration_factor_ppm[cell] }
+        if field == 7 { return Hydrology.capillary_return(cell) }
+        if field == 8 { return Hydrology.drained_groundwater(cell) }
+        if field == 9 { return aquifer_balance_error_kg[cell] }
+        return 0
+    }
+    fn configure_ablation(int field, int value) nil {
+        int flag = 0
+        if value != 0 { flag = 1 }
+        if field == 0 { consumers_enabled = flag }
+        if field == 1 { drainage_consumers_enabled = flag }
+        if field == 2 { construction_enabled = flag }
+    }
+    fn causal_checksum() int {
+        int state = 71  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            state = (state * 75 + salt_stock_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + salt_input_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + salt_leached_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + drainage_condition_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + production_factor_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + aquifer_salt_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + capillary_salt_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + drainage_salt_kg[cell] % 65521 + 74) % 65521
+            state = (state * 75 + water_table_pressure_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + aeration_factor_ppm[cell] % 65521 + 74) % 65521
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.4e separates conserved topsoil depth from recoverable soil function.
+// Erosion exports physical depth; passive succession and active management can
+// restore function but never recreate exported topsoil.
+Block SoilRecovery {
+    int initialized = 0
+    int process_enabled = 0
+    int consumers_enabled = 1
+    int active_recovery_enabled = 1
+    int arr depth_microm[2048] = 0
+    int arr next_depth_microm[2048] = 0
+    int arr condition_ppm[2048] = 1000000
+    int arr next_condition_ppm[2048] = 1000000
+    int arr erosion_export_microm[2048] = 0
+    int arr formation_input_microm[2048] = 0
+    int arr deposition_input_microm[2048] = 0
+    int arr passive_recovery_ppm[2048] = 0
+    int arr active_recovery_ppm[2048] = 0
+    int arr active_labor[2048] = 0
+    int arr pressure_ppm[2048] = 0
+    int arr production_factor_ppm[2048] = 1000000
+    int arr balance_error_microm[2048] = 0
+
+    fn reset() nil {
+        initialized = 0  process_enabled = 0
+        consumers_enabled = 1  active_recovery_enabled = 1
+        int i = 0
+        while i < 2048 {
+            depth_microm[i] = 0  next_depth_microm[i] = 0
+            condition_ppm[i] = 1000000  next_condition_ppm[i] = 1000000
+            erosion_export_microm[i] = 0  formation_input_microm[i] = 0
+            deposition_input_microm[i] = 0  passive_recovery_ppm[i] = 0
+            active_recovery_ppm[i] = 0  active_labor[i] = 0
+            pressure_ppm[i] = 0  production_factor_ppm[i] = 1000000
+            balance_error_microm[i] = 0  i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        process_enabled = fk_world.World.soil_recovery_enabled()
+        if process_enabled == 1 {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)
+                depth_microm[cell] = fk_world.World.initial_topsoil_depth_mm() * 1000
+                next_depth_microm[cell] = depth_microm[cell]
+                cursor = cursor + 1
+            }
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn site_suitability_ppm(int cell) int {
+        int fertility = fk_world.World.cell_soil_fertility(cell) * 1000
+        int slope_half = fk_world.World.erosion_slope_half_saturation_permille()
+        int slope = fk_world.World.cell_slope(cell)
+        int slope_penalty = fk_math.MathContract.ratio_ppm(slope, slope + slope_half)
+        int moisture = Hydrology.raw_production_factor(cell)
+        int site = fk_math.MathContract.multiply_ppm(fertility, 1000000 - slope_penalty)
+        return fk_math.MathContract.multiply_ppm(site, moisture)
+    }
+
+    fn calculate_erosion(int cell) int {
+        int runoff = Hydrology.runoff(cell)
+        int runoff_half = fk_world.World.erosion_runoff_half_saturation()
+        int runoff_response = fk_math.MathContract.ratio_ppm(runoff, runoff + runoff_half)
+        int slope = fk_world.World.cell_slope(cell)
+        int slope_half = fk_world.World.erosion_slope_half_saturation_permille()
+        int slope_response = fk_math.MathContract.ratio_ppm(slope, slope + slope_half)
+        int erodibility = 1100000 - fk_world.World.cell_soil_fertility(cell) * 1000
+        if erodibility > 1000000 { erodibility = 1000000 }
+        int cover_risk = 100000 + fk_math.MathContract.multiply_ppm(900000,
+            pressure_ppm[cell])
+        int response = fk_math.MathContract.multiply_ppm(runoff_response, slope_response)
+        response = fk_math.MathContract.multiply_ppm(response, erodibility)
+        response = fk_math.MathContract.multiply_ppm(response, cover_risk)
+        int loss = fk_math.MathContract.multiply_ppm(
+            fk_world.World.erosion_max_microm_per_year(), response)
+        if loss > depth_microm[cell] { loss = depth_microm[cell] }
+        return loss
+    }
+
+    fn calculate_passive_recovery(int cell, int after_damage) int {
+        int gap = 1000000 - after_damage
+        int relief = 1000000 - pressure_ppm[cell]
+        int response = fk_math.MathContract.multiply_ppm(
+            fk_world.World.passive_recovery_rate_ppm(), site_suitability_ppm(cell))
+        response = fk_math.MathContract.multiply_ppm(response, relief)
+        return fk_math.MathContract.multiply_ppm(gap, response)
+    }
+
+    fn step_cell(int cell, int population) nil {
+        erosion_export_microm[cell] = 0  formation_input_microm[cell] = 0
+        deposition_input_microm[cell] = 0  passive_recovery_ppm[cell] = 0
+        active_recovery_ppm[cell] = 0  active_labor[cell] = 0
+        next_depth_microm[cell] = depth_microm[cell]
+        next_condition_ppm[cell] = condition_ppm[cell]
+        pressure_ppm[cell] = 0  production_factor_ppm[cell] = 1000000
+        balance_error_microm[cell] = 0
+        if process_enabled == 0 { return }
+        int half = fk_world.World.recovery_pressure_half_saturation_people()
+        pressure_ppm[cell] = fk_math.MathContract.ratio_ppm(population, population + half)
+        production_factor_ppm[cell] = 1000000 - fk_math.MathContract.multiply_ppm(
+            1000000 - condition_ppm[cell], fk_world.World.recovery_max_yield_damage_ppm())
+        formation_input_microm[cell] = fk_world.World.soil_formation_microm_per_year()
+        deposition_input_microm[cell] = fk_world.World.river_deposition_microm_per_class_year()
+            * fk_world.World.cell_river(cell)
+        erosion_export_microm[cell] = calculate_erosion(cell)
+        next_depth_microm[cell] = depth_microm[cell] + formation_input_microm[cell]
+            + deposition_input_microm[cell] - erosion_export_microm[cell]
+        int relative_loss = 0
+        int maximum_loss = fk_world.World.erosion_max_microm_per_year()
+        if maximum_loss > 0 {
+            relative_loss = fk_math.MathContract.ratio_ppm(
+                erosion_export_microm[cell], maximum_loss)
+        }
+        int damage = fk_math.MathContract.multiply_ppm(relative_loss,
+            fk_world.World.erosion_max_functional_damage_ppm())
+        int after_damage = condition_ppm[cell] - damage
+        if after_damage < 0 { after_damage = 0 }
+        passive_recovery_ppm[cell] = calculate_passive_recovery(cell, after_damage)
+        next_condition_ppm[cell] = after_damage + passive_recovery_ppm[cell]
+        if next_condition_ppm[cell] > 1000000 { next_condition_ppm[cell] = 1000000 }
+        balance_error_microm[cell] = next_depth_microm[cell] - depth_microm[cell]
+            - formation_input_microm[cell] - deposition_input_microm[cell]
+            + erosion_export_microm[cell]
+    }
+
+    fn plan_cell(int cell, int labor, int technique_ppm,
+        int administration_ppm) int {
+        if process_enabled == 0 || active_recovery_enabled == 0
+            || labor <= 0 || technique_ppm <= 0 { return 0 }
+        int gap = 1000000 - next_condition_ppm[cell]
+        if gap <= 0 { return 0 }
+        int coordination = 500000 + administration_ppm / 2
+        int evidence = fk_math.MathContract.multiply_ppm(
+            technique_ppm, site_suitability_ppm(cell))
+        evidence = fk_math.MathContract.multiply_ppm(evidence, coordination)
+        int committed = fk_math.MathContract.multiply_ppm(labor, evidence)
+        int labor_half = fk_world.World.active_recovery_labor_half_saturation()
+        int labor_response = fk_math.MathContract.ratio_ppm(
+            committed, committed + labor_half)
+        int recovery = fk_math.MathContract.multiply_ppm(gap,
+            fk_world.World.active_recovery_rate_ppm())
+        recovery = fk_math.MathContract.multiply_ppm(recovery, labor_response)
+        active_labor[cell] = committed  active_recovery_ppm[cell] = recovery
+        next_condition_ppm[cell] = next_condition_ppm[cell] + recovery
+        if next_condition_ppm[cell] > 1000000 { next_condition_ppm[cell] = 1000000 }
+        return committed
+    }
+
+    fn commit_cell(int cell) nil {
+        depth_microm[cell] = next_depth_microm[cell]
+        condition_ppm[cell] = next_condition_ppm[cell]
+    }
+    fn ready() int { return initialized }
+    fn active() int { return process_enabled }
+    fn production_factor(int cell) int {
+        if consumers_enabled == 0 { return 1000000 }
+        return production_factor_ppm[cell]
+    }
+    fn metric(int cell, int field) int {
+        if field == 0 { return depth_microm[cell] }
+        if field == 1 { return condition_ppm[cell] }
+        if field == 2 { return erosion_export_microm[cell] }
+        if field == 3 { return formation_input_microm[cell] }
+        if field == 4 { return deposition_input_microm[cell] }
+        if field == 5 { return passive_recovery_ppm[cell] }
+        if field == 6 { return active_recovery_ppm[cell] }
+        if field == 7 { return active_labor[cell] }
+        if field == 8 { return pressure_ppm[cell] }
+        if field == 9 { return production_factor_ppm[cell] }
+        if field == 10 { return balance_error_microm[cell] }
+        return 0
+    }
+    fn configure_ablation(int field, int value) nil {
+        int flag = 0  if value != 0 { flag = 1 }
+        if field == 0 { consumers_enabled = flag }
+        if field == 1 { active_recovery_enabled = flag }
+    }
+    fn causal_checksum() int {
+        int state = 79  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            state = (state * 75 + depth_microm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + condition_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + erosion_export_microm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + passive_recovery_ppm[cell] % 65521 + 74) % 65521
+            state = (state * 75 + active_recovery_ppm[cell] % 65521 + 74) % 65521
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.5a conserved multicommodity inventories and World-Pack production
+// recipes. Outputs are credited only after every recipe has consumed its
+// inputs, preventing undeclared same-tick production chains.
+Block CommodityProduction {
+    int initialized = 0
+    int process_enabled = 1
+    int arr inventory[16384] = 0
+    int arr next_inventory[16384] = 0
+    int arr consumed_input[16384] = 0
+    int arr produced_output[16384] = 0
+    int arr balance_error[16384] = 0
+    int arr labor_remaining[12288] = 0
+    int arr labor_used[12288] = 0
+    int arr recipe_batches[65536] = 0
+
+    fn offset(int cell, int resource) int { return cell * 8 + resource }
+    fn labor_offset(int cell, int task) int { return cell * 6 + task - 1 }
+    fn batch_offset(int cell, int recipe) int { return cell * 32 + recipe }
+
+    fn reset() nil {
+        initialized = 0  process_enabled = 1
+        int i = 0
+        while i < 16384 {
+            inventory[i] = 0  next_inventory[i] = 0
+            consumed_input[i] = 0  produced_output[i] = 0
+            balance_error[i] = 0  i = i + 1
+        }
+        i = 0
+        while i < 12288 {
+            labor_remaining[i] = 0  labor_used[i] = 0  i = i + 1
+        }
+        i = 0
+        while i < 65536 {
+            recipe_batches[i] = 0  i = i + 1
+        }
+    }
+
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 { return 0 }
+        int row = 0
+        while row < fk_world.World.initial_commodity_stock_count() {
+            int cell = fk_world.World.cell_index(
+                fk_world.World.initial_commodity_stock_cell(row))
+            int resource = fk_world.World.resource_index(
+                fk_world.World.initial_commodity_stock_resource(row))
+            if cell < 0 || resource < 0 { return 0 }
+            int dense = offset(cell, resource)
+            inventory[dense] = inventory[dense]
+                + fk_world.World.initial_commodity_stock_amount(row)
+            next_inventory[dense] = inventory[dense]
+            row = row + 1
+        }
+        initialized = 1
+        return 1
+    }
+
+    fn prepare_cell(int cell, int labor_1, int labor_2, int labor_3,
+        int labor_4, int labor_5, int labor_6) nil {
+        int resource = 0
+        while resource < fk_world.World.resource_count() {
+            int dense = offset(cell, resource)
+            next_inventory[dense] = inventory[dense]
+            consumed_input[dense] = 0  produced_output[dense] = 0
+            balance_error[dense] = 0  resource = resource + 1
+        }
+        labor_remaining[labor_offset(cell, 1)] = labor_1
+        labor_remaining[labor_offset(cell, 2)] = labor_2
+        labor_remaining[labor_offset(cell, 3)] = labor_3
+        labor_remaining[labor_offset(cell, 4)] = labor_4
+        labor_remaining[labor_offset(cell, 5)] = labor_5
+        labor_remaining[labor_offset(cell, 6)] = labor_6
+        int task = 1
+        while task <= 6 { labor_used[labor_offset(cell, task)] = 0  task = task + 1 }
+        int recipe = 0
+        while recipe < fk_world.World.production_recipe_count() {
+            recipe_batches[batch_offset(cell, recipe)] = 0
+            recipe = recipe + 1
+        }
+    }
+
+    fn input_limited_batches(int cell, int recipe, int batches) int {
+        int row = 0
+        int recipe_id = fk_world.World.recipe_identifier(recipe)
+        while row < fk_world.World.production_recipe_input_count() {
+            if fk_world.World.recipe_input_recipe(row) == recipe_id {
+                int resource = fk_world.World.resource_index(
+                    fk_world.World.recipe_input_resource(row))
+                int units = fk_world.World.recipe_input_amount(row)
+                int possible = next_inventory[offset(cell, resource)] / units
+                if possible < batches { batches = possible }
+            }
+            row = row + 1
+        }
+        return batches
+    }
+
+    fn debit_recipe_inputs(int cell, int recipe, int batches) nil {
+        int recipe_id = fk_world.World.recipe_identifier(recipe)
+        int row = 0
+        while row < fk_world.World.production_recipe_input_count() {
+            if fk_world.World.recipe_input_recipe(row) == recipe_id {
+                int resource = fk_world.World.resource_index(
+                    fk_world.World.recipe_input_resource(row))
+                int amount = batches * fk_world.World.recipe_input_amount(row)
+                int dense = offset(cell, resource)
+                next_inventory[dense] = next_inventory[dense] - amount
+                consumed_input[dense] = consumed_input[dense] + amount
+            }
+            row = row + 1
+        }
+    }
+
+    fn record_recipe_output_and_labor(int cell, int recipe, int batches,
+        int task, int labor_units) nil {
+        int output_resource = fk_world.World.resource_index(
+            fk_world.World.recipe_output_resource(recipe))
+        produced_output[offset(cell, output_resource)]
+            = produced_output[offset(cell, output_resource)]
+                + batches * fk_world.World.recipe_output_amount(recipe)
+        int labor = batches * labor_units
+        labor_remaining[labor_offset(cell, task)]
+            = labor_remaining[labor_offset(cell, task)] - labor
+        labor_used[labor_offset(cell, task)]
+            = labor_used[labor_offset(cell, task)] + labor
+        recipe_batches[batch_offset(cell, recipe)] = batches
+    }
+
+    fn plan_recipe(int cell, int recipe, int authorization_ppm) nil {
+        if process_enabled == 0 { return }
+        int task = fk_world.World.recipe_labor_task_code(recipe)
+        int labor_units = fk_world.World.recipe_labor_amount(recipe)
+        int batches = labor_remaining[labor_offset(cell, task)] / labor_units
+        int maximum = fk_world.World.recipe_maximum_batches(recipe)
+        if batches > maximum { batches = maximum }
+        int mechanism = fk_world.World.recipe_capability_mechanism_code(recipe)
+        if mechanism > 0 {
+            batches = fk_math.MathContract.multiply_ppm(batches,
+                fk_capability_bus.CapabilityBus.read(cell, mechanism))
+        }
+        batches = fk_math.MathContract.multiply_ppm(batches, authorization_ppm)
+        batches = input_limited_batches(cell, recipe, batches)
+        if batches <= 0 { return }
+        debit_recipe_inputs(cell, recipe, batches)
+        record_recipe_output_and_labor(cell, recipe, batches, task, labor_units)
+    }
+
+    fn finish_cell(int cell) nil {
+        int resource = 0
+        while resource < fk_world.World.resource_count() {
+            int dense = offset(cell, resource)
+            next_inventory[dense] = next_inventory[dense] + produced_output[dense]
+            balance_error[dense] = next_inventory[dense] - inventory[dense]
+                + consumed_input[dense] - produced_output[dense]
+            resource = resource + 1
+        }
+    }
+
+    fn step_cell(int cell, int labor_1, int labor_2, int labor_3,
+        int labor_4, int labor_5, int labor_6) nil {
+        prepare_cell(cell, labor_1, labor_2, labor_3, labor_4, labor_5, labor_6)
+        if process_enabled == 1 {
+            int recipe = 0
+            while recipe < fk_world.World.production_recipe_count() {
+                plan_recipe(cell, recipe, 1000000)  recipe = recipe + 1
+            }
+        }
+        finish_cell(cell)
+    }
+
+    fn commit_cell(int cell) nil {
+        int resource = 0
+        while resource < fk_world.World.resource_count() {
+            int dense = offset(cell, resource)
+            inventory[dense] = next_inventory[dense]
+            resource = resource + 1
+        }
+    }
+    fn stock(int cell, int resource) int { return inventory[offset(cell, resource)] }
+    fn consumed(int cell, int resource) int { return consumed_input[offset(cell, resource)] }
+    fn produced(int cell, int resource) int { return produced_output[offset(cell, resource)] }
+    fn residual(int cell, int resource) int { return balance_error[offset(cell, resource)] }
+    fn used_labor(int cell, int task) int { return labor_used[labor_offset(cell, task)] }
+    fn executed_batches(int cell, int recipe) int {
+        return recipe_batches[batch_offset(cell, recipe)]
+    }
+    fn active_row_count() int {
+        int rows = 0  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)  int resource = 0
+            while resource < fk_world.World.resource_count() {
+                int dense = offset(cell, resource)
+                if inventory[dense] != 0 || consumed_input[dense] != 0
+                    || produced_output[dense] != 0 { rows = rows + 1 }
+                resource = resource + 1
+            }
+            cursor = cursor + 1
+        }
+        return rows
+    }
+    fn set_enabled(int value) nil {
+        process_enabled = 0  if value != 0 { process_enabled = 1 }
+    }
+    fn ready() int { return initialized }
+    fn causal_checksum() int {
+        int state = 83  int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)  int resource = 0
+            while resource < fk_world.World.resource_count() {
+                int dense = offset(cell, resource)
+                state = (state * 75 + inventory[dense] % 65521 + 74) % 65521
+                state = (state * 75 + consumed_input[dense] % 65521 + 74) % 65521
+                state = (state * 75 + produced_output[dense] % 65521 + 74) % 65521
+                resource = resource + 1
+            }
+            cursor = cursor + 1
+        }
+        return state
+    }
+}
+
+// M12.5b entitlement layer. Physical stock, beneficial participation,
+// decision control and counterparty obligations remain distinct ledgers.
+// Shares describe an undivided local commodity pool; claims never change it.
+Block CommodityRights {
+    int initialized = 0
+    int arr ownership_share_ppm[131072] = 0
+    int arr decision_share_ppm[131072] = 0
+    int arr claim_units[512] = 0
+    int arr operator_output_units[128] = 0
+
+    fn interest_offset(int cell, int resource, int group) int {
+        return (group * 2048 + cell) * 8 + resource
+    }
+    fn claim_offset(int holder, int issuer, int resource) int {
+        return (holder * 8 + issuer) * 8 + resource
+    }
+    fn reset() nil {
+        initialized = 0  int i = 0
+        while i < 131072 {
+            ownership_share_ppm[i] = 0  decision_share_ppm[i] = 0  i = i + 1
+        }
+        i = 0
+        while i < 512 { claim_units[i] = 0  i = i + 1 }
+        i = 0
+        while i < 128 { operator_output_units[i] = 0  i = i + 1 }
+    }
+    fn initialize_interests() int {
+        int row = 0
+        while row < fk_world.World.commodity_interest_count() {
+            int cell = fk_world.World.cell_index(
+                fk_world.World.commodity_interest_cell(row))
+            int resource = fk_world.World.resource_index(
+                fk_world.World.commodity_interest_resource(row))
+            int group = fk_world.World.commodity_interest_population(row)
+            if cell < 0 || resource < 0 || group < 0 { return 0 }
+            int dense = interest_offset(cell, resource, group)
+            ownership_share_ppm[dense] = fk_world.World.commodity_interest_ownership(row)
+            decision_share_ppm[dense] = fk_world.World.commodity_interest_control(row)
+            row = row + 1
+        }
+        return 1
+    }
+    fn initialize_claims() int {
+        int row = 0
+        while row < fk_world.World.transferable_claim_count() {
+            int holder = fk_world.World.transferable_claim_holder(row)
+            int issuer = fk_world.World.transferable_claim_issuer(row)
+            int resource = fk_world.World.resource_index(
+                fk_world.World.transferable_claim_resource(row))
+            if holder < 0 || issuer < 0 || resource < 0 { return 0 }
+            claim_units[claim_offset(holder, issuer, resource)]
+                = fk_world.World.transferable_claim_amount(row)
+            row = row + 1
+        }
+        return 1
+    }
+    fn initialize() int {
+        reset()
+        if fk_world.World.loaded() == 0 || CommodityProduction.ready() == 0 { return 0 }
+        if initialize_interests() == 0 || initialize_claims() == 0 { return 0 }
+        initialized = 1
+        return 1
+    }
+    fn ownership_share(int cell, int commodity, int group) int {
+        return ownership_share_ppm[interest_offset(cell, commodity, group)]
+    }
+    fn control_share(int cell, int resource, int group) int {
+        return decision_share_ppm[interest_offset(cell, resource, group)]
+    }
+    fn owned_units(int cell, int commodity, int group) int {
+        return fk_math.MathContract.multiply_ppm(CommodityProduction.stock(cell, commodity),
+            ownership_share(cell, commodity, group))
+    }
+    fn controlled_units(int cell, int commodity, int group) int {
+        return fk_math.MathContract.multiply_ppm(CommodityProduction.stock(cell, commodity),
+            control_share(cell, commodity, group))
+    }
+    fn claim(int holder, int issuer, int resource) int {
+        return claim_units[claim_offset(holder, issuer, resource)]
+    }
+    fn production_authorization_ppm(int cell, int recipe) int {
+        int found = 0
+        int total = 0
+        int operator = 0
+        int cell_id = fk_world.World.cell_identifier(cell)
+        int recipe_id = fk_world.World.recipe_identifier(recipe)
+        while operator < fk_world.World.production_operator_count() {
+            if fk_world.World.production_operator_cell(operator) == cell_id
+                && fk_world.World.production_operator_recipe(operator) == recipe_id {
+                found = 1
+                int group = fk_world.World.production_operator_population(operator)
+                int allowed = fk_world.World.production_operator_capacity_share(operator)
+                int input = 0
+                while input < fk_world.World.production_recipe_input_count() {
+                    if fk_world.World.recipe_input_recipe(input) == recipe_id {
+                        int commodity = fk_world.World.resource_index(
+                            fk_world.World.recipe_input_resource(input))
+                        int controlled = decision_share_ppm[
+                            interest_offset(cell, commodity, group)]
+                        if controlled < allowed { allowed = controlled }
+                    }
+                    input = input + 1
+                }
+                total = total + allowed
+            }
+            operator = operator + 1
+        }
+        if found == 0 { return 1000000 }
+        if total > 1000000 { return 1000000 }
+        return total
+    }
+    fn begin_cell_output_allocation(int cell) nil {
+        int cell_id = fk_world.World.cell_identifier(cell)
+        int operator = 0
+        while operator < fk_world.World.production_operator_count() {
+            if fk_world.World.production_operator_cell(operator) == cell_id {
+                operator_output_units[operator] = 0
+            }
+            operator = operator + 1
+        }
+    }
+    fn allocate_recipe_output(int cell, int recipe, int output_units,
+        int authorization_ppm) nil {
+        if output_units <= 0 || authorization_ppm <= 0 { return }
+        int cell_id = fk_world.World.cell_identifier(cell)
+        int recipe_id = fk_world.World.recipe_identifier(recipe)
+        int operator = 0
+        while operator < fk_world.World.production_operator_count() {
+            if fk_world.World.production_operator_cell(operator) == cell_id
+                && fk_world.World.production_operator_recipe(operator) == recipe_id {
+                int group = fk_world.World.production_operator_population(operator)
+                int weight = fk_world.World.production_operator_output_share(operator)
+                int input = 0
+                while input < fk_world.World.production_recipe_input_count() {
+                    if fk_world.World.recipe_input_recipe(input) == recipe_id {
+                        int commodity = fk_world.World.resource_index(
+                            fk_world.World.recipe_input_resource(input))
+                        int controlled = decision_share_ppm[
+                            interest_offset(cell, commodity, group)]
+                        if controlled < weight { weight = controlled }
+                    }
+                    input = input + 1
+                }
+                int fraction = fk_math.MathContract.ratio_ppm(weight, authorization_ppm)
+                operator_output_units[operator]
+                    = fk_math.MathContract.multiply_ppm(output_units, fraction)
+            }
+            operator = operator + 1
+        }
+    }
+    fn allocated_output(int operator) int { return operator_output_units[operator] }
+    fn allocated_recipe_output(int cell, int recipe) int {
+        int total = 0
+        int cell_id = fk_world.World.cell_identifier(cell)
+        int recipe_id = fk_world.World.recipe_identifier(recipe)
+        int operator = 0
+        while operator < fk_world.World.production_operator_count() {
+            if fk_world.World.production_operator_cell(operator) == cell_id
+                && fk_world.World.production_operator_recipe(operator) == recipe_id {
+                total = total + operator_output_units[operator]
+            }
+            operator = operator + 1
+        }
+        return total
+    }
+    fn transfer_interest(int cell, int resource, int from_group,
+        int to_group, int amount_ppm, int control_flag) int {
+        if initialized == 0 || from_group == to_group || amount_ppm < 1 { return 0 }
+        int from = interest_offset(cell, resource, from_group)
+        int destination = interest_offset(cell, resource, to_group)
+        if control_flag == 0 {
+            if ownership_share_ppm[from] < amount_ppm { return 0 }
+            ownership_share_ppm[from] = ownership_share_ppm[from] - amount_ppm
+            ownership_share_ppm[destination]
+                = ownership_share_ppm[destination] + amount_ppm
+        }
+        if control_flag != 0 {
+            if decision_share_ppm[from] < amount_ppm { return 0 }
+            decision_share_ppm[from] = decision_share_ppm[from] - amount_ppm
+            decision_share_ppm[destination]
+                = decision_share_ppm[destination] + amount_ppm
+        }
+        return 1
+    }
+    fn issue_claim(int issuer, int holder, int resource, int amount) int {
+        if initialized == 0 || issuer == holder || amount < 1 { return 0 }
+        int dense = claim_offset(holder, issuer, resource)
+        claim_units[dense] = claim_units[dense] + amount
+        return 1
+    }
+    fn transfer_claim(int from_holder, int to_holder, int issuer,
+        int resource, int amount) int {
+        if initialized == 0 || from_holder == to_holder || issuer == to_holder
+            || amount < 1 { return 0 }
+        int source = claim_offset(from_holder, issuer, resource)
+        if claim_units[source] < amount { return 0 }
+        int destination = claim_offset(to_holder, issuer, resource)
+        claim_units[source] = claim_units[source] - amount
+        claim_units[destination] = claim_units[destination] + amount
+        return 1
+    }
+    fn extinguish_claim(int holder, int issuer, int resource, int amount) int {
+        if initialized == 0 || amount < 1 { return 0 }
+        int dense = claim_offset(holder, issuer, resource)
+        if claim_units[dense] < amount { return 0 }
+        claim_units[dense] = claim_units[dense] - amount
+        return 1
+    }
+    fn holder_assets(int holder, int resource) int {
+        int total = 0  int issuer = 0
+        while issuer < fk_world.World.population_count() {
+            total = total + claim(holder, issuer, resource)  issuer = issuer + 1
+        }
+        return total
+    }
+    fn issuer_liabilities(int issuer, int resource) int {
+        int total = 0  int holder = 0
+        while holder < fk_world.World.population_count() {
+            total = total + claim(holder, issuer, resource)  holder = holder + 1
+        }
+        return total
+    }
+    fn claim_balance_error(int resource) int {
+        int assets = 0  int liabilities = 0  int group = 0
+        while group < fk_world.World.population_count() {
+            assets = assets + holder_assets(group, resource)
+            liabilities = liabilities + issuer_liabilities(group, resource)
+            group = group + 1
+        }
+        return assets - liabilities
+    }
+    fn active_interest_count() int {
+        int rows = 0  int group = 0
+        while group < fk_world.World.population_count() {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)  int resource = 0
+                while resource < fk_world.World.resource_count() {
+                    int dense = interest_offset(cell, resource, group)
+                    if ownership_share_ppm[dense] != 0
+                        || decision_share_ppm[dense] != 0 { rows = rows + 1 }
+                    resource = resource + 1
+                }
+                cursor = cursor + 1
+            }
+            group = group + 1
+        }
+        return rows
+    }
+    fn active_claim_count() int {
+        int rows = 0  int holder = 0
+        while holder < fk_world.World.population_count() {
+            int issuer = 0
+            while issuer < fk_world.World.population_count() {
+                int resource = 0
+                while resource < fk_world.World.resource_count() {
+                    if claim(holder, issuer, resource) > 0 { rows = rows + 1 }
+                    resource = resource + 1
+                }
+                issuer = issuer + 1
+            }
+            holder = holder + 1
+        }
+        return rows
+    }
+    fn ready() int { return initialized }
+    fn causal_checksum() int {
+        int state = 89  int group = 0
+        while group < fk_world.World.population_count() {
+            int cursor = 0
+            while cursor < fk_world.World.simulation_cell_count() {
+                int cell = fk_world.World.simulation_cell(cursor)  int resource = 0
+                while resource < fk_world.World.resource_count() {
+                    int dense = interest_offset(cell, resource, group)
+                    state = (state * 75 + ownership_share_ppm[dense] % 65521 + 74) % 65521
+                    state = (state * 75 + decision_share_ppm[dense] % 65521 + 74) % 65521
+                    resource = resource + 1
+                }
+                cursor = cursor + 1
+            }
+            group = group + 1
+        }
+        int holder = 0
+        while holder < fk_world.World.population_count() {
+            int issuer = 0
+            while issuer < fk_world.World.population_count() {
+                int resource = 0
+                while resource < fk_world.World.resource_count() {
+                    state = (state * 75 + claim(holder, issuer, resource) % 65521 + 74) % 65521
+                    resource = resource + 1
+                }
+                issuer = issuer + 1
+            }
+            holder = holder + 1
+        }
+        int operator = 0
+        while operator < fk_world.World.production_operator_count() {
+            state = (state * 75 + operator_output_units[operator] % 65521 + 74) % 65521
+            operator = operator + 1
         }
         return state
     }
@@ -698,6 +2158,8 @@ Block Simulation {
     int arr last_labor_knowledge[2048] = 0
     int arr last_labor_administration[2048] = 0
     int arr last_labor_other[2048] = 0
+    int arr last_labor_landscape[2048] = 0
+    int arr last_labor_commodity[2048] = 0
     int arr last_labor_care[2048] = 0
     int arr last_labor_child_capacity[2048] = 0
     int arr last_labor_elder_capacity[2048] = 0
@@ -788,6 +2250,8 @@ Block Simulation {
         last_labor_knowledge[i] = 0
         last_labor_administration[i] = 0
         last_labor_other[i] = 0
+        last_labor_landscape[i] = 0
+        last_labor_commodity[i] = 0
         last_labor_care[i] = 0
         last_labor_child_capacity[i] = 0
         last_labor_elder_capacity[i] = 0
@@ -805,6 +2269,10 @@ Block Simulation {
 
     fn reset() nil {
         Climate.reset()
+        Landscape.reset()
+        SoilRecovery.reset()
+        CommodityProduction.reset()
+        CommodityRights.reset()
         initialized = 0
         last_error = 0
         settlements = 0
@@ -882,7 +2350,12 @@ Block Simulation {
         if GroupLedger.initialize() == 0 { last_error = 13001 return 0 }
         if Climate.initialize() == 0 { last_error = 16001 return 0 }
         if Extremes.initialize() == 0 { last_error = 17001 return 0 }
+        if Landscape.initialize() == 0 { last_error = 19001 return 0 }
         if Hydrology.initialize() == 0 { last_error = 18001 return 0 }
+        if SoilSalinity.initialize() == 0 { last_error = 20001 return 0 }
+        if SoilRecovery.initialize() == 0 { last_error = 21001 return 0 }
+        if CommodityProduction.initialize() == 0 { last_error = 22001 return 0 }
+        if CommodityRights.initialize() == 0 { last_error = 23001 return 0 }
         prepare_labor_profile_cache()
         child_annual_kcal_thousands = (fk_parameters.Parameters.child_daily_kcal() * 365) / 1000
         adult_annual_kcal_thousands = (fk_parameters.Parameters.adult_daily_kcal() * 365) / 1000
@@ -1113,6 +2586,7 @@ Block Simulation {
     }
 
     fn calculate_labor(int i) nil {
+        if total_at(i) <= 0 { return }
         int context = has_market(i)
         int arr task_capacity[6] = 0
         int arr assigned_by_cohort[3] = 0
@@ -1192,6 +2666,10 @@ Block Simulation {
             physical_potential, Extremes.production_factor(supply_cell))
         physical_potential = fk_math.MathContract.multiply_ppm(
             physical_potential, Hydrology.production_factor(supply_cell))
+        physical_potential = fk_math.MathContract.multiply_ppm(
+            physical_potential, SoilSalinity.production_factor(supply_cell))
+        physical_potential = fk_math.MathContract.multiply_ppm(
+            physical_potential, SoilRecovery.production_factor(supply_cell))
         int harvest_fraction = fk_parameters.Parameters.harvest_fraction_ppm()
         int managed = fk_math.MathContract.multiply_ppm(physical_potential, harvest_fraction)
         int output_effect = fk_capability_bus.CapabilityBus.read(supply_cell, 1)
@@ -1268,6 +2746,31 @@ Block Simulation {
         float travel = math.to_float(travel_minutes)
         float effective_hazard = base_hazard * (1.0 - protection_fraction) * travel
         return fk_math.MathContract.survival_probability_ppm(effective_hazard)
+    }
+
+    fn calculate_commodity_production(int cell) nil {
+        int commodity_other = last_labor_other[cell] - last_labor_landscape[cell]
+        if commodity_other < 0 { commodity_other = 0 }
+        CommodityRights.begin_cell_output_allocation(cell)
+        CommodityProduction.prepare_cell(cell, last_labor_agriculture[cell],
+            last_labor_market[cell], last_labor_knowledge[cell],
+            last_labor_administration[cell], commodity_other, last_labor_care[cell])
+        int recipe = 0
+        while recipe < fk_world.World.production_recipe_count() {
+            int authorization = CommodityRights.production_authorization_ppm(cell, recipe)
+            CommodityProduction.plan_recipe(cell, recipe, authorization)
+            int output = CommodityProduction.executed_batches(cell, recipe)
+                * fk_world.World.recipe_output_amount(recipe)
+            CommodityRights.allocate_recipe_output(cell, recipe, output, authorization)
+            recipe = recipe + 1
+        }
+        CommodityProduction.finish_cell(cell)
+        int task = 1  int total = 0
+        while task <= 6 {
+            total = total + CommodityProduction.used_labor(cell, task)
+            task = task + 1
+        }
+        last_labor_commodity[cell] = total
     }
 
     fn calculate_food_supply(int i) nil {
@@ -1498,6 +3001,14 @@ Block Simulation {
     }
 
     fn calculate_demography(int i, int seed, int tick) nil {
+        if total_at(i) <= 0 {
+            next_children[i] = 0
+            next_adults[i] = 0
+            next_elders[i] = 0
+            last_births[i] = 0
+            last_deaths[i] = 0
+            return
+        }
         // RNG identity follows causal coordinates, not arbitrary World Pack IDs.
         int entity = fk_world.World.cell_grid_y(i) * fk_world.World.width()
             + fk_world.World.cell_grid_x(i) + 1
@@ -1545,6 +3056,9 @@ Block Simulation {
     }
 
     fn calculate_migration(int origin, int seed, int tick) nil {
+        int available = next_children[origin] + next_adults[origin]
+            + next_elders[origin]
+        if available <= 0 { return }
         int trigger = annual_migration_trigger_far_ppm
         int pressure = 0
         if last_far_ppm[origin] < trigger { pressure = 1 }
@@ -1565,7 +3079,7 @@ Block Simulation {
             rate_ppm = fk_math.MathContract.multiply_ppm(
                 annual_opportunity_migration_rate_ppm, response)
         }
-        int origin_total = next_children[origin] + next_adults[origin] + next_elders[origin]
+        int origin_total = available
         int entity = fk_world.World.cell_grid_y(origin) * fk_world.World.width()
             + fk_world.World.cell_grid_x(origin) + 1
         int migrants = rounded_count(origin_total, rate_ppm, seed, 34, entity, tick, 1)
@@ -1647,13 +3161,27 @@ Block Simulation {
         if Climate.step(seed, tick) == 0 { last_error = 16001 return 0 }
         if Extremes.step(seed, tick) == 0 { last_error = 17001 return 0 }
         if Hydrology.step() == 0 { last_error = 18001 return 0 }
+        if SoilSalinity.step() == 0 { last_error = 20001 return 0 }
         prepare_annual_parameters()
         int cursor = 0  int i = 0
         int phase_started = SimulationProfiler.begin()
         while cursor < fk_world.World.simulation_cell_count() {
             i = fk_world.World.simulation_cell(cursor)
             reset_metrics(i)
+            SoilRecovery.step_cell(i, total_at(i))
             calculate_labor(i)
+            int technique = fk_capability_bus.CapabilityBus.read(i, 1)
+            if technique > 1000000 { technique = 1000000 }
+            int administration = fk_capability_bus.CapitalBus.administration(i)
+            int water_labor = Landscape.plan_cell(i, last_labor_other[i],
+                technique, administration, Hydrology.raw_production_factor(i))
+            int drainage_labor = SoilSalinity.plan_cell(i,
+                last_labor_other[i] - water_labor, technique, administration)
+            int recovery_labor = SoilRecovery.plan_cell(i,
+                last_labor_other[i] - water_labor - drainage_labor,
+                technique, administration)
+            last_labor_landscape[i] = water_labor + drainage_labor + recovery_labor
+            calculate_commodity_production(i)
             cursor = cursor + 1
         }
         SimulationProfiler.finish(0, phase_started)
@@ -1719,6 +3247,10 @@ Block Simulation {
             food_stock_kcal_thousands[i] = next_food_stock_kcal_thousands[i]
             market_price_milli[i] = next_market_price_milli[i]
             labor_condition_ppm[i] = next_labor_condition_ppm[i]
+            Landscape.commit_cell(i)
+            SoilSalinity.commit_cell(i)
+            SoilRecovery.commit_cell(i)
+            CommodityProduction.commit_cell(i)
             apply_settlement(i)
             calculate_urban_capacity(i)
             cursor = cursor + 1
@@ -1781,6 +3313,14 @@ Block Simulation {
     fn labor_knowledge(int i) int { return last_labor_knowledge[i] }
     fn labor_administration(int i) int { return last_labor_administration[i] }
     fn labor_other(int i) int { return last_labor_other[i] }
+    fn labor_landscape(int i) int { return last_labor_landscape[i] }
+    fn labor_commodity(int i) int { return last_labor_commodity[i] }
+    fn labor_other_uncommitted(int i) int {
+        int remaining = last_labor_other[i] - last_labor_landscape[i]
+            - CommodityProduction.used_labor(i, 5)
+        if remaining < 0 { return 0 }
+        return remaining
+    }
     fn labor_care(int i) int { return last_labor_care[i] }
     fn labor_child_capacity(int i) int { return last_labor_child_capacity[i] }
     fn labor_elder_capacity(int i) int { return last_labor_elder_capacity[i] }
@@ -1892,7 +3432,12 @@ Block Simulation {
     fn causal_checksum() int {
         int state = hash_value(29, Climate.causal_checksum())
         state = hash_value(state, Extremes.causal_checksum())
+        state = hash_value(state, Landscape.causal_checksum())
         state = hash_value(state, Hydrology.causal_checksum())
+        state = hash_value(state, SoilSalinity.causal_checksum())
+        state = hash_value(state, SoilRecovery.causal_checksum())
+        state = hash_value(state, CommodityProduction.causal_checksum())
+        state = hash_value(state, CommodityRights.causal_checksum())
         int i = 0
         while i < fk_world.World.cell_count() {
             state = hash_value(state, children[i])
@@ -1919,6 +3464,8 @@ Block Simulation {
             state = hash_value(state, last_labor_knowledge[i])
             state = hash_value(state, last_labor_administration[i])
             state = hash_value(state, last_labor_other[i])
+            state = hash_value(state, last_labor_landscape[i])
+            state = hash_value(state, last_labor_commodity[i])
             state = hash_value(state, last_labor_care[i])
             state = hash_value(state, last_labor_child_capacity[i])
             state = hash_value(state, last_labor_elder_capacity[i])
@@ -2467,9 +4014,8 @@ Block SettlementEmergence {
     }
 }
 
-// Conserved ancestry/provenance groups. Group identifiers come from the World
-// Pack population rows; no cultural, ethnic, religious, or political meaning is
-// inferred from the identifier itself.
+// Checkpoint observer over the population-reachable mobility graph. Causal
+// subsystems use their own exact read/write closures rather than this proxy.
 Block SpatialActivity {
     int last_tick = -1
     int active_cells = 0
@@ -2481,27 +4027,6 @@ Block SpatialActivity {
     int arr is_frontier[2048] = 0
     int arr active_slots[2048] = 0
     int arr frontier_slots[2048] = 0
-
-    fn is_neighbor_active(int cell) int {
-        int x = fk_world.World.cell_grid_x(cell)
-        int y = fk_world.World.cell_grid_y(cell)
-        int other = 0
-        while other < fk_world.World.cell_count() {
-            if other != cell {
-                if is_active[other] == 1 {
-                    int ox = fk_world.World.cell_grid_x(other)
-                    int oy = fk_world.World.cell_grid_y(other)
-                    int dx = x - ox
-                    if dx < 0 { dx = 0 - dx }
-                    int dy = y - oy
-                    if dy < 0 { dy = 0 - dy }
-                    if dx <= 1 && dy <= 1 { return 1 }
-                }
-            }
-            other = other + 1
-        }
-        return 0
-    }
 
     fn refresh(int tick) int {
         if fk_world.World.loaded() == 0 { return 0 }
@@ -2599,24 +4124,37 @@ Block SpatialActivity {
     }
 }
 
+// Conserved ancestry/provenance groups. Group identifiers come from the World
+// Pack population rows; no cultural, ethnic, religious, or political meaning is
+// inferred from the identifier itself.
 Block Groups {
     int initialized = 0
     int last_error = 0
     int groups = 0
     int last_tick = 0
+    int active_execution = 1
+    int execution_cells = 0
     int arr population[16384] = 0
     int arr after_demography[16384] = 0
     int arr next_population[16384] = 0
+    int arr tracked_population[2048] = 0
+    int arr execution_slots[2048] = 0
 
     fn offset(int group, int cell) int { return group * 2048 + cell }
 
     fn initialize() int {
         initialized = 0  last_error = 0  last_tick = 0
+        active_execution = 1  execution_cells = 0
         groups = fk_world.World.population_count()
         int i = 0
         while i < 16384 {
             population[i] = 0  after_demography[i] = 0
             next_population[i] = 0  i = i + 1
+        }
+        i = 0
+        while i < 2048 {
+            tracked_population[i] = 0  execution_slots[i] = 0
+            i = i + 1
         }
         int placement = 0
         while placement < fk_world.World.population_placement_count() {
@@ -2626,10 +4164,31 @@ Block Groups {
             if cell < 0 { last_error = 13001 return 0 }
             population[offset(group, cell)] = population[offset(group, cell)]
                 + fk_world.World.population_placement_people(placement)
+            tracked_population[cell] = tracked_population[cell]
+                + fk_world.World.population_placement_people(placement)
             placement = placement + 1
         }
         initialized = 1
         return 1
+    }
+
+    fn build_execution_set() nil {
+        execution_cells = 0
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            int include = 0
+            if active_execution == 0 { include = 1 }
+            if tracked_population[cell] > 0 { include = 1 }
+            if Simulation.total_population(cell) > 0 { include = 1 }
+            if Simulation.immigration_count(cell) > 0 { include = 1 }
+            if Simulation.emigration_count(cell) > 0 { include = 1 }
+            if include == 1 {
+                execution_slots[execution_cells] = cell
+                execution_cells = execution_cells + 1
+            }
+            cursor = cursor + 1
+        }
     }
 
     fn total_in_cell(int cell, int source) int {
@@ -2709,57 +4268,79 @@ Block Groups {
 
     fn validate_totals() int {
         int cursor = 0
-        while cursor < fk_world.World.simulation_cell_count() {
-            int cell = fk_world.World.simulation_cell(cursor)
+        while cursor < execution_cells {
+            int cell = execution_slots[cursor]
             if total_in_cell(cell, 2) != Simulation.total_population(cell) { return 0 }
             cursor = cursor + 1
         }
         return 1
     }
 
-    fn step(int tick) int {
-        if initialized == 0 { last_error = 13001 return 0 }
-        int cursor = 0  int cell = 0
-        while cursor < fk_world.World.simulation_cell_count() {
-            cell = fk_world.World.simulation_cell(cursor)
-            if allocate_demography(cell) == 0 { last_error = 13002 return 0 }
-            cursor = cursor + 1
-        }
+    fn copy_after_demography() nil {
         int group = 0
         while group < groups {
-            cursor = 0
-            while cursor < fk_world.World.simulation_cell_count() {
-                cell = fk_world.World.simulation_cell(cursor)
-                next_population[offset(group, cell)] = after_demography[offset(group, cell)]
+            int cursor = 0
+            while cursor < execution_cells {
+                int cell = execution_slots[cursor]
+                next_population[offset(group, cell)]
+                    = after_demography[offset(group, cell)]
                 cursor = cursor + 1
             }
             group = group + 1
         }
+    }
+
+    fn synchronize_groups() nil {
+        int group = 0
+        while group < groups {
+            int cursor = 0
+            while cursor < execution_cells {
+                int cell = execution_slots[cursor]
+                population[offset(group, cell)] = next_population[offset(group, cell)]
+                GroupLedger.set_cell_group_population(cell, group,
+                    population[offset(group, cell)])
+                cursor = cursor + 1
+            }
+            group = group + 1
+        }
+        int cursor = 0
+        while cursor < execution_cells {
+            int cell = execution_slots[cursor]
+            tracked_population[cell] = Simulation.total_population(cell)
+            cursor = cursor + 1
+        }
+    }
+
+    fn step(int tick) int {
+        if initialized == 0 { last_error = 13001 return 0 }
+        build_execution_set()
+        int cursor = 0
+        while cursor < execution_cells {
+            int cell = execution_slots[cursor]
+            if allocate_demography(cell) == 0 { last_error = 13002 return 0 }
+            cursor = cursor + 1
+        }
+        copy_after_demography()
         cursor = 0
-        while cursor < fk_world.World.simulation_cell_count() {
-            cell = fk_world.World.simulation_cell(cursor)
+        while cursor < execution_cells {
+            int cell = execution_slots[cursor]
             if transfer_migration(cell) == 0 { last_error = 13003 return 0 }
             cursor = cursor + 1
         }
         if validate_totals() == 0 { last_error = 13004 return 0 }
-        group = 0
-        while group < groups {
-            cursor = 0
-            while cursor < fk_world.World.simulation_cell_count() {
-                int sync_cell = fk_world.World.simulation_cell(cursor)
-                population[offset(group, sync_cell)] = next_population[offset(group, sync_cell)]
-                GroupLedger.set_cell_group_population(sync_cell, group,
-                    population[offset(group, sync_cell)])
-                cursor = cursor + 1
-            }
-            group = group + 1
-        }
+        synchronize_groups()
         last_tick = tick  last_error = 0
         return 1
     }
 
     fn ready() int { return initialized }
     fn error_code() int { return last_error }
+    fn set_active_execution(int value) nil {
+        active_execution = 0
+        if value != 0 { active_execution = 1 }
+    }
+    fn active_execution_enabled() int { return active_execution }
+    fn execution_cell_count() int { return execution_cells }
     fn group_count() int { return groups }
     fn group_identifier(int group) int {
         return fk_world.World.population_identifier(group)
@@ -2844,4 +4425,3 @@ Block Groups {
 // Checkpoint-first observability: ACTIVE / FRONTIER / DORMANT accounting.
 // First resolution: ACTIVE = total_population>0; FRONTIER = V\A with Chebyshev
 // neighbor ACTIVE; DORMANT = remainder. Computed on demand, outside hot path.
-

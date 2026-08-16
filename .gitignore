@@ -5,7 +5,7 @@
 /Game Example/
 
 # Fluxa static-analysis output and local runtime artifacts.
+/fluxa
 *.dis
 *.db
 /results/
-

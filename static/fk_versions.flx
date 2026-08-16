@@ -1,13 +1,13 @@
 // Reproducibility identity for every response and artifact.
 Block Versions {
     fn protocol_major() int { return 0 }
-    fn protocol_minor() int { return 29 }
-    fn engine() str { return "0.28.0" }
-    fn protocol() str { return "0.29.0" }
+    fn protocol_minor() int { return 40 }
+    fn engine() str { return "0.39.0" }
+    fn protocol() str { return "0.40.0" }
     fn world_pack() str { return "11.0.0" }
     fn dataset() str { return "8.0.0" }
-    fn formula() str { return "fk-formulas-m13-place-use/1.0.0" }
-    fn simulation_profile() str { return "m13-place-use/1.0.0" }
+    fn formula() str { return "fk-formulas-m12-producer-allocation/1.0.0" }
+    fn simulation_profile() str { return "m12-producer-allocation/1.0.0" }
     fn scenario() str { return "synthetic-life-course-labor/1.0.0" }
     fn parameter_set() str { return "m13-place-use-d1/1.0.0" }
     fn fluxa_runtime() str { return "sha256:aa17c1d0d5ea44c2845e0722c38bbccfc023613017cdaf5fd0810b0af8b096ad" }

@@ -1,0 +1,158 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load multicommodity engineering pack")
+expect(fk_world.World.production_recipe_count() == 1,
+    "pack declares one generic production recipe")
+expect(fk_world.World.production_recipe_input_count() == 1,
+    "recipe declares an explicit input")
+expect(fk_world.World.commodity_interest_count() == 4
+    && fk_world.World.transferable_claim_count() == 1,
+    "pack declares separate commodity interests and claims")
+expect(fk_world.World.production_operator_count() == 2,
+    "pack declares plural recipe operators")
+expect(fk_protocol.Protocol.create_session(4000) > 0,
+    "create multicommodity session")
+expect(fk_session.Session.start() == 1, "start multicommodity session")
+int cell = fk_world.World.cell_index(fk_world.World.initial_commodity_stock_cell(0))
+int input_resource = fk_world.World.resource_index(
+    fk_world.World.recipe_input_resource(0))
+int output_resource = fk_world.World.resource_index(
+    fk_world.World.recipe_output_resource(0))
+int initial_input = fk_simulation.CommodityProduction.stock(cell, input_resource)
+int initial_output = fk_simulation.CommodityProduction.stock(cell, output_resource)
+expect(initial_input == 10000 && initial_output == 100,
+    "initial inventories are distinct from geophysical occurrences")
+expect(fk_simulation.CommodityRights.ownership_share(cell, input_resource, 0) == 600000
+    && fk_simulation.CommodityRights.control_share(
+        cell, input_resource, 0) == 700000,
+    "beneficial and decision-control shares remain distinct")
+expect(fk_simulation.CommodityRights.ownership_share(cell, input_resource, 1) == 250000
+    && fk_simulation.CommodityRights.control_share(
+        cell, input_resource, 1) == 100000,
+    "a local commodity pool may have plural and unallocated interests")
+expect(fk_simulation.CommodityRights.claim(1, 0, input_resource) == 25,
+    "initial claim records holder asset and issuer obligation")
+expect(fk_simulation.CommodityRights.claim_balance_error(input_resource) == 0,
+    "claim assets and liabilities close exactly")
+expect(fk_simulation.CommodityRights.production_authorization_ppm(cell, 0) == 800000,
+    "operator capacity is bounded by declared input control")
+expect(fk_simulation.CommodityRights.issue_claim(0, 1, input_resource, 10) == 1
+    && fk_simulation.CommodityRights.claim(1, 0, input_resource) == 35,
+    "claim issuance changes no physical inventory")
+expect(fk_simulation.CommodityRights.extinguish_claim(1, 0, input_resource, 5) == 1
+    && fk_simulation.CommodityRights.claim(1, 0, input_resource) == 30,
+    "claim extinction is explicit and symmetric")
+expect(fk_simulation.CommodityRights.transfer_interest(
+    cell, input_resource, 0, 1, 100000, 0) == 1,
+    "beneficial participation transfers zero-sum")
+expect(fk_simulation.CommodityRights.transfer_interest(
+    cell, input_resource, 0, 1, 50000, 1) == 1,
+    "decision control transfers independently")
+expect(fk_simulation.CommodityProduction.stock(cell, input_resource) == initial_input,
+    "rights and claims never create or destroy physical stock")
+expect(fk_simulation.CommodityRights.production_authorization_ppm(cell, 0) == 750000,
+    "control transfer changes authorization continuously")
+expect(fk_session.Session.advance(1) == 1, "advance production tick")
+int batches = fk_simulation.CommodityProduction.executed_batches(cell, 0)
+int input_used = batches * fk_world.World.recipe_input_amount(0)
+int output_made = batches * fk_world.World.recipe_output_amount(0)
+expect(batches > 0 && batches <= fk_world.World.recipe_maximum_batches(0),
+    "production is positive and capacity bounded")
+expect(batches == 37, "plural control continuously bounds realized batches")
+expect(fk_simulation.CommodityRights.allocated_output(0) == 64
+    && fk_simulation.CommodityRights.allocated_output(1) == 9,
+    "realized producer output follows effective declared weights")
+expect(fk_simulation.CommodityRights.allocated_recipe_output(cell, 0) == 73
+    && output_made - fk_simulation.CommodityRights.allocated_recipe_output(cell, 0) == 1,
+    "integer allocation leaves an explicit unallocated physical remainder")
+expect(fk_simulation.CommodityProduction.stock(cell, input_resource)
+    == initial_input - input_used, "recipe debits physical input inventory")
+expect(fk_simulation.CommodityProduction.stock(cell, output_resource)
+    == initial_output + output_made, "recipe credits physical output inventory")
+expect(fk_simulation.CommodityProduction.consumed(cell, input_resource)
+    == input_used, "input use is observable")
+expect(fk_simulation.CommodityProduction.produced(cell, output_resource)
+    == output_made, "output supply is observable")
+expect(fk_simulation.CommodityRights.ownership_share(cell, input_resource, 0) == 500000
+    && fk_simulation.CommodityRights.ownership_share(cell, input_resource, 1) == 350000,
+    "pool interests persist while their physical quantity changes")
+expect(fk_simulation.CommodityRights.owned_units(cell, input_resource, 0)
+    + fk_simulation.CommodityRights.owned_units(cell, input_resource, 1)
+    <= fk_simulation.CommodityProduction.stock(cell, input_resource),
+    "derived interests cannot exceed physical inventory")
+expect(fk_simulation.CommodityRights.claim_balance_error(input_resource) == 0,
+    "claim symmetry survives the physical production tick")
+expect(fk_simulation.CommodityProduction.used_labor(cell, 5)
+    == batches * fk_world.World.recipe_labor_amount(0),
+    "recipe debits its declared labor task")
+int cursor = 0
+while cursor < fk_world.World.simulation_cell_count() {
+    int active_cell = fk_world.World.simulation_cell(cursor)
+    int resource = 0
+    while resource < fk_world.World.resource_count() {
+        expect(fk_simulation.CommodityProduction.residual(active_cell, resource) == 0,
+            "every commodity stock ledger closes exactly")
+        resource = resource + 1
+    }
+    cursor = cursor + 1
+}
+expect(fk_session.Session.close() == 1, "close multicommodity session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0,
+    "create production ablation session")
+fk_simulation.CommodityProduction.set_enabled(0)
+expect(fk_session.Session.start() == 1, "start production ablation")
+cell = fk_world.World.cell_index(fk_world.World.initial_commodity_stock_cell(0))
+input_resource = fk_world.World.resource_index(fk_world.World.recipe_input_resource(0))
+output_resource = fk_world.World.resource_index(fk_world.World.recipe_output_resource(0))
+expect(fk_session.Session.advance(1) == 1, "advance production ablation")
+expect(fk_simulation.CommodityProduction.stock(cell, input_resource) == 10000
+    && fk_simulation.CommodityProduction.stock(cell, output_resource) == 100,
+    "production ablation preserves inventories")
+expect(fk_simulation.CommodityProduction.executed_batches(cell, 0) == 0,
+    "production ablation executes no recipe")
+expect(fk_session.Session.close() == 1, "close production ablation")
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1,
+    "load legacy identity pack")
+expect(fk_world.World.production_recipe_count() == 0
+    && fk_world.World.initial_commodity_stock_count() == 0
+    && fk_world.World.commodity_interest_count() == 0
+    && fk_world.World.transferable_claim_count() == 0
+    && fk_world.World.production_operator_count() == 0,
+    "legacy pack has exact empty commodity model")
+print(batches)
+print(input_used)
+print(output_made)
+print("PASS m12_multicommodity_production")

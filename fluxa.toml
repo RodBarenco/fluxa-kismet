@@ -1,19 +1,19 @@
 [project]
 name = "fluxa-kismet"
 id = "org.fluxa.kismet"
-version = "0.28.0"
+version = "0.39.0"
 entry = "main.flx"
 type = "headless"
 
 [runtime]
-scope_cap = 1024
-module_cap = 32
+scope_cap = 2048
+module_cap = 64
 gc_cap = 1024
 prst_cap = 64
 prst_graph_cap = 256
 warm_func_cap = 1024
-ast_pool_cap = 32768
-ast_str_pool_cap = 524288
+ast_pool_cap = 450000
+ast_str_pool_cap = 2097152
 
 [libs]
 std.math = "1.0"

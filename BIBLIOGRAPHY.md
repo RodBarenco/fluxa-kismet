@@ -698,6 +698,75 @@ decisão exata que transformou pesquisa em software.
      Research*, 22, 277–326. <https://doi.org/10.1007/s10814-014-9073-9>.
      Fundamenta uma camada política não dependente de cidades ou sedentarismo.
 
+129. **A/R — Ayers, R. S.; Westcot, D. W. (1985).** *Water Quality for
+     Agriculture*. FAO Irrigation and Drainage Paper 29 Rev. 1.
+     <https://www.fao.org/4/t0234e/t0234e00.htm>. Base para balanço de sal,
+     lixiviação, lençol freático raso, retorno capilar e qualidade da água.
+130. **A/R — FAO (2001).** *Drainage of Irrigated Lands*.
+     <https://www.fao.org/4/ai587e/ai587e.pdf>. Base operacional para recarga,
+     elevação do lençol, waterlogging, descarga, manutenção e destino da água.
+131. **A/R — Steduto, P. et al. (2012).** *Crop Yield Response to Water*.
+     FAO Irrigation and Drainage Paper 66.
+     <https://www.fao.org/4/i2800e/i2800e00.htm>. Sustenta separar estresse de
+     aeração do déficit hídrico e explicita a escassez de parâmetros definitivos.
+
+132. **A/R — USDA Natural Resources Conservation Service.** “Water Erosion
+     (RUSLE2).” <https://www.nrcs.usda.gov/resources/tech-tools/water-erosion-rusle2>.
+     Documentação oficial do modelo empírico/processual de erosão laminar e em
+     sulcos por chuva e runoff; sustenta manter erosividade, erodibilidade,
+     declive, cobertura e práticas como fatores separados e respeitar o domínio.
+133. **A/R — USDA Agricultural Research Service.** *RUSLE2 Science
+     Documentation*.
+     <https://www.ars.usda.gov/ARSUserFiles/60600505/RUSLE/RUSLE2_Science_Doc.pdf>.
+     Explicita a integração temporal de erosividade e cover-management e as
+     equações usadas para erosão, deposição e carga de sedimento.
+134. **A — Corbin, J. D. et al. (2020).** “A meta-analysis contrasting active
+     versus passive restoration practices in dryland agricultural ecosystems.”
+     *PeerJ*, 8, e10428. <https://doi.org/10.7717/peerj.10428>. Demonstra que o
+     resultado depende do tipo de intervenção, indicador e contexto de terras
+     secas; sustenta vias passiva e ativa independentes, sem superioridade fixa.
+135. **A/R — Eurostat (2018).** *Economy-wide Material Flow Accounts
+     Handbook*. <https://ec.europa.eu/eurostat/web/environment/methodology>.
+     Distingue extração doméstica, importação/exportação física, uso, outputs
+     processados, resíduos e itens de balanço. Sustenta separar ocorrência
+     geofísica, inventário econômico e fluxos de transformação.
+136. **A/R — Eurostat.** “ESA supply, use and input-output tables —
+     Methodology.”
+     <https://ec.europa.eu/eurostat/web/esa-supply-use-input-tables/methodology>.
+     Estabelece identidades por produto entre oferta e usos intermediários,
+     finais, formação de capital e exportações; base contábil da M12.5a.
+137. **R — Leontief, W. W. (1936).** “Quantitative Input and Output Relations
+     in the Economic System of the United States.” *Review of Economic
+     Statistics*, 18(3), 105–125. <https://doi.org/10.2307/1927837>.
+     Origem da representação matricial de coeficientes técnicos entre insumos
+     e produtos; não fornece coeficientes transportáveis ao mundo antigo.
+138. **A — Schlager, E.; Ostrom, E. (1992).** “Property-Rights Regimes and
+     Natural Resources: A Conceptual Analysis.” *Land Economics*, 68(3),
+     249–262. <https://www.jstor.org/stable/3146375>. Distingue acesso,
+     retirada, manejo, exclusão e alienação, sustentando a separação entre
+     benefício operacional, controle e transferibilidade na ADR 0057.
+139. **A/R — United Nations Statistics Division.** *System of National
+     Accounts*. <https://unstats.un.org/unsd/Nationalaccount/sna.asp>.
+     Sustenta contas coerentes de ativos e passivos e a exigência de uma
+     contraparte correspondente para claims reconhecidos.
+140. **A/R — United Nations.** *United Nations Framework Classification for
+     Fossil Energy and Mineral Reserves and Resources*.
+     <https://unstats.un.org/unsd/classifications/Family/Detail/1040>.
+     Separa conhecimento geológico, viabilidade técnica/projeto e viabilidade
+     econômica/social; base do futuro contrato World-Pack de extração.
+
+141. **A — Grossman, S. J.; Hart, O. D. (1986).** “The Costs and Benefits of
+     Ownership: A Theory of Vertical and Lateral Integration.” *Journal of
+     Political Economy*, 94(4), 691–719. <https://doi.org/10.1086/261404>.
+     Sustenta distinguir controle residual, propriedade e resultado contratual;
+     não fornece coeficientes para organizações antigas.
+142. **A — Becker, C. D.; Ostrom, E. (1995).** “Human Ecology and Resource
+     Sustainability: The Importance of Institutional Diversity.” *Annual
+     Review of Ecology and Systematics*, 26, 113–133.
+     <https://doi.org/10.1146/annurev.es.26.110195.000553>. Sustenta arranjos
+     institucionais plurais e condicionais, em vez de um único tipo fixo de
+     organização produtora.
+
 ## Regras bibliográficas do projeto
 
 1. Preferir artigo primário, DOI ou publicação institucional oficial.

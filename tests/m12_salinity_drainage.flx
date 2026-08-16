@@ -1,0 +1,151 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+fn salt_total(int field) int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        total = total + fk_simulation.SoilSalinity.metric(cell, field)
+        expect(fk_simulation.SoilSalinity.metric(cell, 8) == 0,
+            "per-cell root-zone salt ledger remains exact")
+        expect(fk_simulation.SoilSalinity.hydro_metric(cell, 9) == 0,
+            "per-cell aquifer salt ledger remains exact")
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn hydro_total(int field) int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        total = total + fk_simulation.SoilSalinity.hydro_metric(cell, field)
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn coupled_salt_stock() int { return salt_total(0) + hydro_total(0) }
+
+fn production_total() int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        total = total + fk_simulation.Simulation.produced(
+            fk_world.World.simulation_cell(cursor))
+        cursor = cursor + 1
+    }
+    return total
+}
+
+fn salt_checksum() int {
+    int state = 71  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        int cell = fk_world.World.simulation_cell(cursor)
+        int field = 0
+        while field < 6 {
+            state = (state * 75 + fk_simulation.SoilSalinity.metric(cell, field) % 65521 + 74) % 65521
+            field = field + 1
+        }
+        cursor = cursor + 1
+    }
+    return state
+}
+
+fn run_twenty_years() int {
+    int cumulative_input = 0  int cumulative_export = 0  int year = 0
+    while year < 20 {
+        expect(fk_session.Session.advance(1) == 1, "advance salinity tick")
+        cumulative_input = cumulative_input + salt_total(1)
+        cumulative_export = cumulative_export + hydro_total(2) + hydro_total(4)
+        year = year + 1
+    }
+    return cumulative_input - cumulative_export
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load salinity world pack")
+expect(fk_world.World.salinity_enabled() == 1, "pack enables salinity")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create drainage session")
+expect(fk_session.Session.start() == 1, "start drainage session")
+int initial_stock = coupled_salt_stock()
+int active_net_flow = run_twenty_years()
+int active_stock = coupled_salt_stock()
+int active_production = production_total()
+int active_checksum = salt_checksum()
+int active_capillary_water = hydro_total(7)
+int active_drainage_water = hydro_total(8)
+int active_capillary_salt = hydro_total(3)
+int active_drainage_salt = hydro_total(4)
+expect(active_stock == initial_stock + active_net_flow,
+    "regional salt stock equals initial plus inputs minus leaching")
+expect(active_stock > 0 && active_net_flow > 0, "irrigation accumulates material salt")
+expect((active_capillary_water == 0 && active_capillary_salt == 0)
+    || (active_capillary_water > 0 && active_capillary_salt > 0),
+    "capillary salt moves only with capillary water")
+expect(hydro_total(5) > 0
+    && hydro_total(6) < fk_world.World.simulation_cell_count() * 1000000,
+    "rising groundwater produces continuous aeration stress")
+expect(active_drainage_water > 0 && active_drainage_salt > 0,
+    "maintained drainage exports groundwater and its dissolved salt")
+expect(fk_session.Session.close() == 1, "close drainage session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create yield ablation session")
+fk_simulation.SoilSalinity.configure_ablation(0, 0)
+expect(fk_session.Session.start() == 1, "start yield ablation session")
+int yield_net_flow = run_twenty_years()
+int yield_ablated_production = production_total()
+expect(salt_checksum() == active_checksum,
+    "yield ablation preserves physical salt trajectory")
+expect(yield_ablated_production > active_production,
+    "salinity reaches agricultural production only through declared consumer")
+expect(fk_session.Session.close() == 1, "close yield ablation session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0, "create drainage ablation session")
+fk_simulation.SoilSalinity.configure_ablation(1, 0)
+expect(fk_session.Session.start() == 1, "start drainage ablation session")
+int no_drain_net_flow = run_twenty_years()
+int no_drain_stock = coupled_salt_stock()
+int no_drain_production = production_total()
+expect(no_drain_stock > active_stock, "drainage removes salt through recharge")
+expect(hydro_total(8) == 0 && hydro_total(4) == 0,
+    "drainage ablation removes both water and salt discharge")
+expect(no_drain_production < active_production,
+    "greater undrained salinity lowers physical production")
+expect(fk_session.Session.close() == 1, "close drainage ablation session")
+
+print(initial_stock)
+print(active_stock)
+print(no_drain_stock)
+print(active_production)
+print(no_drain_production)
+print("PASS m12_salinity_drainage")

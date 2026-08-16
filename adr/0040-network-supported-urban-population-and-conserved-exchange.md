@@ -83,7 +83,7 @@ food. The model can distinguish mutually beneficial exchange, fiscal transfer,
 tribute and coercive extraction, and can represent both urban resilience and
 rural cost.
 
-## Implemented first slice
+## Implemented slices
 
 Engine `0.22.0` adds read-only local food after exports, network food available,
 local/network coverage, imported food actually required after local allocation,
@@ -92,6 +92,13 @@ operation 50 exposes one row per settlement. This projection does not add a
 payment mechanism; M4's already-causal delivered food remains the sole cause.
 `tests/m4_settlements_markets.flx` proves the decomposition, bounds and a
 settlement whose network-supported population exceeds its local support.
+
+Engine `0.36.0` adds M12.5a inventories and production recipes under ADR 0056.
+It completes implementation-order item 1 for generic non-food products, but
+does not reinterpret M4 food transfers as paid exchange. Engine `0.37.0` and
+ADR 0057 add the first resolution of item 2: independent pool participation,
+decision control and holder–issuer claims. Producer authorization and items
+3–7 remain.
 
 ## Evidence
 

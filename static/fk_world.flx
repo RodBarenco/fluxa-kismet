@@ -29,6 +29,12 @@ Block World {
     int cells = 0
     int resources = 0
     int occurrences = 0
+    int commodity_stocks = 0
+    int production_recipes = 0
+    int production_recipe_inputs = 0
+    int commodity_interests = 0
+    int transferable_claims = 0
+    int production_operators = 0
     int populations = 0
     int population_placements = 0
     int mobility_edges = 0
@@ -67,6 +73,47 @@ Block World {
     int scenario_crop_water_response_ppm = 0
     int scenario_drought_precipitation_reduction_ppm = 0
     int scenario_flood_surface_water_mm = 0
+    // M12.4a maintained earthen water-control stock. A zero maximum
+    // diversion preserves the exact behavior of older World Packs.
+    int scenario_initial_water_control_condition_ppm = 0
+    int scenario_water_control_max_diversion_ppm = 0
+    int scenario_water_control_decay_ppm = 0
+    int scenario_water_control_build_rate_ppm = 0
+    int scenario_water_control_labor_half_saturation = 1
+    int scenario_water_control_max_slope_permille = 1
+    int scenario_water_control_conveyance_reach_cells = 0
+    int scenario_water_control_source_withdrawal_ppm = 0
+    int scenario_water_control_conveyance_retention_ppm = 1000000
+    int scenario_water_control_max_lift_m = 0
+    // M12.4c root-zone salt stock and maintained drainage. Water volumes are
+    // 10^3 m3, so mg/L * 10^3 m3 is exactly kilograms of dissolved salt.
+    int scenario_initial_soil_salinity_mg_l = 0
+    int scenario_irrigation_water_salinity_mg_l = 0
+    int scenario_baseline_leaching_fraction_ppm = 0
+    int scenario_initial_drainage_condition_ppm = 0
+    int scenario_drainage_max_leaching_fraction_ppm = 0
+    int scenario_salinity_yield_half_saturation_mg_l = 1
+    int scenario_salinity_max_yield_damage_ppm = 0
+    int scenario_groundwater_storage_capacity_mm = 0
+    int scenario_initial_groundwater_salinity_mg_l = 0
+    int scenario_capillary_rise_max_fraction_ppm = 0
+    int scenario_waterlogging_half_saturation_ppm = 1
+    int scenario_waterlogging_max_yield_damage_ppm = 0
+    int scenario_drainage_max_groundwater_discharge_ppm = 0
+    // M12.4e physical topsoil loss and functional landscape recovery. A zero
+    // initial depth preserves the exact legacy identity.
+    int scenario_initial_topsoil_depth_mm = 0
+    int scenario_soil_formation_microm_per_year = 0
+    int scenario_river_deposition_microm_per_class_year = 0
+    int scenario_erosion_max_microm_per_year = 0
+    int scenario_erosion_runoff_half_saturation = 1
+    int scenario_erosion_slope_half_saturation_permille = 1
+    int scenario_erosion_max_functional_damage_ppm = 0
+    int scenario_passive_recovery_rate_ppm = 0
+    int scenario_recovery_pressure_half_saturation_people = 1
+    int scenario_active_recovery_rate_ppm = 0
+    int scenario_active_recovery_labor_half_saturation = 1
+    int scenario_recovery_max_yield_damage_ppm = 0
 
     int arr cell_id[2048] = 0
     int arr cell_x[2048] = 0
@@ -109,6 +156,41 @@ Block World {
     int arr occurrence_cell_id[32] = 0
     int arr occurrence_resource_id[32] = 0
     int arr occurrence_amount[32] = 0
+
+    // M12.5a World-Pack production graph. Commodity identifiers reuse the
+    // resource catalog; stocks are economic inventories, never geophysical
+    // occurrences. Recipes may declare multiple physical inputs.
+    int arr commodity_stock_cell_id[128] = 0
+    int arr commodity_stock_resource_id[128] = 0
+    int arr commodity_stock_amount[128] = 0
+    int arr recipe_id[32] = 0
+    int arr recipe_output_resource_id[32] = 0
+    int arr recipe_output_units[32] = 0
+    int arr recipe_labor_task[32] = 0
+    int arr recipe_labor_units[32] = 0
+    int arr recipe_capability_mechanism[32] = 0
+    int arr recipe_max_batches[32] = 0
+    int arr recipe_input_recipe_id[128] = 0
+    int arr recipe_input_resource_id[128] = 0
+    int arr recipe_input_units[128] = 0
+
+    // M12.5b separates beneficial participation, decision control and
+    // counterparty claims. Shares govern local commodity pools; claims are
+    // obligations denominated in commodity units, never physical inventory.
+    int arr interest_cell_id[128] = 0
+    int arr interest_resource_id[128] = 0
+    int arr interest_population_slot[128] = 0
+    int arr interest_ownership_ppm[128] = 0
+    int arr interest_control_ppm[128] = 0
+    int arr claim_holder_population_slot[128] = 0
+    int arr claim_issuer_population_slot[128] = 0
+    int arr claim_resource_id[128] = 0
+    int arr claim_amount_units[128] = 0
+    int arr operator_cell_id[128] = 0
+    int arr operator_recipe_id[128] = 0
+    int arr operator_population_slot[128] = 0
+    int arr operator_capacity_share_ppm[128] = 0
+    int arr operator_output_share_ppm[128] = 0
 
     int arr population_id[8] = 0
     int arr population_cell_id[8] = 0
@@ -168,6 +250,12 @@ Block World {
         cells = 0
         resources = 0
         occurrences = 0
+        commodity_stocks = 0
+        production_recipes = 0
+        production_recipe_inputs = 0
+        commodity_interests = 0
+        transferable_claims = 0
+        production_operators = 0
         populations = 0
         population_placements = 0
         mobility_edges = 0
@@ -209,6 +297,41 @@ Block World {
         scenario_crop_water_response_ppm = 0
         scenario_drought_precipitation_reduction_ppm = 0
         scenario_flood_surface_water_mm = 0
+        scenario_initial_water_control_condition_ppm = 0
+        scenario_water_control_max_diversion_ppm = 0
+        scenario_water_control_decay_ppm = 0
+        scenario_water_control_build_rate_ppm = 0
+        scenario_water_control_labor_half_saturation = 1
+        scenario_water_control_max_slope_permille = 1
+        scenario_water_control_conveyance_reach_cells = 0
+        scenario_water_control_source_withdrawal_ppm = 0
+        scenario_water_control_conveyance_retention_ppm = 1000000
+        scenario_water_control_max_lift_m = 0
+        scenario_initial_soil_salinity_mg_l = 0
+        scenario_irrigation_water_salinity_mg_l = 0
+        scenario_baseline_leaching_fraction_ppm = 0
+        scenario_initial_drainage_condition_ppm = 0
+        scenario_drainage_max_leaching_fraction_ppm = 0
+        scenario_salinity_yield_half_saturation_mg_l = 1
+        scenario_salinity_max_yield_damage_ppm = 0
+        scenario_groundwater_storage_capacity_mm = 0
+        scenario_initial_groundwater_salinity_mg_l = 0
+        scenario_capillary_rise_max_fraction_ppm = 0
+        scenario_waterlogging_half_saturation_ppm = 1
+        scenario_waterlogging_max_yield_damage_ppm = 0
+        scenario_drainage_max_groundwater_discharge_ppm = 0
+        scenario_initial_topsoil_depth_mm = 0
+        scenario_soil_formation_microm_per_year = 0
+        scenario_river_deposition_microm_per_class_year = 0
+        scenario_erosion_max_microm_per_year = 0
+        scenario_erosion_runoff_half_saturation = 1
+        scenario_erosion_slope_half_saturation_permille = 1
+        scenario_erosion_max_functional_damage_ppm = 0
+        scenario_passive_recovery_rate_ppm = 0
+        scenario_recovery_pressure_half_saturation_people = 1
+        scenario_active_recovery_rate_ppm = 0
+        scenario_active_recovery_labor_half_saturation = 1
+        scenario_recovery_max_yield_damage_ppm = 0
     }
 
     fn fail(int code) int {
@@ -233,6 +356,24 @@ Block World {
         row = 0
         while row < occurrences {
             int slot = cell_slot(occurrence_cell_id[row])
+            if slot >= 0 { simulation_cell_flag[slot] = 1 }
+            row = row + 1
+        }
+        row = 0
+        while row < commodity_stocks {
+            int slot = cell_slot(commodity_stock_cell_id[row])
+            if slot >= 0 { simulation_cell_flag[slot] = 1 }
+            row = row + 1
+        }
+        row = 0
+        while row < commodity_interests {
+            int slot = cell_slot(interest_cell_id[row])
+            if slot >= 0 { simulation_cell_flag[slot] = 1 }
+            row = row + 1
+        }
+        row = 0
+        while row < production_operators {
+            int slot = cell_slot(operator_cell_id[row])
             if slot >= 0 { simulation_cell_flag[slot] = 1 }
             row = row + 1
         }
@@ -308,6 +449,329 @@ Block World {
             i = i + 1
         }
         return -1
+    }
+
+    fn production_recipe_slot(int id) int {
+        int i = 0
+        while i < production_recipes {
+            if recipe_id[i] == id { return i }
+            i = i + 1
+        }
+        return -1
+    }
+
+    fn parse_initial_commodity_stocks(dyn data, int ok) int {
+        int i = 0
+        while i < commodity_stocks && ok == 1 {
+            str base = strings.concat("initial_commodity_stocks[", strings.from_int(i), "]")
+            str p_cell = strings.concat(base, ".cell_id")
+            str p_resource = strings.concat(base, ".resource_id")
+            str p_amount = strings.concat(base, ".amount_units")
+            if json2.type(data, p_cell) != "int" { ok = 0 }
+            if json2.type(data, p_resource) != "int" { ok = 0 }
+            if json2.type(data, p_amount) != "int" { ok = 0 }
+            if ok == 1 {
+                commodity_stock_cell_id[i] = json2.get_int(data, p_cell)
+                commodity_stock_resource_id[i] = json2.get_int(data, p_resource)
+                commodity_stock_amount[i] = json2.get_int(data, p_amount)
+                if has_cell(commodity_stock_cell_id[i]) == 0
+                    || has_resource(commodity_stock_resource_id[i]) == 0
+                    || commodity_stock_amount[i] < 0 { ok = 0 }
+                int j = 0
+                while j < i {
+                    if commodity_stock_cell_id[j] == commodity_stock_cell_id[i]
+                        && commodity_stock_resource_id[j]
+                            == commodity_stock_resource_id[i] { ok = 0 }
+                    j = j + 1
+                }
+            }
+            i = i + 1
+        }
+        return ok
+    }
+
+    fn production_recipe_types_ok(dyn data, str base) int {
+        if json2.type(data, strings.concat(base, ".recipe_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".output_resource_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".output_units")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".labor_task_code")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".labor_units")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".capability_mechanism_code")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".maximum_batches_per_cell")) != "int" { return 0 }
+        return 1
+    }
+
+    fn load_production_recipe(dyn data, int i, str base) nil {
+        recipe_id[i] = json2.get_int(data, strings.concat(base, ".recipe_id"))
+        recipe_output_resource_id[i] = json2.get_int(data,
+            strings.concat(base, ".output_resource_id"))
+        recipe_output_units[i] = json2.get_int(data, strings.concat(base, ".output_units"))
+        recipe_labor_task[i] = json2.get_int(data, strings.concat(base, ".labor_task_code"))
+        recipe_labor_units[i] = json2.get_int(data, strings.concat(base, ".labor_units"))
+        recipe_capability_mechanism[i] = json2.get_int(data,
+            strings.concat(base, ".capability_mechanism_code"))
+        recipe_max_batches[i] = json2.get_int(data,
+            strings.concat(base, ".maximum_batches_per_cell"))
+    }
+
+    fn production_recipe_values_ok(int i) int {
+        if recipe_id[i] < 1 || has_resource(recipe_output_resource_id[i]) == 0
+            || recipe_output_units[i] < 1 || recipe_labor_task[i] < 1
+            || recipe_labor_task[i] > 6 || recipe_labor_units[i] < 1
+            || recipe_capability_mechanism[i] < 0
+            || recipe_capability_mechanism[i] > 16
+            || recipe_max_batches[i] < 1 { return 0 }
+        int j = 0
+        while j < i { if recipe_id[j] == recipe_id[i] { return 0 }  j = j + 1 }
+        return 1
+    }
+
+    fn parse_production_recipes(dyn data, int ok) int {
+        int i = 0
+        while i < production_recipes && ok == 1 {
+            str base = strings.concat("production_recipes[", strings.from_int(i), "]")
+            if production_recipe_types_ok(data, base) == 0 { ok = 0 }
+            if ok == 1 { load_production_recipe(data, i, base) }
+            if ok == 1 { ok = production_recipe_values_ok(i) }
+            i = i + 1
+        }
+        return ok
+    }
+
+    fn production_recipe_input_types_ok(dyn data, str base) int {
+        if json2.type(data, strings.concat(base, ".recipe_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".input_resource_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".input_units")) != "int" { return 0 }
+        return 1
+    }
+
+    fn load_production_recipe_input(dyn data, int i, str base) nil {
+        recipe_input_recipe_id[i] = json2.get_int(data, strings.concat(base, ".recipe_id"))
+        recipe_input_resource_id[i] = json2.get_int(data,
+            strings.concat(base, ".input_resource_id"))
+        recipe_input_units[i] = json2.get_int(data, strings.concat(base, ".input_units"))
+    }
+
+    fn production_recipe_input_values_ok(int i) int {
+        if production_recipe_slot(recipe_input_recipe_id[i]) < 0
+            || has_resource(recipe_input_resource_id[i]) == 0
+            || recipe_input_units[i] < 1 { return 0 }
+        int j = 0
+        while j < i {
+            if recipe_input_recipe_id[j] == recipe_input_recipe_id[i]
+                && recipe_input_resource_id[j] == recipe_input_resource_id[i] { return 0 }
+            j = j + 1
+        }
+        return 1
+    }
+
+    fn every_production_recipe_has_input() int {
+        int i = 0
+        while i < production_recipes {
+            int input_count = 0  int j = 0
+            while j < production_recipe_inputs {
+                if recipe_input_recipe_id[j] == recipe_id[i] { input_count = input_count + 1 }
+                j = j + 1
+            }
+            if input_count == 0 { return 0 }
+            i = i + 1
+        }
+        return 1
+    }
+
+    fn parse_production_recipe_inputs(dyn data, int ok) int {
+        int i = 0
+        while i < production_recipe_inputs && ok == 1 {
+            str base = strings.concat("production_recipe_inputs[", strings.from_int(i), "]")
+            if production_recipe_input_types_ok(data, base) == 0 { ok = 0 }
+            if ok == 1 { load_production_recipe_input(data, i, base) }
+            if ok == 1 { ok = production_recipe_input_values_ok(i) }
+            i = i + 1
+        }
+        if ok == 1 { ok = every_production_recipe_has_input() }
+        return ok
+    }
+
+    fn commodity_interest_types_ok(dyn data, str base) int {
+        if json2.type(data, strings.concat(base, ".cell_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".resource_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".population_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".ownership_share_ppm")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".control_share_ppm")) != "int" { return 0 }
+        return 1
+    }
+
+    fn load_commodity_interest(dyn data, int i, str base) nil {
+        interest_cell_id[i] = json2.get_int(data, strings.concat(base, ".cell_id"))
+        interest_resource_id[i] = json2.get_int(data, strings.concat(base, ".resource_id"))
+        interest_population_slot[i] = population_slot_for_identifier(
+            json2.get_int(data, strings.concat(base, ".population_id")))
+        interest_ownership_ppm[i] = json2.get_int(data,
+            strings.concat(base, ".ownership_share_ppm"))
+        interest_control_ppm[i] = json2.get_int(data,
+            strings.concat(base, ".control_share_ppm"))
+    }
+
+    fn commodity_interest_values_ok(int i) int {
+        if has_cell(interest_cell_id[i]) == 0
+            || has_resource(interest_resource_id[i]) == 0
+            || interest_population_slot[i] < 0 { return 0 }
+        if interest_ownership_ppm[i] < 0 || interest_ownership_ppm[i] > 1000000
+            || interest_control_ppm[i] < 0
+            || interest_control_ppm[i] > 1000000 { return 0 }
+        if interest_ownership_ppm[i] == 0 && interest_control_ppm[i] == 0 { return 0 }
+        int j = 0
+        while j < i {
+            if interest_cell_id[j] == interest_cell_id[i]
+                && interest_resource_id[j] == interest_resource_id[i]
+                && interest_population_slot[j] == interest_population_slot[i] { return 0 }
+            j = j + 1
+        }
+        return 1
+    }
+
+    fn commodity_interest_totals_ok() int {
+        int i = 0
+        while i < commodity_interests {
+            int owned = 0  int controlled = 0  int j = 0
+            while j < commodity_interests {
+                if interest_cell_id[j] == interest_cell_id[i]
+                    && interest_resource_id[j] == interest_resource_id[i] {
+                    owned = owned + interest_ownership_ppm[j]
+                    controlled = controlled + interest_control_ppm[j]
+                }
+                j = j + 1
+            }
+            if owned > 1000000 || controlled > 1000000 { return 0 }
+            i = i + 1
+        }
+        return 1
+    }
+
+    fn parse_commodity_interests(dyn data, int ok) int {
+        int i = 0
+        while i < commodity_interests && ok == 1 {
+            str base = strings.concat("commodity_interests[", strings.from_int(i), "]")
+            if commodity_interest_types_ok(data, base) == 0 { ok = 0 }
+            if ok == 1 { load_commodity_interest(data, i, base) }
+            if ok == 1 { ok = commodity_interest_values_ok(i) }
+            i = i + 1
+        }
+        if ok == 1 { ok = commodity_interest_totals_ok() }
+        return ok
+    }
+
+    fn transferable_claim_types_ok(dyn data, str base) int {
+        if json2.type(data, strings.concat(base, ".holder_population_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".issuer_population_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".resource_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".amount_units")) != "int" { return 0 }
+        return 1
+    }
+
+    fn load_transferable_claim(dyn data, int i, str base) nil {
+        claim_holder_population_slot[i] = population_slot_for_identifier(
+            json2.get_int(data, strings.concat(base, ".holder_population_id")))
+        claim_issuer_population_slot[i] = population_slot_for_identifier(
+            json2.get_int(data, strings.concat(base, ".issuer_population_id")))
+        claim_resource_id[i] = json2.get_int(data, strings.concat(base, ".resource_id"))
+        claim_amount_units[i] = json2.get_int(data, strings.concat(base, ".amount_units"))
+    }
+
+    fn transferable_claim_values_ok(int i) int {
+        if claim_holder_population_slot[i] < 0 || claim_issuer_population_slot[i] < 0
+            || claim_holder_population_slot[i] == claim_issuer_population_slot[i]
+            || has_resource(claim_resource_id[i]) == 0
+            || claim_amount_units[i] < 1 { return 0 }
+        int j = 0
+        while j < i {
+            if claim_holder_population_slot[j] == claim_holder_population_slot[i]
+                && claim_issuer_population_slot[j] == claim_issuer_population_slot[i]
+                && claim_resource_id[j] == claim_resource_id[i] { return 0 }
+            j = j + 1
+        }
+        return 1
+    }
+
+    fn parse_transferable_claims(dyn data, int ok) int {
+        int i = 0
+        while i < transferable_claims && ok == 1 {
+            str base = strings.concat("initial_transferable_claims[", strings.from_int(i), "]")
+            if transferable_claim_types_ok(data, base) == 0 { ok = 0 }
+            if ok == 1 { load_transferable_claim(data, i, base) }
+            if ok == 1 { ok = transferable_claim_values_ok(i) }
+            i = i + 1
+        }
+        return ok
+    }
+
+    fn production_operator_types_ok(dyn data, str base) int {
+        if json2.type(data, strings.concat(base, ".cell_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".recipe_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".population_id")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".capacity_share_ppm")) != "int" { return 0 }
+        if json2.type(data, strings.concat(base, ".output_share_ppm")) != "int" { return 0 }
+        return 1
+    }
+
+    fn load_production_operator(dyn data, int i, str base) nil {
+        operator_cell_id[i] = json2.get_int(data, strings.concat(base, ".cell_id"))
+        operator_recipe_id[i] = json2.get_int(data, strings.concat(base, ".recipe_id"))
+        operator_population_slot[i] = population_slot_for_identifier(
+            json2.get_int(data, strings.concat(base, ".population_id")))
+        operator_capacity_share_ppm[i] = json2.get_int(data,
+            strings.concat(base, ".capacity_share_ppm"))
+        operator_output_share_ppm[i] = json2.get_int(data,
+            strings.concat(base, ".output_share_ppm"))
+    }
+
+    fn production_operator_values_ok(int i) int {
+        if has_cell(operator_cell_id[i]) == 0
+            || production_recipe_slot(operator_recipe_id[i]) < 0
+            || operator_population_slot[i] < 0
+            || operator_capacity_share_ppm[i] < 1
+            || operator_capacity_share_ppm[i] > 1000000
+            || operator_output_share_ppm[i] < 0
+            || operator_output_share_ppm[i] > operator_capacity_share_ppm[i] { return 0 }
+        int j = 0
+        while j < i {
+            if operator_cell_id[j] == operator_cell_id[i]
+                && operator_recipe_id[j] == operator_recipe_id[i]
+                && operator_population_slot[j] == operator_population_slot[i] { return 0 }
+            j = j + 1
+        }
+        return 1
+    }
+
+    fn production_operator_totals_ok() int {
+        int i = 0
+        while i < production_operators {
+            int total = 0  int output_total = 0  int j = 0
+            while j < production_operators {
+                if operator_cell_id[j] == operator_cell_id[i]
+                    && operator_recipe_id[j] == operator_recipe_id[i] {
+                    total = total + operator_capacity_share_ppm[j]
+                    output_total = output_total + operator_output_share_ppm[j]
+                }
+                j = j + 1
+            }
+            if total > 1000000 || output_total > 1000000 { return 0 }
+            i = i + 1
+        }
+        return 1
+    }
+
+    fn parse_production_operators(dyn data, int ok) int {
+        int i = 0
+        while i < production_operators && ok == 1 {
+            str base = strings.concat("production_operators[", strings.from_int(i), "]")
+            if production_operator_types_ok(data, base) == 0 { ok = 0 }
+            if ok == 1 { load_production_operator(data, i, base) }
+            if ok == 1 { ok = production_operator_values_ok(i) }
+            i = i + 1
+        }
+        if ok == 1 { ok = production_operator_totals_ok() }
+        return ok
     }
 
     fn knowledge_slot(int id) int {
@@ -609,10 +1073,62 @@ Block World {
                     scenario_drought_precipitation_reduction_ppm = json2.get_int(manifest, "simulation_parameters.drought_precipitation_reduction_ppm")
                     scenario_flood_surface_water_mm = json2.get_int(manifest, "simulation_parameters.flood_surface_water_mm")
                 }
+                if json2.has(manifest, "simulation_parameters.water_control_max_diversion_ppm") {
+                    scenario_initial_water_control_condition_ppm = json2.get_int(manifest, "simulation_parameters.initial_water_control_condition_ppm")
+                    scenario_water_control_max_diversion_ppm = json2.get_int(manifest, "simulation_parameters.water_control_max_diversion_ppm")
+                    scenario_water_control_decay_ppm = json2.get_int(manifest, "simulation_parameters.water_control_decay_ppm")
+                    scenario_water_control_build_rate_ppm = json2.get_int(manifest, "simulation_parameters.water_control_build_rate_ppm")
+                    scenario_water_control_labor_half_saturation = json2.get_int(manifest, "simulation_parameters.water_control_labor_half_saturation")
+                    scenario_water_control_max_slope_permille = json2.get_int(manifest, "simulation_parameters.water_control_max_slope_permille")
+                    if json2.has(manifest, "simulation_parameters.water_control_conveyance_reach_cells") {
+                        scenario_water_control_conveyance_reach_cells = json2.get_int(manifest, "simulation_parameters.water_control_conveyance_reach_cells")
+                        scenario_water_control_source_withdrawal_ppm = json2.get_int(manifest, "simulation_parameters.water_control_source_withdrawal_ppm")
+                        scenario_water_control_conveyance_retention_ppm = json2.get_int(manifest, "simulation_parameters.water_control_conveyance_retention_ppm")
+                        scenario_water_control_max_lift_m = json2.get_int(manifest, "simulation_parameters.water_control_max_lift_m")
+                    }
+                    if json2.has(manifest, "simulation_parameters.irrigation_water_salinity_mg_l") {
+                        scenario_initial_soil_salinity_mg_l = json2.get_int(manifest, "simulation_parameters.initial_soil_salinity_mg_l")
+                        scenario_irrigation_water_salinity_mg_l = json2.get_int(manifest, "simulation_parameters.irrigation_water_salinity_mg_l")
+                        scenario_baseline_leaching_fraction_ppm = json2.get_int(manifest, "simulation_parameters.baseline_leaching_fraction_ppm")
+                        scenario_initial_drainage_condition_ppm = json2.get_int(manifest, "simulation_parameters.initial_drainage_condition_ppm")
+                        scenario_drainage_max_leaching_fraction_ppm = json2.get_int(manifest, "simulation_parameters.drainage_max_leaching_fraction_ppm")
+                        scenario_salinity_yield_half_saturation_mg_l = json2.get_int(manifest, "simulation_parameters.salinity_yield_half_saturation_mg_l")
+                        scenario_salinity_max_yield_damage_ppm = json2.get_int(manifest, "simulation_parameters.salinity_max_yield_damage_ppm")
+                        if json2.has(manifest, "simulation_parameters.groundwater_storage_capacity_mm") {
+                            scenario_groundwater_storage_capacity_mm = json2.get_int(manifest, "simulation_parameters.groundwater_storage_capacity_mm")
+                            scenario_initial_groundwater_salinity_mg_l = json2.get_int(manifest, "simulation_parameters.initial_groundwater_salinity_mg_l")
+                            scenario_capillary_rise_max_fraction_ppm = json2.get_int(manifest, "simulation_parameters.capillary_rise_max_fraction_ppm")
+                            scenario_waterlogging_half_saturation_ppm = json2.get_int(manifest, "simulation_parameters.waterlogging_half_saturation_ppm")
+                            scenario_waterlogging_max_yield_damage_ppm = json2.get_int(manifest, "simulation_parameters.waterlogging_max_yield_damage_ppm")
+                            scenario_drainage_max_groundwater_discharge_ppm = json2.get_int(manifest, "simulation_parameters.drainage_max_groundwater_discharge_ppm")
+                            if json2.has(manifest, "simulation_parameters.initial_topsoil_depth_mm") {
+                                scenario_initial_topsoil_depth_mm = json2.get_int(manifest, "simulation_parameters.initial_topsoil_depth_mm")
+                                scenario_soil_formation_microm_per_year = json2.get_int(manifest, "simulation_parameters.soil_formation_microm_per_year")
+                                scenario_river_deposition_microm_per_class_year = json2.get_int(manifest, "simulation_parameters.river_deposition_microm_per_class_year")
+                                scenario_erosion_max_microm_per_year = json2.get_int(manifest, "simulation_parameters.erosion_max_microm_per_year")
+                                scenario_erosion_runoff_half_saturation = json2.get_int(manifest, "simulation_parameters.erosion_runoff_half_saturation")
+                                scenario_erosion_slope_half_saturation_permille = json2.get_int(manifest, "simulation_parameters.erosion_slope_half_saturation_permille")
+                                scenario_erosion_max_functional_damage_ppm = json2.get_int(manifest, "simulation_parameters.erosion_max_functional_damage_ppm")
+                                scenario_passive_recovery_rate_ppm = json2.get_int(manifest, "simulation_parameters.passive_recovery_rate_ppm")
+                                scenario_recovery_pressure_half_saturation_people = json2.get_int(manifest, "simulation_parameters.recovery_pressure_half_saturation_people")
+                                scenario_active_recovery_rate_ppm = json2.get_int(manifest, "simulation_parameters.active_recovery_rate_ppm")
+                                scenario_active_recovery_labor_half_saturation = json2.get_int(manifest, "simulation_parameters.active_recovery_labor_half_saturation")
+                                scenario_recovery_max_yield_damage_ppm = json2.get_int(manifest, "simulation_parameters.recovery_max_yield_damage_ppm")
+                            }
+                        }
+                    }
+                }
 
                 str minimum_engine = json2.get(manifest, "minimum_fk_engine_version")
                 if minimum_engine != "0.19.0" && minimum_engine != "0.20.0"
-                    && minimum_engine != "0.21.0" { manifest_ok = 0 }
+                    && minimum_engine != "0.21.0" && minimum_engine != "0.32.0"
+                    && minimum_engine != "0.33.0" && minimum_engine != "0.34.0"
+                    && minimum_engine != "0.35.0" && minimum_engine != "0.36.0"
+                    && minimum_engine != "0.37.0" {
+                    if minimum_engine != "0.38.0" && minimum_engine != "0.39.0" {
+                        manifest_ok = 0
+                    }
+                }
                 if json2.get(manifest, "minimum_fk_protocol_version") != "0.17.0" { manifest_ok = 0 }
                 if schema_version != "7.0.0" && schema_version != "8.0.0"
                     && schema_version != "9.0.0" && schema_version != "10.0.0"
@@ -684,6 +1200,51 @@ Block World {
                     if json2.type(manifest, "simulation_parameters.crop_water_response_ppm") != "int" { manifest_ok = 0 }
                     if json2.type(manifest, "simulation_parameters.drought_precipitation_reduction_ppm") != "int" { manifest_ok = 0 }
                     if json2.type(manifest, "simulation_parameters.flood_surface_water_mm") != "int" { manifest_ok = 0 }
+                }
+                if json2.has(manifest, "simulation_parameters.water_control_max_diversion_ppm") {
+                    if json2.type(manifest, "simulation_parameters.initial_water_control_condition_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.water_control_max_diversion_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.water_control_decay_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.water_control_build_rate_ppm") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.water_control_labor_half_saturation") != "int" { manifest_ok = 0 }
+                    if json2.type(manifest, "simulation_parameters.water_control_max_slope_permille") != "int" { manifest_ok = 0 }
+                    if json2.has(manifest, "simulation_parameters.water_control_conveyance_reach_cells") {
+                        if json2.type(manifest, "simulation_parameters.water_control_conveyance_reach_cells") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.water_control_source_withdrawal_ppm") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.water_control_conveyance_retention_ppm") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.water_control_max_lift_m") != "int" { manifest_ok = 0 }
+                    }
+                    if json2.has(manifest, "simulation_parameters.irrigation_water_salinity_mg_l") {
+                        if json2.type(manifest, "simulation_parameters.initial_soil_salinity_mg_l") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.irrigation_water_salinity_mg_l") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.baseline_leaching_fraction_ppm") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.initial_drainage_condition_ppm") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.drainage_max_leaching_fraction_ppm") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.salinity_yield_half_saturation_mg_l") != "int" { manifest_ok = 0 }
+                        if json2.type(manifest, "simulation_parameters.salinity_max_yield_damage_ppm") != "int" { manifest_ok = 0 }
+                        if json2.has(manifest, "simulation_parameters.groundwater_storage_capacity_mm") {
+                            if json2.type(manifest, "simulation_parameters.groundwater_storage_capacity_mm") != "int" { manifest_ok = 0 }
+                            if json2.type(manifest, "simulation_parameters.initial_groundwater_salinity_mg_l") != "int" { manifest_ok = 0 }
+                            if json2.type(manifest, "simulation_parameters.capillary_rise_max_fraction_ppm") != "int" { manifest_ok = 0 }
+                            if json2.type(manifest, "simulation_parameters.waterlogging_half_saturation_ppm") != "int" { manifest_ok = 0 }
+                            if json2.type(manifest, "simulation_parameters.waterlogging_max_yield_damage_ppm") != "int" { manifest_ok = 0 }
+                            if json2.type(manifest, "simulation_parameters.drainage_max_groundwater_discharge_ppm") != "int" { manifest_ok = 0 }
+                            if json2.has(manifest, "simulation_parameters.initial_topsoil_depth_mm") {
+                                if json2.type(manifest, "simulation_parameters.initial_topsoil_depth_mm") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.soil_formation_microm_per_year") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.river_deposition_microm_per_class_year") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.erosion_max_microm_per_year") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.erosion_runoff_half_saturation") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.erosion_slope_half_saturation_permille") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.erosion_max_functional_damage_ppm") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.passive_recovery_rate_ppm") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.recovery_pressure_half_saturation_people") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.active_recovery_rate_ppm") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.active_recovery_labor_half_saturation") != "int" { manifest_ok = 0 }
+                                if json2.type(manifest, "simulation_parameters.recovery_max_yield_damage_ppm") != "int" { manifest_ok = 0 }
+                            }
+                        }
+                    }
                 }
                 if json2.length(manifest, "required_modules") != 0 { manifest_ok = 0 }
                 if json2.length(manifest, "optional_modules") != 0 { manifest_ok = 0 }
@@ -760,6 +1321,63 @@ Block World {
             || scenario_crop_water_response_ppm > 2000000 { return fail(6003) }
         if scenario_drought_precipitation_reduction_ppm < 0
             || scenario_drought_precipitation_reduction_ppm > 1000000 { return fail(6003) }
+        if scenario_initial_water_control_condition_ppm < 0
+            || scenario_initial_water_control_condition_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_max_diversion_ppm < 0
+            || scenario_water_control_max_diversion_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_decay_ppm < 0
+            || scenario_water_control_decay_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_build_rate_ppm < 0
+            || scenario_water_control_build_rate_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_labor_half_saturation < 1 { return fail(6003) }
+        if scenario_water_control_max_slope_permille < 1
+            || scenario_water_control_max_slope_permille > 10000 { return fail(6003) }
+        if scenario_water_control_conveyance_reach_cells < 0
+            || scenario_water_control_conveyance_reach_cells > 2 { return fail(6003) }
+        if scenario_water_control_source_withdrawal_ppm < 0
+            || scenario_water_control_source_withdrawal_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_conveyance_retention_ppm < 0
+            || scenario_water_control_conveyance_retention_ppm > 1000000 { return fail(6003) }
+        if scenario_water_control_max_lift_m < 0
+            || scenario_water_control_max_lift_m > 1000 { return fail(6003) }
+        if scenario_initial_soil_salinity_mg_l < 0
+            || scenario_irrigation_water_salinity_mg_l < 0 { return fail(6003) }
+        if scenario_baseline_leaching_fraction_ppm < 0
+            || scenario_baseline_leaching_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_initial_drainage_condition_ppm < 0
+            || scenario_initial_drainage_condition_ppm > 1000000 { return fail(6003) }
+        if scenario_drainage_max_leaching_fraction_ppm < 0
+            || scenario_drainage_max_leaching_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_salinity_yield_half_saturation_mg_l < 1 { return fail(6003) }
+        if scenario_salinity_max_yield_damage_ppm < 0
+            || scenario_salinity_max_yield_damage_ppm > 1000000 { return fail(6003) }
+        if scenario_groundwater_storage_capacity_mm < 0
+            || scenario_groundwater_storage_capacity_mm > 100000 { return fail(6003) }
+        if scenario_initial_groundwater_salinity_mg_l < 0 { return fail(6003) }
+        if scenario_capillary_rise_max_fraction_ppm < 0
+            || scenario_capillary_rise_max_fraction_ppm > 1000000 { return fail(6003) }
+        if scenario_waterlogging_half_saturation_ppm < 1 { return fail(6003) }
+        if scenario_waterlogging_max_yield_damage_ppm < 0
+            || scenario_waterlogging_max_yield_damage_ppm > 1000000 { return fail(6003) }
+        if scenario_drainage_max_groundwater_discharge_ppm < 0
+            || scenario_drainage_max_groundwater_discharge_ppm > 1000000 { return fail(6003) }
+        if scenario_initial_topsoil_depth_mm < 0
+            || scenario_initial_topsoil_depth_mm > 10000 { return fail(6003) }
+        if scenario_soil_formation_microm_per_year < 0
+            || scenario_river_deposition_microm_per_class_year < 0
+            || scenario_erosion_max_microm_per_year < 0 { return fail(6003) }
+        if scenario_erosion_runoff_half_saturation < 1
+            || scenario_erosion_slope_half_saturation_permille < 1 { return fail(6003) }
+        if scenario_erosion_max_functional_damage_ppm < 0
+            || scenario_erosion_max_functional_damage_ppm > 1000000 { return fail(6003) }
+        if scenario_passive_recovery_rate_ppm < 0
+            || scenario_passive_recovery_rate_ppm > 1000000 { return fail(6003) }
+        if scenario_recovery_pressure_half_saturation_people < 1
+            || scenario_active_recovery_labor_half_saturation < 1 { return fail(6003) }
+        if scenario_active_recovery_rate_ppm < 0
+            || scenario_active_recovery_rate_ppm > 1000000 { return fail(6003) }
+        if scenario_recovery_max_yield_damage_ppm < 0
+            || scenario_recovery_max_yield_damage_ppm > 1000000 { return fail(6003) }
         if fs.basename(data_file) != data_file || fs.ext(data_file) != ".json" { return fail(6004) }
 
         str data_path = fs.join(root, data_file)
@@ -778,6 +1396,30 @@ Block World {
                 cells = json2.length(data, "cells")
                 resources = json2.length(data, "resources")
                 occurrences = json2.length(data, "resource_occurrences")
+                commodity_stocks = 0
+                production_recipes = 0
+                production_recipe_inputs = 0
+                commodity_interests = 0
+                transferable_claims = 0
+                production_operators = 0
+                if json2.has(data, "initial_commodity_stocks") {
+                    commodity_stocks = json2.length(data, "initial_commodity_stocks")
+                }
+                if json2.has(data, "production_recipes") {
+                    production_recipes = json2.length(data, "production_recipes")
+                }
+                if json2.has(data, "production_recipe_inputs") {
+                    production_recipe_inputs = json2.length(data, "production_recipe_inputs")
+                }
+                if json2.has(data, "commodity_interests") {
+                    commodity_interests = json2.length(data, "commodity_interests")
+                }
+                if json2.has(data, "initial_transferable_claims") {
+                    transferable_claims = json2.length(data, "initial_transferable_claims")
+                }
+                if json2.has(data, "production_operators") {
+                    production_operators = json2.length(data, "production_operators")
+                }
                 populations = json2.length(data, "populations")
                 population_placements = populations
                 if json2.has(data, "population_placements") {
@@ -796,6 +1438,10 @@ Block World {
                 if cells != expected_cells { data_ok = 0 }
                 if resources != expected_resources { data_ok = 0 }
                 if occurrences != expected_occurrences { data_ok = 0 }
+                if commodity_stocks > 128 || production_recipes > 32
+                    || production_recipe_inputs > 128 { data_ok = 0 }
+                if commodity_interests > 128 || transferable_claims > 128
+                    || production_operators > 128 { data_ok = 0 }
                 if populations != expected_populations { data_ok = 0 }
                 if population_placements != expected_population_placements { data_ok = 0 }
                 if mobility_edges != expected_mobility_edges { data_ok = 0 }
@@ -991,6 +1637,10 @@ Block World {
                 i = i + 1
             }
 
+            data_ok = parse_initial_commodity_stocks(data, data_ok)
+            data_ok = parse_production_recipes(data, data_ok)
+            data_ok = parse_production_recipe_inputs(data, data_ok)
+
             i = 0
             while i < populations && data_ok == 1 {
                 str base = strings.concat("populations[", strings.from_int(i), "]")
@@ -1018,6 +1668,10 @@ Block World {
                 }
                 i = i + 1
             }
+
+            data_ok = parse_commodity_interests(data, data_ok)
+            data_ok = parse_transferable_claims(data, data_ok)
+            data_ok = parse_production_operators(data, data_ok)
 
             if data_ok == 1 && json2.has(data, "population_placements") {
                 i = 0
@@ -1271,6 +1925,12 @@ Block World {
     fn cell_count() int { return cells }
     fn resource_count() int { return resources }
     fn occurrence_count() int { return occurrences }
+    fn initial_commodity_stock_count() int { return commodity_stocks }
+    fn production_recipe_count() int { return production_recipes }
+    fn production_recipe_input_count() int { return production_recipe_inputs }
+    fn commodity_interest_count() int { return commodity_interests }
+    fn transferable_claim_count() int { return transferable_claims }
+    fn production_operator_count() int { return production_operators }
     fn population_count() int { return populations }
     fn population_placement_count() int { return population_placements }
     fn mobility_edge_count() int { return mobility_edges }
@@ -1313,6 +1973,38 @@ Block World {
     fn occurrence_cell(int i) int { return occurrence_cell_id[i] }
     fn occurrence_resource(int i) int { return occurrence_resource_id[i] }
     fn occurrence_quantity(int i) int { return occurrence_amount[i] }
+    fn initial_commodity_stock_cell(int i) int { return commodity_stock_cell_id[i] }
+    fn initial_commodity_stock_resource(int i) int { return commodity_stock_resource_id[i] }
+    fn initial_commodity_stock_amount(int i) int { return commodity_stock_amount[i] }
+    fn recipe_identifier(int i) int { return recipe_id[i] }
+    fn recipe_output_resource(int i) int { return recipe_output_resource_id[i] }
+    fn recipe_output_amount(int i) int { return recipe_output_units[i] }
+    fn recipe_labor_task_code(int i) int { return recipe_labor_task[i] }
+    fn recipe_labor_amount(int i) int { return recipe_labor_units[i] }
+    fn recipe_capability_mechanism_code(int i) int {
+        return recipe_capability_mechanism[i]
+    }
+    fn recipe_maximum_batches(int i) int { return recipe_max_batches[i] }
+    fn recipe_input_recipe(int i) int { return recipe_input_recipe_id[i] }
+    fn recipe_input_resource(int i) int { return recipe_input_resource_id[i] }
+    fn recipe_input_amount(int i) int { return recipe_input_units[i] }
+    fn commodity_interest_cell(int i) int { return interest_cell_id[i] }
+    fn commodity_interest_resource(int i) int { return interest_resource_id[i] }
+    fn commodity_interest_population(int i) int { return interest_population_slot[i] }
+    fn commodity_interest_ownership(int i) int { return interest_ownership_ppm[i] }
+    fn commodity_interest_control(int i) int { return interest_control_ppm[i] }
+    fn transferable_claim_holder(int i) int { return claim_holder_population_slot[i] }
+    fn transferable_claim_issuer(int i) int { return claim_issuer_population_slot[i] }
+    fn transferable_claim_resource(int i) int { return claim_resource_id[i] }
+    fn transferable_claim_amount(int i) int { return claim_amount_units[i] }
+    fn production_operator_cell(int i) int { return operator_cell_id[i] }
+    fn production_operator_recipe(int i) int { return operator_recipe_id[i] }
+    fn production_operator_population(int i) int { return operator_population_slot[i] }
+    fn production_operator_capacity_share(int i) int {
+        return operator_capacity_share_ppm[i]
+    }
+    fn production_operator_output_share(int i) int { return operator_output_share_ppm[i] }
+    fn resource_index(int id) int { return resource_slot(id) }
     fn population_identifier(int i) int { return population_id[i] }
     fn population_cell(int i) int { return population_cell_id[i] }
     fn population_size(int i) int { return population_people[i] }
@@ -1357,6 +2049,57 @@ Block World {
         return scenario_drought_precipitation_reduction_ppm
     }
     fn flood_surface_water_mm() int { return scenario_flood_surface_water_mm }
+    fn water_control_enabled() int {
+        if scenario_water_control_max_diversion_ppm > 0 { return 1 }
+        return 0
+    }
+    fn initial_water_control_condition_ppm() int { return scenario_initial_water_control_condition_ppm }
+    fn water_control_max_diversion_ppm() int { return scenario_water_control_max_diversion_ppm }
+    fn water_control_decay_ppm() int { return scenario_water_control_decay_ppm }
+    fn water_control_build_rate_ppm() int { return scenario_water_control_build_rate_ppm }
+    fn water_control_labor_half_saturation() int { return scenario_water_control_labor_half_saturation }
+    fn water_control_max_slope_permille() int { return scenario_water_control_max_slope_permille }
+    fn water_control_conveyance_reach_cells() int { return scenario_water_control_conveyance_reach_cells }
+    fn water_control_source_withdrawal_ppm() int { return scenario_water_control_source_withdrawal_ppm }
+    fn water_control_conveyance_retention_ppm() int { return scenario_water_control_conveyance_retention_ppm }
+    fn water_control_max_lift_m() int { return scenario_water_control_max_lift_m }
+    fn salinity_enabled() int {
+        if scenario_irrigation_water_salinity_mg_l > 0 { return 1 }
+        return 0
+    }
+    fn initial_soil_salinity_mg_l() int { return scenario_initial_soil_salinity_mg_l }
+    fn irrigation_water_salinity_mg_l() int { return scenario_irrigation_water_salinity_mg_l }
+    fn baseline_leaching_fraction_ppm() int { return scenario_baseline_leaching_fraction_ppm }
+    fn initial_drainage_condition_ppm() int { return scenario_initial_drainage_condition_ppm }
+    fn drainage_max_leaching_fraction_ppm() int { return scenario_drainage_max_leaching_fraction_ppm }
+    fn salinity_yield_half_saturation_mg_l() int { return scenario_salinity_yield_half_saturation_mg_l }
+    fn salinity_max_yield_damage_ppm() int { return scenario_salinity_max_yield_damage_ppm }
+    fn groundwater_storage_capacity_mm() int { return scenario_groundwater_storage_capacity_mm }
+    fn initial_groundwater_salinity_mg_l() int { return scenario_initial_groundwater_salinity_mg_l }
+    fn capillary_rise_max_fraction_ppm() int { return scenario_capillary_rise_max_fraction_ppm }
+    fn waterlogging_half_saturation_ppm() int { return scenario_waterlogging_half_saturation_ppm }
+    fn waterlogging_max_yield_damage_ppm() int { return scenario_waterlogging_max_yield_damage_ppm }
+    fn drainage_max_groundwater_discharge_ppm() int { return scenario_drainage_max_groundwater_discharge_ppm }
+    fn soil_recovery_enabled() int {
+        if scenario_initial_topsoil_depth_mm > 0 { return 1 }
+        return 0
+    }
+    fn initial_topsoil_depth_mm() int { return scenario_initial_topsoil_depth_mm }
+    fn soil_formation_microm_per_year() int { return scenario_soil_formation_microm_per_year }
+    fn river_deposition_microm_per_class_year() int { return scenario_river_deposition_microm_per_class_year }
+    fn erosion_max_microm_per_year() int { return scenario_erosion_max_microm_per_year }
+    fn erosion_runoff_half_saturation() int { return scenario_erosion_runoff_half_saturation }
+    fn erosion_slope_half_saturation_permille() int { return scenario_erosion_slope_half_saturation_permille }
+    fn erosion_max_functional_damage_ppm() int { return scenario_erosion_max_functional_damage_ppm }
+    fn passive_recovery_rate_ppm() int { return scenario_passive_recovery_rate_ppm }
+    fn recovery_pressure_half_saturation_people() int {
+        return scenario_recovery_pressure_half_saturation_people
+    }
+    fn active_recovery_rate_ppm() int { return scenario_active_recovery_rate_ppm }
+    fn active_recovery_labor_half_saturation() int {
+        return scenario_active_recovery_labor_half_saturation
+    }
+    fn recovery_max_yield_damage_ppm() int { return scenario_recovery_max_yield_damage_ppm }
     fn labor_life_course_row_count() int { return labor_profile_rows }
     fn labor_profile_field(int population, int context, int cohort, int task, int field) int {
         int dense = (((population * 2 + context) * 3
@@ -1449,6 +2192,41 @@ Block World {
         state = hash_value(state, scenario_crop_water_response_ppm)
         state = hash_value(state, scenario_drought_precipitation_reduction_ppm)
         state = hash_value(state, scenario_flood_surface_water_mm)
+        state = hash_value(state, scenario_initial_water_control_condition_ppm)
+        state = hash_value(state, scenario_water_control_max_diversion_ppm)
+        state = hash_value(state, scenario_water_control_decay_ppm)
+        state = hash_value(state, scenario_water_control_build_rate_ppm)
+        state = hash_value(state, scenario_water_control_labor_half_saturation)
+        state = hash_value(state, scenario_water_control_max_slope_permille)
+        state = hash_value(state, scenario_water_control_conveyance_reach_cells)
+        state = hash_value(state, scenario_water_control_source_withdrawal_ppm)
+        state = hash_value(state, scenario_water_control_conveyance_retention_ppm)
+        state = hash_value(state, scenario_water_control_max_lift_m)
+        state = hash_value(state, scenario_initial_soil_salinity_mg_l)
+        state = hash_value(state, scenario_irrigation_water_salinity_mg_l)
+        state = hash_value(state, scenario_baseline_leaching_fraction_ppm)
+        state = hash_value(state, scenario_initial_drainage_condition_ppm)
+        state = hash_value(state, scenario_drainage_max_leaching_fraction_ppm)
+        state = hash_value(state, scenario_salinity_yield_half_saturation_mg_l)
+        state = hash_value(state, scenario_salinity_max_yield_damage_ppm)
+        state = hash_value(state, scenario_groundwater_storage_capacity_mm)
+        state = hash_value(state, scenario_initial_groundwater_salinity_mg_l)
+        state = hash_value(state, scenario_capillary_rise_max_fraction_ppm)
+        state = hash_value(state, scenario_waterlogging_half_saturation_ppm)
+        state = hash_value(state, scenario_waterlogging_max_yield_damage_ppm)
+        state = hash_value(state, scenario_drainage_max_groundwater_discharge_ppm)
+        state = hash_value(state, scenario_initial_topsoil_depth_mm)
+        state = hash_value(state, scenario_soil_formation_microm_per_year)
+        state = hash_value(state, scenario_river_deposition_microm_per_class_year)
+        state = hash_value(state, scenario_erosion_max_microm_per_year)
+        state = hash_value(state, scenario_erosion_runoff_half_saturation)
+        state = hash_value(state, scenario_erosion_slope_half_saturation_permille)
+        state = hash_value(state, scenario_erosion_max_functional_damage_ppm)
+        state = hash_value(state, scenario_passive_recovery_rate_ppm)
+        state = hash_value(state, scenario_recovery_pressure_half_saturation_people)
+        state = hash_value(state, scenario_active_recovery_rate_ppm)
+        state = hash_value(state, scenario_active_recovery_labor_half_saturation)
+        state = hash_value(state, scenario_recovery_max_yield_damage_ppm)
         int i = 0
         while i < cells {
             state = hash_value(state, cell_x[i])
@@ -1489,6 +2267,56 @@ Block World {
             state = hash_value(state, cell_slot(occurrence_cell_id[i]))
             state = hash_value(state, resource_slot(occurrence_resource_id[i]))
             state = hash_value(state, occurrence_amount[i])
+            i = i + 1
+        }
+        i = 0
+        while i < commodity_stocks {
+            state = hash_value(state, cell_slot(commodity_stock_cell_id[i]))
+            state = hash_value(state, resource_slot(commodity_stock_resource_id[i]))
+            state = hash_value(state, commodity_stock_amount[i])
+            i = i + 1
+        }
+        i = 0
+        while i < production_recipes {
+            state = hash_value(state, recipe_output_units[i])
+            state = hash_value(state, resource_slot(recipe_output_resource_id[i]))
+            state = hash_value(state, recipe_labor_task[i])
+            state = hash_value(state, recipe_labor_units[i])
+            state = hash_value(state, recipe_capability_mechanism[i])
+            state = hash_value(state, recipe_max_batches[i])
+            i = i + 1
+        }
+        i = 0
+        while i < production_recipe_inputs {
+            state = hash_value(state, production_recipe_slot(recipe_input_recipe_id[i]))
+            state = hash_value(state, resource_slot(recipe_input_resource_id[i]))
+            state = hash_value(state, recipe_input_units[i])
+            i = i + 1
+        }
+        i = 0
+        while i < commodity_interests {
+            state = hash_value(state, cell_slot(interest_cell_id[i]))
+            state = hash_value(state, resource_slot(interest_resource_id[i]))
+            state = hash_value(state, interest_population_slot[i])
+            state = hash_value(state, interest_ownership_ppm[i])
+            state = hash_value(state, interest_control_ppm[i])
+            i = i + 1
+        }
+        i = 0
+        while i < transferable_claims {
+            state = hash_value(state, claim_holder_population_slot[i])
+            state = hash_value(state, claim_issuer_population_slot[i])
+            state = hash_value(state, resource_slot(claim_resource_id[i]))
+            state = hash_value(state, claim_amount_units[i])
+            i = i + 1
+        }
+        i = 0
+        while i < production_operators {
+            state = hash_value(state, cell_slot(operator_cell_id[i]))
+            state = hash_value(state, production_recipe_slot(operator_recipe_id[i]))
+            state = hash_value(state, operator_population_slot[i])
+            state = hash_value(state, operator_capacity_share_ppm[i])
+            state = hash_value(state, operator_output_share_ppm[i])
             i = i + 1
         }
         i = 0

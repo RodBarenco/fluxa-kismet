@@ -1,110 +1,178 @@
 #!/usr/bin/env python3
+"""Evaluate checkpoint batches without feeding observers back into causality.
+
+Input is the seeded OBS + ACTIVITY stream produced by tools/run_batch.sh.
+The default classifier is an engineering example, not historical calibration.
 """
-eval_batch_distribution.py — Fase 3 checkpoint-first (ADR 0046)
-Lê CSV de tools/run_batch.sh (OBS + ACTIVITY) e produz distribuição de Sentinel
-exemplo: urbanização/assentamento em lower-mesopotamia.
 
-Classificação por trajetória (exemplo engenharia, não calibração histórica):
-  STRONG  : settlements >=15 e pop>=100k e urban_share>=0.12 no horizonte final
-  PARTIAL : settlements >=10 e pop>=80k
-  NO_MATCH: resto
+import argparse
+import collections
+import csv
+import statistics
+import sys
 
-Timing (se STRONG/PARTIAL): tick em que settlements>=10 foi atingido pela 1a vez
-na série de checkpoints da trajetória.
 
-Uso:
-  tools/run_batch.sh packs/lower-mesopotamia-engineering 4000,4001,4002 100,200,300 > /tmp/batch.csv
-  python3 tools/eval_batch_distribution.py /tmp/batch.csv
-  python3 tools/eval_batch_distribution.py /tmp/batch.csv --sentinel uruk-like --window 200,400
-"""
-import csv, sys, collections, argparse
-
-def classify(pop, settlements, urban_share_ppm):
-    if settlements >= 15 and pop >= 100000 and urban_share_ppm >= 120000:
+def classify(population, settlements, urban_share_ppm):
+    if settlements >= 15 and population >= 100000 and urban_share_ppm >= 120000:
         return "STRONG"
-    if settlements >= 10 and pop >= 80000:
+    if settlements >= 10 and population >= 80000:
         return "PARTIAL"
     return "NO_MATCH"
 
+
 def parse_args():
-    p = argparse.ArgumentParser()
-    p.add_argument("csv", help="batch csv from run_batch.sh")
-    p.add_argument("--sentinel", default="urban_formation")
-    p.add_argument("--window", default="150,350", help="janela plausível tick início,fim para timing")
-    return p.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("csv", help="seeded batch CSV from run_batch.sh")
+    parser.add_argument("--sentinel", default="urban_formation_engineering")
+    parser.add_argument(
+        "--window", default="150,350",
+        help="plausible observer window as start,end ticks")
+    return parser.parse_args()
+
+
+def percentile(values, fraction):
+    ordered = sorted(values)
+    if not ordered:
+        return 0.0
+    position = (len(ordered) - 1) * fraction
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = position - lower
+    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+
+def load_rows(path):
+    observations = collections.defaultdict(list)
+    activities = collections.defaultdict(dict)
+    with open(path, newline="", encoding="utf-8") as handle:
+        for parts in csv.reader(handle):
+            if not parts:
+                continue
+            try:
+                if parts[0] == "OBS" and len(parts) >= 8:
+                    seed = int(parts[1])
+                    observations[seed].append({
+                        "tick": int(parts[2]),
+                        "population": int(parts[3]),
+                        "settlements": int(parts[4]),
+                        "urban_share_ppm": int(parts[7]),
+                    })
+                elif parts[0] == "ACTIVITY" and len(parts) == 11:
+                    seed = int(parts[1])
+                    tick = int(parts[2])
+                    activities[seed][tick] = {
+                        "total": int(parts[3]),
+                        "simulation": int(parts[4]),
+                        "active": int(parts[5]),
+                        "frontier": int(parts[6]),
+                        "dormant": int(parts[7]),
+                        "active_edges": int(parts[8]),
+                        "frontier_edges": int(parts[9]),
+                        "group_execution": int(parts[10]),
+                    }
+            except ValueError:
+                continue
+    for trajectory in observations.values():
+        trajectory.sort(key=lambda row: row["tick"])
+    return observations, activities
+
+
+def timing_interval(trajectory):
+    previous_tick = 0
+    for row in trajectory:
+        if row["settlements"] >= 10:
+            return previous_tick, row["tick"]
+        previous_tick = row["tick"]
+    return None
+
+
+def print_activity_distribution(activities):
+    by_tick = collections.defaultdict(list)
+    for seed_rows in activities.values():
+        for tick, row in seed_rows.items():
+            by_tick[tick].append(row)
+    if not by_tick:
+        print("no ACTIVITY rows found")
+        return
+    print("# Activity by checkpoint (median [Q1,Q3])")
+    for tick in sorted(by_tick):
+        rows = by_tick[tick]
+        active = [row["active"] for row in rows]
+        frontier = [row["frontier"] for row in rows]
+        dormant = [row["dormant"] for row in rows]
+        simulation = [row["simulation"] for row in rows]
+        group_execution = [row["group_execution"] for row in rows]
+        live_share = [
+            (row["active"] + row["frontier"]) / row["total"]
+            if row["total"] else 0.0 for row in rows
+        ]
+        print(
+            f"tick={tick} n={len(rows)} "
+            f"active={statistics.median(active):g}"
+            f"[{percentile(active, 0.25):g},{percentile(active, 0.75):g}] "
+            f"frontier={statistics.median(frontier):g}"
+            f"[{percentile(frontier, 0.25):g},{percentile(frontier, 0.75):g}] "
+            f"dormant={statistics.median(dormant):g} "
+            f"live_share={statistics.median(live_share):.1%} "
+            f"simulation={statistics.median(simulation):g} "
+            f"group_execution={statistics.median(group_execution):g}")
+
 
 def main():
     args = parse_args()
-    window = [int(x) for x in args.window.split(",")]
-    w0, w1 = window[0], window[1]
-    # OBS rows are grouped by seed: run_batch emits OBS 100,200,300 then ACTIVITY for seed 1, then next seed...
-    # We need to reconstitute por seed: assume seeds na ordem de batch; cada bloco tem len(horizons) OBS
-    rows = []
-    with open(args.csv) as f:
-        for line in f:
-            line=line.strip()
-            if line.startswith("OBS,"):
-                # OBS,tick,population,settlements,...
-                parts = line.split(",")
-                # tick=1, pop=2, settlements=3, urban_share=6
-                try:
-                    tick=int(parts[1]); pop=int(parts[2]); settlements=int(parts[3]); urban=int(parts[6])
-                    rows.append((tick,pop,settlements,urban))
-                except: pass
-    if not rows:
-        print("no OBS rows found", file=sys.stderr); sys.exit(2)
-    # Inferir número de seeds: contar quantas vezes tick repete o menor horizon
-    # Simplificação: assumir horizons = 100,200,300 se não soubermos; agrupar quando tick diminui
-    trajectories = []
-    cur=[]
-    prev_tick=-1
-    for r in rows:
-        tick=r[0]
-        if cur and tick <= prev_tick:
-            trajectories.append(cur); cur=[]
-        cur.append(r); prev_tick=tick
-    if cur: trajectories.append(cur)
-    N=len(trajectories)
-    counter=collections.Counter()
-    taus=[]
-    timing_counter=collections.Counter()
-    for traj in trajectories:
-        # classificação pelo último checkpoint
-        last=traj[-1]
-        c=classify(last[1], last[2], last[3])
-        counter[c]+=1
-        if c in ("STRONG","PARTIAL"):
-            # primeiro tick com settlements>=10
-            t_first=None
-            for tick,pop,sett,urb in traj:
-                if sett>=10:
-                    t_first=tick; break
-            if t_first is not None:
-                taus.append(t_first)
-                if w0 <= t_first <= w1:
-                    timing_counter["PLAUSIBLE"]+=1
-                elif t_first < w0:
-                    timing_counter["TOO_EARLY"]+=1
-                else:
-                    timing_counter["TOO_LATE"]+=1
-            else:
-                timing_counter["TOO_LATE"]+=1
-        else:
-            # NO_MATCH não entra em timing, mas contar como fora
-            pass
-    print(f"# Sentinel: {args.sentinel} N={N} window={w0}..{w1}")
-    for k in ["STRONG","PARTIAL","NO_MATCH"]:
-        v=counter[k]; p=v/N if N else 0
-        print(f"{k}={v} ({p:.1%})")
-    if taus:
-        taus_sorted=sorted(taus)
-        median=taus_sorted[len(taus_sorted)//2]
-        mean=sum(taus)/len(taus)
-        print(f"tau_first_settlement>=10: mean={mean:.1f} median={median} min={min(taus)} max={max(taus)} n={len(taus)}")
-        for k in ["PLAUSIBLE","TOO_EARLY","TOO_LATE"]:
-            v=timing_counter[k]; p=v/len(taus) if taus else 0
-            print(f"timing {k}={v} ({p:.1%})")
-    else:
-        print("no tau (nenhuma trajetória atingiu threshold)")
+    window = [int(value) for value in args.window.split(",")]
+    if len(window) != 2 or window[0] > window[1]:
+        print("invalid --window; expected start,end", file=sys.stderr)
+        return 2
+    observations, activities = load_rows(args.csv)
+    if not observations:
+        print("no seeded OBS rows found", file=sys.stderr)
+        return 2
 
-if __name__=="__main__": main()
+    result_counts = collections.Counter()
+    timing_counts = collections.Counter()
+    intervals = []
+    for seed in sorted(observations):
+        trajectory = observations[seed]
+        final = trajectory[-1]
+        result = classify(
+            final["population"], final["settlements"],
+            final["urban_share_ppm"])
+        result_counts[result] += 1
+        if result not in ("STRONG", "PARTIAL"):
+            continue
+        interval = timing_interval(trajectory)
+        if interval is None:
+            timing_counts["TOO_LATE"] += 1
+            continue
+        intervals.append(interval)
+        lower, upper = interval
+        if upper < window[0]:
+            timing_counts["TOO_EARLY"] += 1
+        elif lower > window[1]:
+            timing_counts["TOO_LATE"] += 1
+        else:
+            timing_counts["PLAUSIBLE_OR_OVERLAPPING"] += 1
+
+    count = len(observations)
+    print(f"# Sentinel: {args.sentinel} N={count} window={window[0]}..{window[1]}")
+    print("# Thresholds are engineering observer phi, not causal theta.")
+    for result in ("STRONG", "PARTIAL", "NO_MATCH"):
+        value = result_counts[result]
+        print(f"{result}={value} ({value / count:.1%})")
+    if intervals:
+        widths = [upper - lower for lower, upper in intervals]
+        print(
+            "tau_settlements>=10 is interval-censored: "
+            f"n={len(intervals)} median_width={statistics.median(widths):g} ticks")
+        for result in ("PLAUSIBLE_OR_OVERLAPPING", "TOO_EARLY", "TOO_LATE"):
+            value = timing_counts[result]
+            print(f"timing {result}={value} ({value / len(intervals):.1%})")
+    else:
+        print("no interval-censored tau")
+    print_activity_distribution(activities)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,138 @@
+import std math
+import std json
+import std json2
+import std strings
+import std crypto
+import std fs
+import static fk_world
+import static fk_versions
+import static fk_rng
+import static fk_parameters
+import static fk_math
+import static fk_relation_bus
+import static fk_capability_bus
+import static fk_simulation
+import static fk_knowledge
+import static fk_capabilities
+import static fk_relations
+import static fk_commands
+import static fk_events
+import static fk_session
+import static fk_snapshot
+import static fk_delta
+import static fk_status
+import static fk_protocol
+
+fn expect(bool condition, str label) nil {
+    if condition == false {
+        print(strings.concat("FAIL ", label))
+        int failure = 1 / 0
+    }
+}
+
+fn run_years(int years) nil {
+    int year = 0
+    while year < years {
+        expect(fk_session.Session.advance(1) == 1, "advance soil recovery tick")
+        int cursor = 0
+        while cursor < fk_world.World.simulation_cell_count() {
+            int cell = fk_world.World.simulation_cell(cursor)
+            expect(fk_simulation.SoilRecovery.metric(cell, 10) == 0,
+                "topsoil depth ledger remains exact")
+            expect(fk_simulation.SoilRecovery.metric(cell, 0) >= 0,
+                "topsoil depth stays nonnegative")
+            expect(fk_simulation.SoilRecovery.metric(cell, 1) >= 0
+                && fk_simulation.SoilRecovery.metric(cell, 1) <= 1000000,
+                "functional condition stays bounded")
+            cursor = cursor + 1
+        }
+        year = year + 1
+    }
+}
+
+fn total_metric(int field) int {
+    int total = 0  int cursor = 0
+    while cursor < fk_world.World.simulation_cell_count() {
+        total = total + fk_simulation.SoilRecovery.metric(
+            fk_world.World.simulation_cell(cursor), field)
+        cursor = cursor + 1
+    }
+    return total
+}
+
+expect(fk_world.World.load("packs/lower-mesopotamia-engineering") == 1,
+    "load soil recovery pack")
+expect(fk_world.World.soil_recovery_enabled() == 1,
+    "pack declares physical topsoil")
+expect(fk_protocol.Protocol.create_session(4000) > 0,
+    "create active recovery session")
+fk_simulation.Landscape.set_construction_enabled(0)
+fk_simulation.SoilSalinity.configure_ablation(2, 0)
+expect(fk_session.Session.start() == 1, "start active recovery session")
+run_years(20)
+int active_depth = total_metric(0)
+int active_condition = total_metric(1)
+int active_erosion = total_metric(2)
+int active_formation = total_metric(3)
+int active_deposition = total_metric(4)
+int active_passive = total_metric(5)
+int active_recovery = total_metric(6)
+int active_labor = total_metric(7)
+int active_production = 0  int active_cursor = 0
+while active_cursor < fk_world.World.simulation_cell_count() {
+    active_production = active_production + fk_simulation.Simulation.produced(
+        fk_world.World.simulation_cell(active_cursor))
+    active_cursor = active_cursor + 1
+}
+expect(active_erosion > 0, "runoff and slope export physical topsoil")
+expect(active_formation > 0 && active_deposition > 0,
+    "formation and river deposition are explicit boundary inputs")
+expect(active_passive > 0, "reduced pressure permits passive functional recovery")
+int demonstration_cell = fk_world.World.cell_index(100087)
+int physical_depth_before_rehabilitation = fk_simulation.SoilRecovery.metric(
+    demonstration_cell, 0)
+int rehabilitation_labor = fk_simulation.SoilRecovery.plan_cell(
+    demonstration_cell, 100, 800000, 500000)
+expect(rehabilitation_labor > 0
+    && fk_simulation.SoilRecovery.metric(demonstration_cell, 6) > 0,
+    "declared technique and labor permit active functional recovery")
+fk_simulation.SoilRecovery.commit_cell(demonstration_cell)
+expect(fk_simulation.SoilRecovery.metric(demonstration_cell, 0)
+    == physical_depth_before_rehabilitation,
+    "active functional recovery does not create physical depth")
+active_depth = total_metric(0)
+active_condition = total_metric(1)
+active_recovery = total_metric(6)
+active_labor = total_metric(7)
+expect(fk_session.Session.close() == 1, "close active recovery session")
+
+expect(fk_protocol.Protocol.create_session(4000) > 0,
+    "create active-recovery ablation session")
+fk_simulation.Landscape.set_construction_enabled(0)
+fk_simulation.SoilSalinity.configure_ablation(2, 0)
+fk_simulation.SoilRecovery.configure_ablation(1, 0)
+expect(fk_session.Session.start() == 1, "start active-recovery ablation")
+run_years(20)
+int passive_depth = total_metric(0)
+int passive_condition = total_metric(1)
+int passive_only = total_metric(5)
+expect(total_metric(6) == 0 && total_metric(7) == 0,
+    "active ablation preserves passive recovery only")
+expect(passive_depth == active_depth,
+    "functional rehabilitation does not manufacture topsoil")
+expect(passive_condition < active_condition,
+    "active rehabilitation improves function beyond passive succession")
+expect(passive_only > 0, "passive recovery survives active ablation")
+expect(fk_session.Session.close() == 1, "close recovery ablation session")
+
+expect(fk_world.World.load("packs/synthetic-minimal") == 1,
+    "load legacy identity pack")
+expect(fk_world.World.soil_recovery_enabled() == 0,
+    "missing topsoil parameters preserve legacy identity")
+print(active_depth)
+print(active_condition)
+print(active_erosion)
+print(active_passive)
+print(active_recovery)
+print(active_production)
+print("PASS m12_soil_recovery")

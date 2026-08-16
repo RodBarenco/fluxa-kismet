@@ -1,5 +1,10 @@
 # M14.0 checkpoint-first baseline
 
+> Historical measurement note (M14.2): this file records the original M14.0/14.1
+> experiment. Its 1080-cell full-grid interpretation and 128-cell frontier mixed
+> the World Pack extent with the prepared simulation substrate. Current
+> instrumentation reports these separately; see M14_2_GROUP_ACTIVE_SET_BASELINE.md.
+
 - Date: 2026-08-12
 - Engine/protocol: `0.28.0` / `0.29.0` (ADR 0046)
 - Regional test: Lower Mesopotamia engineering pack, seed `4000`, horizons `100` e série `100,200,300`

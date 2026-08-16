@@ -14,6 +14,8 @@
 #define MAX_HORIZONS 256u
 #define OBSERVATION_VALUES 31u
 #define SPATIAL_FIELDS 17u
+#define ACTIVITY_VALUES 10u
+#define PROFILE_VALUES 23u
 
 typedef struct forecast_branch {
     fluxa_cabi_runtime *runtime;
@@ -119,6 +121,57 @@ static int read_observation(forecast_branch *branch,
     if (fluxa_cabi_value_count(&response) != OBSERVATION_VALUES + 2u) return 0;
     for (uint32_t i = 0; i < OBSERVATION_VALUES; ++i) {
         if (!fluxa_cabi_get_int(&response, i + 2u, &values[i])) return 0;
+    }
+    return 1;
+}
+
+static int read_activity(forecast_branch *branch,
+                         int32_t values[ACTIVITY_VALUES],
+                         fluxa_cabi_error *error) {
+    fluxa_cabi_view response = {0};
+    fluxa_cabi_message_reset(&branch->request);
+    if (!add_int(&branch->request, 52)) return 0;
+    if (exchange(branch, &response, error) != FLUXA_CABI_OK
+        || !response_ok(&response)) return 0;
+    if (fluxa_cabi_value_count(&response) != ACTIVITY_VALUES + 2u) return 0;
+    for (uint32_t i = 0; i < ACTIVITY_VALUES; ++i) {
+        if (!fluxa_cabi_get_int(&response, i + 2u, &values[i])) return 0;
+    }
+    return 1;
+}
+
+static int activity_valid(const int32_t values[ACTIVITY_VALUES],
+                          int32_t expected_tick) {
+    if (values[0] != 2 || values[1] != expected_tick) return 0;
+    for (uint32_t i = 2; i < ACTIVITY_VALUES; ++i) {
+        if (values[i] < 0) return 0;
+    }
+    if (values[4] + values[5] + values[6] != values[2]) return 0;
+    if (values[3] > values[2] || values[9] > values[3]) return 0;
+    return 1;
+}
+
+static int read_profile(forecast_branch *branch,
+                        int32_t values[PROFILE_VALUES],
+                        fluxa_cabi_error *error) {
+    fluxa_cabi_view response = {0};
+    fluxa_cabi_message_reset(&branch->request);
+    if (!add_int(&branch->request, 54) || !add_int(&branch->request, 0)) return 0;
+    if (exchange(branch, &response, error) != FLUXA_CABI_OK
+        || !response_ok(&response)) return 0;
+    if (fluxa_cabi_value_count(&response) != PROFILE_VALUES + 2u) return 0;
+    for (uint32_t i = 0; i < PROFILE_VALUES; ++i) {
+        if (!fluxa_cabi_get_int(&response, i + 2u, &values[i])) return 0;
+    }
+    return 1;
+}
+
+static int profile_valid(const int32_t values[PROFILE_VALUES],
+                         int32_t expected_tick) {
+    if (values[0] != 1 || values[1] != expected_tick
+        || values[2] != 11 || values[3] != 8) return 0;
+    for (uint32_t i = 4; i < PROFILE_VALUES; ++i) {
+        if (values[i] < 0) return 0;
     }
     return 1;
 }
@@ -264,6 +317,14 @@ static int parse_horizons(const char *text, int32_t values[MAX_HORIZONS],
         }
         values[j] = value;
     }
+    uint32_t unique = 0;
+    for (uint32_t i = 0; i < *count; ++i) {
+        if (unique == 0 || values[i] != values[unique - 1u]) {
+            values[unique] = values[i];
+            ++unique;
+        }
+    }
+    *count = unique;
     return *count > 0;
 }
 
@@ -272,16 +333,21 @@ int main(int argc, char **argv) {
     fluxa_cabi_error error = {0};
     int32_t forecast_values[FINGERPRINT_VALUES] = {0};
     int32_t observation_values[OBSERVATION_VALUES] = {0};
+    int32_t activity_values[ACTIVITY_VALUES] = {0};
+    int32_t profile_values[PROFILE_VALUES] = {0};
     int32_t horizons[MAX_HORIZONS] = {0};
     uint32_t horizon_count = 0;
     int32_t seed = 0;
     int tickwise = 0;
     int spatial = 0;
+    int full_grid = 0;
+    int profile = 0;
     int exit_code = 1;
 
-    if (argc < 4 || argc > 6 || !parse_i32(argv[2], INT32_MIN, &seed)
+    if (argc < 4 || argc > 8 || !parse_i32(argv[2], INT32_MIN, &seed)
         || !parse_horizons(argv[3], horizons, &horizon_count)) {
-        fprintf(stderr, "usage: %s WORLD_PACK SEED TICK[,TICK...] [--tickwise] [--spatial]\n", argv[0]);
+        fprintf(stderr, "usage: %s WORLD_PACK SEED TICK[,TICK...] "
+                "[--tickwise] [--spatial] [--full-grid] [--profile]\n", argv[0]);
         return 2;
     }
     for (int option = 4; option < argc; ++option) {
@@ -289,6 +355,10 @@ int main(int argc, char **argv) {
             tickwise = 1;
         } else if (strcmp(argv[option], "--spatial") == 0) {
             spatial = 1;
+        } else if (strcmp(argv[option], "--full-grid") == 0) {
+            full_grid = 1;
+        } else if (strcmp(argv[option], "--profile") == 0) {
+            profile = 1;
         } else {
             fprintf(stderr, "unknown option: %s\n", argv[option]);
             return 2;
@@ -301,6 +371,14 @@ int main(int argc, char **argv) {
         fprintf(stderr, "forecast branch open failed: %s\n", error.message);
         goto cleanup;
     }
+    if (full_grid && !call_int(&forecast, 53, 0, &error)) {
+        fprintf(stderr, "full-grid oracle selection failed: %s\n", error.message);
+        goto cleanup;
+    }
+    if (profile && !call_int(&forecast, 54, 1, &error)) {
+        fprintf(stderr, "phase profiler enable failed: %s\n", error.message);
+        goto cleanup;
+    }
     uint64_t forecast_start = monotonic_ns();
     printf("OBS_HEADER,tick,population,settlements,concentrated,dispersed,"
            "urban_share_ppm,largest,second_largest,largest_share_ppm,urban_hhi_ppm,"
@@ -310,6 +388,17 @@ int main(int argc, char **argv) {
            "climate_anomaly_ppm,max_social_cooperation_ppm,max_social_insecurity_ppm,"
            "centralization_ppm,average_legitimacy_ppm,max_group_cooperation_ppm,"
            "max_group_rivalry_ppm,surplus_million_kcal,invested_worker_years\n");
+    printf("ACTIVITY_HEADER,seed,tick,total_cells,simulation_cells,active_cells,"
+           "frontier_cells,dormant_cells,active_edges,frontier_edges,"
+           "group_execution_cells\n");
+    if (profile) {
+        printf("PROFILE_HEADER,seed,tick,session_total_us,simulation_us,groups_us,"
+               "knowledge_us,capabilities_us,relations_us,group_relations_us,"
+               "leadership_us,legitimacy_us,capital_us,prominence_emergence_us,"
+               "sim_reset_labor_us,sim_food_us,sim_trade_us,"
+               "sim_market_demography_us,sim_migration_us,sim_settlement_us,"
+               "sim_validation_us,sim_commit_us\n");
+    }
     if (spatial) {
         printf("CELL_HEADER,tick,cell_id,x,y,population,children,adults,elders,"
                "food_stock_kcal_thousands,production_kcal_thousands,"
@@ -360,6 +449,22 @@ int main(int argc, char **argv) {
             fprintf(stderr, "century observation invariant failed\n");
             goto cleanup;
         }
+        if (!read_activity(&forecast, activity_values, &error)) {
+            fprintf(stderr, "spatial activity failed: %s\n", error.message);
+            goto cleanup;
+        }
+        if (!activity_valid(activity_values, target_tick)) {
+            fprintf(stderr, "spatial activity invariant failed\n");
+            goto cleanup;
+        }
+        if (profile && !read_profile(&forecast, profile_values, &error)) {
+            fprintf(stderr, "phase profile failed: %s\n", error.message);
+            goto cleanup;
+        }
+        if (profile && !profile_valid(profile_values, target_tick)) {
+            fprintf(stderr, "phase profile invariant failed\n");
+            goto cleanup;
+        }
         if (observation_values[1] != forecast_values[1]
             || observation_values[2] != forecast_values[2]
             || observation_values[3] != forecast_values[3]) {
@@ -367,10 +472,12 @@ int main(int argc, char **argv) {
             goto cleanup;
         }
 
-        printf("FORECAST mode=%s world=%s seed=%" PRId32 " ticks=%" PRId32
+        printf("FORECAST mode=%s groups=%s world=%s seed=%" PRId32 " ticks=%" PRId32
                " population=%" PRId32 " settlements=%" PRId32
                " causal=%" PRId32 " interval_ms=%.3f\n",
-               tickwise == 0 ? "batch" : "tickwise", argv[1], seed, target_tick,
+               tickwise == 0 ? "batch" : "tickwise",
+               full_grid == 0 ? "active-set" : "full-grid",
+               argv[1], seed, target_tick,
                forecast_values[2], forecast_values[3], forecast_values[4],
                (double)interval_ns / 1000000.0);
         printf("STATE");
@@ -378,6 +485,18 @@ int main(int argc, char **argv) {
             printf(" %" PRId32, forecast_values[i]);
         }
         printf("\n");
+        printf("ACTIVITY,%" PRId32, seed);
+        for (uint32_t i = 1; i < ACTIVITY_VALUES; ++i) {
+            printf(",%" PRId32, activity_values[i]);
+        }
+        printf("\n");
+        if (profile) {
+            printf("PROFILE,%" PRId32 ",%" PRId32, seed, target_tick);
+            for (uint32_t i = 4; i < PROFILE_VALUES; ++i) {
+                printf(",%" PRId32, profile_values[i]);
+            }
+            printf("\n");
+        }
         printf("OBS");
         for (uint32_t i = 1; i < OBSERVATION_VALUES; ++i) {
             printf(",%" PRId32, observation_values[i]);

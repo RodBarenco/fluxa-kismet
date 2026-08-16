@@ -52,7 +52,18 @@ supersedes an old one instead of silently rewriting it.
 | [0044](0044-m13-continuous-settlement-emergence.md) | Continuous event-time settlement emergence | Accepted; first causal resolution implemented |
 | [0045](0045-m13-recurring-place-use-and-mobile-organization-boundary.md) | Recurring place use and mobile-organization boundary | Accepted; first place-use resolution implemented |
 | [0046](0046-checkpoint-first-active-accounting.md) | Checkpoint-first validation and active-cell accounting | Accepted; observational state implemented |
-| [0047](0047-active-cell-execution.md) | Active-cell execution and per-subsystem active sets | Proposed; active slots and per-tick refresh implemented |
+| [0047](0047-active-cell-execution.md) | Active-cell execution and per-subsystem active sets | Accepted scaffolding; refined by ADR 0048 |
+| [0048](0048-population-group-active-closure.md) | Exact population-group active closure and full-grid oracle | Accepted; first subsystem implemented |
+| [0049](0049-exact-zero-domain-pruning-and-compute-boundary.md) | Exact zero-domain pruning and measured compute boundary | Accepted; first identities implemented |
+| [0050](0050-approximate-temporal-checkpoint-surrogate.md) | Approximate temporal checkpoint surrogate for calibration | Accepted; state-only first resolution implemented |
+| [0051](0051-m12-constructed-local-water-control.md) | M12 constructed local water control | Accepted; first causal resolution implemented |
+| [0052](0052-m12-conserved-short-intercell-water-conveyance.md) | M12 conserved short intercell water conveyance | Accepted; first causal resolution implemented |
+| [0053](0053-m12-conserved-root-zone-salinity-and-drainage.md) | M12 conserved root-zone salinity and drainage | Accepted; first causal resolution implemented |
+| [0054](0054-m12-coupled-groundwater-waterlogging-and-salt-feedback.md) | M12 coupled groundwater, waterlogging and salt feedback | Accepted; first causal resolution implemented |
+| [0055](0055-m12-conserved-topsoil-and-functional-recovery.md) | M12 conserved topsoil and functional landscape recovery | Accepted; first causal resolution implemented |
+| [0056](0056-m12-multicommodity-inventories-and-production-recipes.md) | M12 multicommodity inventories and production recipes | Accepted; M12.5a implemented |
+| [0057](0057-m12-commodity-interests-control-and-counterparty-claims.md) | M12 commodity interests, control and counterparty claims | Accepted; M12.5b first resolution implemented |
+| [0058](0058-m12-producer-authorization-and-output-allocation.md) | M12 producer authorization and output allocation | Accepted; M12.5c implemented |
 
 ## Template
 

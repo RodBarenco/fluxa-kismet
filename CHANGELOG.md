@@ -10,15 +10,94 @@ implementation milestones.
 
 ### Added
 
+- Add M12.5c plural producer organizations with input-control-bounded recipe
+  authorization and deterministic realized-output allocation. Keep capacity,
+  control, allocation, pool ownership and claims distinct; preserve explicit
+  unallocated output. Extend ABI 60 to layout 2, add ADR 0058, and advance
+  engine/protocol to 0.39.0/0.40.0.
+
+- Add M12.5b commodity interests and counterparty claims. World Packs may
+  declare independent beneficial/control shares over local commodity pools and
+  symmetric holder–issuer claims. Transfers never mutate physical stock;
+  claims remain distinct from payment or delivery. Add ABI 60, ADR 0057,
+  geological extraction schema boundary, and advance engine/protocol to
+  0.37.0/0.38.0.
+
+- Add M12.5a conserved multicommodity inventories and World-Pack production
+  recipes. Separate economic stocks from geophysical occurrences, support
+  multiple physical inputs, debit declared task labor and optional capability,
+  delay outputs until every input plan is closed, and expose exact supply/use
+  residuals through ABI 59. Add ADR 0056, ablation/legacy tests, and advance
+  engine/protocol to 0.36.0/0.37.0.
+
+- Add M12.4e conserved topsoil and functional landscape recovery. Separate
+  physical depth from recoverable function, drive bounded RUSLE-style erosion
+  from runoff/slope/soil/use, permit site- and pressure-bounded passive
+  succession, and gate active rehabilitation by technique, labor,
+  organization, moisture and site. Add ABI 58, exact ledger/ablation tests,
+  ADR 0055, and advance engine/protocol to 0.35.0/0.36.0.
+
+- Add M12.4d coupled groundwater, waterlogging and salt feedback. Preserve a
+  separate aquifer salt stock, route leached salt into it, transport water and
+  salt through baseflow/capillarity/drainage, and apply a separate continuous
+  aeration response. Add coupled conservation tests, ABI 57, ADR 0054, and
+  advance engine/protocol to 0.34.0/0.35.0.
+
+- Add M12.4c conserved root-zone salinity and maintained drainage. Attribute
+  salt to actual salt-bearing infiltration, remove it only through existing
+  recharge, conserve the cell ledger exactly, debit drainage labor after water
+  works, and close a continuous salinity response into production. Add physical
+  and consumer ablations, snapshot coverage, ABI 56, ADR 0053, and advance
+  engine/protocol to 0.33.0/0.34.0.
+
+- Add M12.4b conserved short intercell water conveyance. Nearby targets choose
+  an eligible river source under distance/elevation constraints, compete
+  proportionally for a finite withdrawal fraction, and receive water after
+  distance-dependent loss. Debit sources and credit targets in the cellular
+  ledger, prove withdrawal equals delivery plus loss, add conveyance-only
+  ablation, ABI 55 layout 2, ADR 0052, and advance engine/protocol to
+  0.32.0/0.33.0.
+
+- Add the first causal M12.4 constructed-landscape slice. Maintained local
+  earthworks now redirect a bounded share of existing surface water into
+  managed infiltration without creating water or multiplying yield directly.
+  Construction depends continuously on site, water need, technique,
+  organization and remaining labor; maintenance failure causes decay, and
+  committed worker-years are removed before surplus-capital allocation. Add
+  snapshot coverage, ABI 55, ADR 0051, exact conservation/ablation/legacy
+  identity tests, and advance engine/protocol to 0.31.0/0.32.0.
+
+- Add M14.4 separate approximate temporal-checkpoint projection for offline
+  calibration. Fit and roll out stride-specific state models without annual FK
+  transitions, label every artifact as approximate, and measure leave-one-seed-
+  out one-step, recursive and distributional error. Automatically select the
+  largest stride satisfying explicit envelopes, freeze policy/model hashes, and
+  reject experiments with no acceptable candidate. Add ADR 0050, deterministic
+  selection/rejection tests and the first stride-distance baseline; exact FK
+  remains the final evaluation oracle.
+
+- Add M14.3 optional cumulative phase profiling through engineering ABI 54,
+  with an exact profiled/unprofiled equivalence gate. Eliminate labor,
+  demography and migration work on mathematically empty population domains;
+  retain physically active empty cells after a global Simulation closure failed
+  the full causal checksum oracle. Add ADR 0049 and the M14.3 benchmark, and
+  advance engine/protocol to 0.30.0/0.31.0.
+
+- Add M14.2 exact population-group active closure with direct slot iteration,
+  a bit-identical full-grid ABI oracle, and explicit world/simulation/execution
+  cardinalities in checkpoint activity layout 2. Emit activity at every
+  checkpoint from the original forecast session, remove duplicated batch
+  replay, add seeded batch evaluation with interval-censored timing, ADR 0048
+  and the M14.2 benchmark; advance engine/protocol to 0.29.0/0.30.0.
+
 - Add M14.0 checkpoint-first active-cell accounting: ACTIVE/FRONTIER/DORMANT observational
   state with on-demand ABI 52, shared-prefix checkpoint batch runner and sentinel batch
   evaluation; add ADR 0046, engine/protocol `0.28.0`/`0.29.0`, `tools/run_batch.sh`,
   `tools/eval_batch_distribution.py`, `tools/profile_active_cells.sh` and
   `benchmarks/M14_0_CHECKPOINT_BASELINE.md`; keep hot path full-grid for equivalence.
 
-- Add M14.1 active-cell scaffolding: per-tick ACTIVE/FRONTIER refresh in `Session.advance`
-  and `active_slots`/`frontier_slots` arrays in `SpatialActivity` for future per-subsystem
-  active-sets; add ADR 0047 (proposed).
+- Add M14.1 active-cell scaffolding: on-demand mobility-edge activity accounting
+  and active/frontier slot arrays for future per-subsystem active sets; add ADR 0047.
 
 - Add M13.4 recurring place-use state: occupation recurrence memory, observed
   annual turnover, storage attachment, localized labor and combined place
